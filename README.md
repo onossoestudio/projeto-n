@@ -50,3 +50,7 @@ Toda semana, `/api/copia` cifra o banco e os anexos e guarda no Google Drive, co
 ## Fontes
 
 Composição de alimentos: TACO, 4ª edição, NEPA/Unicamp. Curvas de crescimento: OMS, 2006 e 2007.
+
+## Licença
+
+AGPL-3.0. Quem oferece uma versão modificada como serviço precisa abrir o código dela.
