@@ -92,7 +92,7 @@ export async function resumirConsulta(_: Estado, form: FormData): Promise<Estado
     if (g.transcricao.trim().length < 40) return { erro: "Falta o texto da consulta. Transcreva ou cole antes." };
     const { valor: v, simulado } = await pedir({ funcao: "resumo_consulta", paciente: g.paciente_id, max: 24000,
       sistema: `Organize a transcrição de uma consulta em quatro partes para o prontuário.
-relatado: o que o paciente contou. medido: só números medidos ou lidos na consulta. hipotese: o que a nutricionista levantou como possibilidade. conduta: o que foi combinado. retomar: a primeira coisa a perguntar na próxima consulta, com a frase da pessoa entre aspas, copiada da conversa.
+relatado: o que o paciente contou. medido: só números medidos ou lidos na consulta. hipotese: o que a nutricionista levantou como possibilidade. conduta: o que foi combinado. retomar: a primeira coisa a perguntar na próxima consulta, com uma frase dita pelo paciente entre aspas, copiada da conversa. Nunca use uma fala da nutricionista. Se nenhuma frase do paciente servir, escreva só a pergunta.
 A transcrição pode vir com vozes numeradas ("Voz 1") ou sem separar quem fala. Deduza pelo contexto e, na dúvida sobre quem disse algo, escreva "(conferir quem disse)" ao lado.
 Se uma parte não apareceu na conversa, devolva texto vazio. Não atribua à nutricionista ideias suas.`,
       falas: [{ role: "user", content: `<transcricao>\n${g.transcricao}\n</transcricao>` }], esquema: z.object({ titulo: z.string(), relatado: z.string(), medido: z.string(), hipotese: z.string(), conduta: z.string(), retomar: z.string() }),
@@ -197,8 +197,14 @@ export async function lerRotulo(arquivo: string): Promise<Feito> {
       simulado: () => ({ nome: "Alimento de exemplo", base_gramas: 30, porcao_gramas: 30, medida_caseira: "2 colheres de sopa", nutrientes: [{ campo: "kcal", valor: 110 }, { campo: "ptn", valor: 4 }, { campo: "cho", valor: 17 }, { campo: "lip", valor: 2.5 }] }) });
     if (!(v.base_gramas > 0) || !v.nutrientes.some((n) => n.campo === "kcal")) throw new Aviso("Não encontrei a tabela nutricional. Tente uma foto mais próxima e reta.");
     const n = Object.fromEntries(v.nutrientes.filter((x) => x.valor >= 0).map((x) => [x.campo, Math.round((x.valor / v.base_gramas) * 1e4) / 100]));
-    return { simulado, id: await dados(async (tx, q) => (await tx.query<{ id: string }>("insert into app.alimento (consultorio_id, criado_por, nome, fonte, nutrientes, medidas) values ($1,$2,$3,$4,$5,$6) returning id",
-      [q.consultorioId, q.usuarioId, v.nome.trim().slice(0, 120) || "Alimento do rótulo", simulado ? "Exemplo simulado, não use" : "Rótulo, lido por IA. Confira", JSON.stringify(n), JSON.stringify(v.porcao_gramas ? [{ nome: v.medida_caseira.slice(0, 80) || "Porção", gramas: v.porcao_gramas }] : [])])).rows[0]!.id) };
+    const lido = v.nome.trim().slice(0, 120), nome = lido.length > 1 ? lido : "Alimento do rótulo", fonte = simulado ? "Exemplo simulado, não use" : "Rótulo, lido por IA. Confira";
+    return { simulado, id: await dados(async (tx, q) => {
+      // O mesmo rótulo pode ser lido de novo, porque a receita do produto muda. A leitura nova não apaga a anterior.
+      const ja = new Set((await tx.query<{ nome: string }>("select nome from app.alimento where consultorio_id = $1 and fonte = $2", [q.consultorioId, fonte])).rows.map((x) => x.nome));
+      let livre = nome; for (let i = 2; ja.has(livre); i++) livre = `${nome} (${i})`;
+      return (await tx.query<{ id: string }>("insert into app.alimento (consultorio_id, criado_por, nome, fonte, nutrientes, medidas) values ($1,$2,$3,$4,$5,$6) returning id",
+      [q.consultorioId, q.usuarioId, livre, fonte, JSON.stringify(n), JSON.stringify(v.porcao_gramas ? [{ nome: v.medida_caseira.slice(0, 80) || "Porção", gramas: v.porcao_gramas }] : [])])).rows[0]!.id;
+    }) };
   });
 }
 

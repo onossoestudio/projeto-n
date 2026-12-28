@@ -52,6 +52,7 @@ const MENSAGENS: [RegExp, string][] = [
   [/registro_antigo/, "Só dá para apagar no primeiro dia. Para corrigir, escreva um comentário."],
   [/envio_encerrado/, "O prazo destas perguntas acabou ou elas já foram respondidas."],
   [/conta_da_equipe/, "Esta conta também trabalha em um consultório. Peça para sair da equipe antes de excluir."],
+  [/alimento_consultorio_id_fonte/, "Já existe um alimento com este nome. Escolha outro."],
   [/nao_encontrado/, "Item não encontrado."],
   [/sem_permissao|row-level security|permission denied/, "Sua função não permite fazer isso."],
 ];
