@@ -365,6 +365,8 @@ td.numero { white-space: nowrap; overflow-wrap: normal; }
 .ficha .grupo { padding: 4px 10px; }
 .menu .iniciar { justify-content: center; min-height: 40px; background: var(--texto); color: var(--fundo); font-weight: 550; border-radius: 12px; } .menu .iniciar:hover { background: var(--texto); opacity: 0.86; }
 .menu .voltar-lista, .menu .recolher { min-height: 32px; font-size: 13px; }
+.ficha > nav > :not(.rolo) { flex-shrink: 0; }
+.menu .quem b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .menu .quem { height: auto; padding: 8px; color: var(--texto); border: 1px solid var(--linha); border-radius: 13px; } .quem > span:last-child { min-width: 0; } .quem b, .quem small { display: block; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; } .quem b { font-size: 14px; font-weight: 600; } .quem small { font-size: 12px; color: var(--texto-2); }
 @media (min-width: 861px) {
 .recolhido { padding: 10px 8px; }
