@@ -22,7 +22,7 @@ if (oque === "ligar-drive") {
     r.writeHead(200, { "content-type": "text/plain; charset=utf-8" }).end(t.refresh_token ? "Drive ligado. Pode fechar esta aba." : "O Google não devolveu a permissão. Tente de novo.");
     if (t.refresh_token) { writeFileSync(ENV, `${readFileSync(ENV, "utf8").replace(/^GOOGLE_RENOVACAO=.*\n?/m, "").trimEnd()}\nGOOGLE_RENOVACAO=${t.refresh_token}\n`, { mode: 0o600 }); console.log("Drive ligado."); }
     s.close(); s.closeAllConnections();
-  }).listen(3190, "127.0.0.1", () => { console.log("Abra para autorizar:\n" + pedido); execFile("open", [pedido], () => {}); });
+  }).listen(3190, "127.0.0.1", () => { console.log("Abra para autorizar:\n" + pedido); if (!e.SEM_NAVEGADOR) execFile("open", [pedido], () => {}); });
 } else if (oque === "abrir" && arquivo) {
   const saida = arquivo.replace(/\.pnc$/, "") + (/banco-/.test(arquivo) ? ".json" : ".aberto");
   writeFileSync(saida, abrirCofre(chaveDe(e.COPIA_CHAVE), readFileSync(arquivo)), { mode: 0o600, flag: "wx" });

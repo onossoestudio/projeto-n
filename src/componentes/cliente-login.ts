@@ -20,3 +20,6 @@ export function explicar(e: { code?: string; status?: number } | null | undefine
   if (e.status === 429) return "Muitas tentativas. Aguarde alguns minutos.";
   return TEXTOS[e.code ?? ""] ?? "Não foi possível continuar. Tente de novo.";
 }
+const ligado = process.env.EMAIL_LIGADO === "1", DESLIGADO = "O envio de e-mails ainda não está ligado nesta instalação.";
+export const AVISO_CONTA = ligado ? "Se o endereço puder receber uma conta nova, o link chega em instantes e vale por 1 hora." : `${DESLIGADO} Peça a quem cuida do aplicativo para confirmar a sua conta.`;
+export const AVISO_SENHA = ligado ? "Se houver uma conta com esse endereço, o link chega em instantes e vale por 30 minutos." : `${DESLIGADO} Peça ajuda a quem cuida do aplicativo.`;

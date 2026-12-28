@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Enviar } from "@/componentes/Enviar";
-import { conta, explicar } from "@/componentes/cliente-login";
+import { AVISO_CONTA, conta, explicar } from "@/componentes/cliente-login";
 
 export default function CriarConta() {
   const [erro, setErro] = useState("");
@@ -16,7 +16,7 @@ export default function CriarConta() {
     setEnviando(false);
     if (r.error) setErro(explicar(r.error)); else setFeito(true);
   }
-  if (feito) return <><h1>Confirme seu e-mail</h1><p className="suave">Se o endereço puder receber uma conta nova, o link chega em instantes e vale por 1 hora.</p><p><Link href="/entrar">Ir para a entrada</Link></p></>;
+  if (feito) return <><h1>Confirme seu e-mail</h1><p className="suave">{AVISO_CONTA}</p><p><Link href="/entrar">Ir para a entrada</Link></p></>;
   return (
     <>
       <h1>Criar conta</h1>

@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { buscas, pesoDaMedida, preferirPronto } from "@/nucleo/ditado";
+import { buscas, pesoDaMedida, preferirComum, preferirPronto } from "@/nucleo/ditado";
 import type { Comida } from "@/nucleo/plano";
 import { traduzir } from "./acao";
 import { buscar } from "./comidas";
@@ -35,7 +35,7 @@ agua_ml e observacoes: só o que ela disse sobre o dia todo.`,
     const refeicoes = await dados(async (tx) => {
       const vistos = new Map<string, Comida[]>(), l: Previa["refeicoes"] = [];
       const casar = async (nome: string) => {
-        for (const b of buscas(nome)) { const c = vistos.get(b) ?? (await buscar(tx, b)).slice(0, 8); vistos.set(b, c); if (c.length) return preferirPronto(nome, c); }
+        for (const b of buscas(nome)) { const c = vistos.get(b) ?? (await buscar(tx, b)); vistos.set(b, c); if (c.length) return preferirPronto(nome, preferirComum(nome, c)).slice(0, 8); }
         return [];
       };
       for (const x of v.refeicoes.slice(0, 12)) {

@@ -25,6 +25,8 @@ export async function criarLink(_: Estado, form: FormData): Promise<Estado> {
   const { paciente, tipo, alvo } = r.valor, codigo = novoCodigo();
   const horas = tipo !== "chamada" ? HORAS[tipo] : null;
   return fazer("Link pronto. Ele aparece uma única vez: copie e envie só para o paciente.", async (tx) => {
+    // A ficha arquivada não abre link: ele já nasceria sem valer.
+    if ((await tx.query("select 1 from app.paciente where id = $1 and arquivado_em is not null", [paciente])).rows[0]) throw new Error("paciente_arquivado");
     // O link da chamada vale até um dia depois da consulta.
     const h = horas ?? Math.min(720, Math.max(24, Math.ceil(((await tx.query<{ fim: Date }>("select fim from app.consulta where id = $1", [alvo])).rows[0]?.fim.getTime() ?? 0) - Date.now()) / 36e5 + 24));
     await tx.query("select app.criar_link($1,$2,$3,$4,$5)", [paciente, tipo, alvo, resumo(codigo), Math.ceil(h)]);

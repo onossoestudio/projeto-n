@@ -20,7 +20,7 @@ const MENSAGENS: [RegExp, string][] = [
   [/uma_gestacao_ativa/, "Já existe um acompanhamento de gestação aberto. Encerre o atual antes."],
   [/passo_invalido/, "O plano já mudou de situação. Atualize a página."],
   [/falta_comentario/, "Escreva o que precisa ser corrigido."],
-  [/paciente_arquivado/, "Este paciente está arquivado. Reative a ficha antes de marcar."],
+  [/paciente_arquivado/, "Este paciente está arquivado. Reative a ficha para continuar."],
   [/consulta_futura/, "Este paciente tem consulta marcada. Cancele a consulta antes de arquivar."],
   [/plano_sem_aprovacao/, "Aprove o plano antes de liberar."],
   [/sem_consulta/, "O plano só pode ser liberado depois de uma consulta realizada."],

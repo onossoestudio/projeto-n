@@ -4,6 +4,8 @@ const producao = process.env.NODE_ENV === "production";
 
 export default {
   poweredByHeader: false,
+  // Vai para a tela de cadastro, que só diz se a instalação envia e-mail.
+  env: { EMAIL_LIGADO: process.env.RESEND_API_KEY && process.env.EMAIL_REMETENTE ? "1" : "" },
   devIndicators: false,
   reactStrictMode: true,
   serverExternalPackages: ["@electric-sql/pglite", "pg", "pdfkit", "docx"],

@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { abrirLocal, comoRotina, comoUsuario, type Banco, type Quem } from "../src/db/conexao";
-import { buscas, palavras, pesoDaMedida, preferirPronto } from "../src/nucleo/ditado";
+import { buscas, palavras, pesoDaMedida, preferirComum, preferirPronto } from "../src/nucleo/ditado";
 import type { Comida } from "../src/nucleo/plano";
 import { senhaTemporaria } from "../src/servidor/retransmissao";
 import { conferir } from "../src/servidor/arquivos";
@@ -98,6 +98,12 @@ describe("ditado e retransmissão", () => {
     const l = [{ nome: "Arroz, integral, cru" }, { nome: "Arroz, integral, cozido" }];
     expect(preferirPronto("arroz integral", l)[0]!.nome).toBe("Arroz, integral, cozido");
     expect(preferirPronto("arroz integral cru", l)[0]!.nome).toBe("Arroz, integral, cru");
+  });
+  it("põe o tipo comum na frente e deixa miúdos por último", () => {
+    const l = ["Frango, coração, grelhado", "Frango, peito, sem pele, grelhado"].map((nome) => ({ nome }));
+    expect(preferirComum("frango grelhado", l)[0]!.nome).toBe("Frango, peito, sem pele, grelhado");
+    expect(preferirComum("coração de frango grelhado", l.slice(0, 1))[0]!.nome).toBe("Frango, coração, grelhado");
+    expect(preferirComum("feijão", ["Feijão, roxo, cozido", "Feijão, carioca, cozido"].map((nome) => ({ nome })))[0]!.nome).toBe("Feijão, carioca, cozido");
   });
   it("cria senha temporária no padrão do coturn", () => {
     const s = senhaTemporaria("segredo", 0);

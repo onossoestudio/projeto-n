@@ -5,7 +5,7 @@ import { abrirConviteApp, excluirConta, sairDoConsultorio } from "@/servidor/aco
 import { ComCodigo, Assinatura } from "../ComCodigo";
 import { Enviar } from "../Enviar";
 import { Formulario } from "../Formulario";
-import { conta, explicar } from "../cliente-login";
+import { AVISO_CONTA, conta, explicar } from "../cliente-login";
 export function Sair() { return <button type="button" className="botao discreto" onClick={async () => { await conta.signOut(); window.location.assign("/app/entrar"); }}>Sair da conta</button>; }
 export function Convite({ logado }: { logado: boolean }) {
   return <ComCodigo abrir={abrirConviteApp}>{(d) => <><div><h1>{d.profissional} abriu um espaço para você</h1><p className="suave">Plano alimentar, diário, consultas e materiais em um só lugar, pelo navegador do celular.</p></div>
@@ -22,7 +22,7 @@ export function CriarConta() {
     setIndo(false);
     if (r.error) setErro(explicar(r.error)); else setFeito(true);
   }
-  if (feito) return <><h1>Confirme seu e-mail</h1><p className="suave">Se o endereço puder receber uma conta nova, o link chega em instantes e vale por 1 hora.</p><p><Link href="/app/entrar">Ir para a entrada</Link></p></>;
+  if (feito) return <><h1>Confirme seu e-mail</h1><p className="suave">{AVISO_CONTA}</p><p><Link href="/app/entrar">Ir para a entrada</Link></p></>;
   return <><div><h1>Criar conta</h1><p className="suave">Use o mesmo e-mail que recebeu o convite.</p></div>
     <form method="post" onSubmit={enviar}><label className="campo">Nome completo<input name="nome" autoComplete="name" minLength={2} maxLength={120} required /></label>
       <label className="campo">E-mail<input name="email" type="email" autoComplete="username" required /></label>

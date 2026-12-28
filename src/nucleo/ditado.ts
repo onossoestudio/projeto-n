@@ -25,3 +25,11 @@ export function preferirPronto<T extends { nome: string }>(dito: string, l: T[])
   const base = um.nome.split(CRU)[0]!, i = l.findIndex((x) => x.nome.startsWith(`${base}, cozid`));
   return i > 0 ? [l[i]!, ...l.filter((_, j) => j !== i)] : l;
 }
+/** O tipo mais comum no prato, para quem disse só o nome: "frango" não pode virar coração de frango. */
+const COMUM: Record<string, string> = { feijao: "carioca", frango: "peito", banana: "prata", arroz: "tipo 1" };
+const MIUDOS = /\b(coracao|figado|moela|miudos)\b/;
+export function preferirComum<T extends { nome: string }>(dito: string, l: T[]): T[] {
+  const d = semAcento(dito), tipo = COMUM[palavras(dito)[0] ?? ""];
+  const nota = (x: T) => { const n = semAcento(x.nome); return MIUDOS.test(n) && !MIUDOS.test(d) ? 2 : tipo && n.includes(tipo) ? 0 : 1; };
+  return l.map((x, i) => ({ x, i, n: nota(x) })).sort((a, b) => a.n - b.n || a.i - b.i).map((o) => o.x);
+}
