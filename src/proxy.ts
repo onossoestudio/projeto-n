@@ -2,6 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 
 /** Política de conteúdo por visita: só roda script com o número sorteado para esta página. */
 export function proxy(pedido: NextRequest) {
+  // Endereço de fábrica da hospedagem leva ao oficial. As rotas de /api ficam: o relógio da hospedagem não segue desvio.
+  const { VERCEL_ENV, APP_URL } = process.env, casa = pedido.headers.get("host") ?? "";
+  if (VERCEL_ENV === "production" && APP_URL && casa.endsWith(".vercel.app") && casa !== new URL(APP_URL).host && pedido.method === "GET" && !pedido.nextUrl.pathname.startsWith("/api/"))
+    return NextResponse.redirect(new URL(pedido.nextUrl.pathname + pedido.nextUrl.search, APP_URL), 307);
   const numero = btoa(crypto.randomUUID());
   const dev = process.env.NODE_ENV === "development";
   // O leitor de PDF do navegador usa estilo e objeto próprios. O arquivo não roda script nem busca nada de fora.
