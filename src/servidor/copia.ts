@@ -39,8 +39,13 @@ async function drive() {
     } while (pagina);
     return l;
   };
-  // A permissão drive.file só enxerga o que esta rotina criou.
-  const pasta = (await listar(`name = '${PASTA}' and mimeType = 'application/vnd.google-apps.folder'`))[0]?.id
+  // A permissão drive.file só enxerga o que esta rotina criou. Pelo identificador, a pasta pode mudar de nome e de lugar.
+  const fixa = process.env.GOOGLE_PASTA || undefined;
+  if (fixa) {
+    const f = (await (await chamar(`${API}/${encodeURIComponent(fixa)}?fields=mimeType,trashed`)).json()) as { mimeType: string; trashed: boolean };
+    if (f.trashed || f.mimeType !== "application/vnd.google-apps.folder") throw new Error("drive_pasta");
+  }
+  const pasta = fixa ?? (await listar(`name = '${PASTA}' and mimeType = 'application/vnd.google-apps.folder'`))[0]?.id
     ?? ((await (await chamar(API, { method: "POST", headers: json, body: JSON.stringify({ name: PASTA, mimeType: "application/vnd.google-apps.folder" }) })).json()) as Item).id;
   return {
     listar: () => listar(`'${pasta}' in parents`),
