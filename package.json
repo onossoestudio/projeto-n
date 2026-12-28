@@ -12,8 +12,9 @@
     "start": "next start -H 127.0.0.1 -p 3100",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "migrar": "node --env-file=.env.local scripts/migrar.mjs",
-    "copia": "node --env-file=.env.local scripts/copia.mjs"
+    "migrar": "node --env-file=.env.producao scripts/migrar.mjs",
+    "copia": "node --env-file=.env.local scripts/copia.mjs",
+    "confirmar": "node --env-file=.env.producao scripts/confirmar-email.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
