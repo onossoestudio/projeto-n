@@ -1,0 +1,50 @@
+import "server-only";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
+import { comoPaciente, comoUsuario, type Consultavel } from "@/db/conexao";
+import { banco } from "./banco";
+import { login } from "./login";
+
+import type { Funcao } from "@/comum";
+export { NOME_FUNCAO, type Funcao } from "@/comum";
+
+export const sessao = cache(async () => {
+  const s = await (await login()).api.getSession({ headers: await headers() });
+  return s?.user ?? null;
+});
+
+/** Tem espaço de paciente e não trabalha em consultório: o lugar dela é /app. */
+async function soPaciente(usuarioId: string) {
+  const b = await banco(), n = async (como: typeof comoUsuario | typeof comoPaciente, sql: string) => como(b, { usuarioId }, async (tx) => (await tx.query(sql)).rows.length);
+  return !(await n(comoUsuario, "select 1 from app.meus_acessos()")) && (await n(comoPaciente, "select 1 from app.pac_perfis()")) + (await n(comoPaciente, "select 1 from app.pac_convites()")) > 0;
+}
+/** Pessoa com sessão, e-mail confirmado e segundo fator. Sem isso, não passa daqui. */
+export const pessoa = cache(async () => {
+  const u = await sessao();
+  if (!u) redirect("/entrar");
+  if (!u.twoFactorEnabled) { if (await soPaciente(u.id)) redirect("/app"); redirect("/proteger-conta"); }
+  return u;
+});
+
+/** Teste fechado: publicado, só abre consultório quem está em QUEM_ABRE. Sem isso, qualquer visitante usaria as chaves de IA e de e-mail. */
+export function podeAbrir(email: string) {
+  const lista = (process.env.QUEM_ABRE ?? "").toLowerCase().split(",").map((e) => e.trim()).filter(Boolean);
+  return lista.length ? lista.includes(email.toLowerCase()) : !process.env.VERCEL;
+}
+
+export const acesso = cache(async () => {
+  const u = await pessoa();
+  const lista = await comoUsuario(await banco(), { usuarioId: u.id }, async (tx) =>
+    (await tx.query<{ consultorio_id: string; consultorio: string; funcao: Funcao }>("select * from app.meus_acessos()")).rows);
+  const a = lista[0];
+  if (!a) redirect((await soPaciente(u.id)) ? "/app" : "/novo-consultorio");
+  return { usuarioId: u.id, nome: u.name, email: u.email, consultorioId: a.consultorio_id, consultorio: a.consultorio, funcao: a.funcao };
+});
+
+export async function dados<T>(tarefa: (tx: Consultavel, quem: Awaited<ReturnType<typeof acesso>>) => Promise<T>): Promise<T> {
+  const quem = await acesso();
+  return comoUsuario(await banco(), quem, (tx) => tarefa(tx, quem));
+}
+/** Agenda e cadastro são da nutricionista e da secretária. O banco já recusa; a tela nem abre. */
+export async function semEstagiaria() { if ((await acesso()).funcao === "estagiaria") notFound(); }

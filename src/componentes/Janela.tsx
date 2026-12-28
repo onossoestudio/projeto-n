@@ -1,0 +1,52 @@
+"use client";
+import { X } from "lucide-react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+
+/** Quem está dentro de uma janela recebe aqui como fechá-la. Fora dela, vem nulo. */
+const Fechar = createContext<(() => void) | null>(null);
+export const useJanela = () => useContext(Fechar);
+/** Aviso curto no rodapé da tela, some sozinho. */
+export const avisar = (texto: string) => void window.dispatchEvent(new CustomEvent("aviso", { detail: texto }));
+
+type Cara = { titulo: string; sobre?: string; icone?: ReactNode; larga?: boolean; children: ReactNode };
+export function Janela({ fechar, titulo, sobre, icone, larga, children }: Cara & { fechar: () => void }) {
+  const caixa = useRef<HTMLDialogElement>(null), nome = useId();
+  useLayoutEffect(() => { const d = caixa.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  return (
+    <dialog ref={caixa} className={larga ? "janela larga" : "janela"} aria-labelledby={nome} onCancel={(e) => { e.preventDefault(); fechar(); }}
+      onMouseDown={(e) => { if (e.target === caixa.current) fechar(); }} onClick={(e) => { const a = (e.target as Element).closest("a[href]"); if (a && !a.hasAttribute("target")) fechar(); }}>
+      <div className="janela-corpo">
+        <header>{icone && <span className="selo" aria-hidden>{icone}</span>}<div>{sobre && <p className="sobre">{sobre}</p>}<h2 id={nome}>{titulo}</h2></div>
+          <button type="button" className="icone" aria-label="Fechar" onClick={fechar}><X size={18} aria-hidden /></button></header>
+        <Fechar.Provider value={fechar}>{children}</Fechar.Provider>
+      </div>
+    </dialog>
+  );
+}
+export function BotaoJanela({ botao, rotulo, classe = "botao", inicial = false, travado, ...cara }: Cara & { botao: ReactNode; rotulo?: string; classe?: string; inicial?: boolean; travado?: boolean }) {
+  const [aberta, setAberta] = useState(inicial);
+  return <><button type="button" className={classe} aria-label={rotulo} title={rotulo} aria-haspopup="dialog" disabled={travado} onClick={() => setAberta(true)}>{botao}</button>{aberta && <Janela {...cara} fechar={() => setAberta(false)} />}</>;
+}
+export function Avisos() {
+  const [texto, setTexto] = useState("");
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const ouvir = (e: Event) => { setTexto((e as CustomEvent<string>).detail); clearTimeout(t); t = setTimeout(() => setTexto(""), 5000); };
+    window.addEventListener("aviso", ouvir);
+    return () => { window.removeEventListener("aviso", ouvir); clearTimeout(t); };
+  }, []);
+  return <div className="avisos" role="status">{texto && <p className="pilula">{texto}<button type="button" className="icone" aria-label="Fechar aviso" onClick={() => setTexto("")}><X size={15} aria-hidden /></button></p>}</div>;
+}
+/** Botão que abre uma lista logo abaixo. Fecha ao clicar fora, em um link ou com Esc. */
+export function Suspenso({ botao, rotulo, classe = "icone", lado = "direita", children }: { botao: ReactNode; rotulo: string; classe?: string; lado?: "direita" | "esquerda"; children: ReactNode }) {
+  const [aberto, setAberto] = useState(false), caixa = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: Event) => { if (!caixa.current?.contains(e.target as Node)) setAberto(false); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") { setAberto(false); caixa.current?.querySelector("button")?.focus(); } };
+    document.addEventListener("pointerdown", fora); document.addEventListener("keydown", tecla); document.addEventListener("focusin", fora);
+    return () => { document.removeEventListener("pointerdown", fora); document.removeEventListener("keydown", tecla); document.removeEventListener("focusin", fora); };
+  }, [aberto]);
+  return <div className="suspenso" ref={caixa}><button type="button" className={classe} aria-label={rotulo} title={rotulo} aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{botao}</button>
+    {aberto && <div className={`cortina ${lado}`} onClick={(e) => { if ((e.target as Element).closest("a, [data-fecha]")) setAberto(false); }}>{children}</div>}</div>;
+}

@@ -1,0 +1,68 @@
+"use client";
+import { Bell, BookOpen, CalendarDays, Camera, ClipboardPen, Download, Ellipsis, Eye, EyeOff, Home, ListChecks, LogOut, MessageSquare, Moon, Palette, Plug, Settings, Smartphone, Sparkles, Sun, Upload, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { NOME_FUNCAO, iniciaisDe, type Funcao } from "@/comum";
+import { conta } from "./cliente-login";
+import { SeloGravacao } from "./Gravacao";
+import { Suspenso } from "./Janela";
+import { abrirAssistente } from "./Orbe";
+
+type Item = [href: string, nome: string, Icone: LucideIcon];
+const INICIO: Item = ["/", "Início", Home], AGENDA: Item = ["/agenda", "Agenda", CalendarDays], PACIENTES: Item = ["/pacientes", "Pacientes", UserRound], BIBLIOTECA: Item = ["/biblioteca", "Biblioteca", BookOpen], GESTAO: Item = ["/gestao", "Gestão", Wallet];
+const DIARIO: Item = ["/diario", "Diário", Camera], MONITOR: Item = ["/monitoramentos", "Monitoramentos", ListChecks];
+const ITENS: Record<Funcao, Item[]> = {
+  nutricionista: [INICIO, AGENDA, ["/pre-consulta", "Pré-consulta", ClipboardPen], DIARIO, MONITOR, BIBLIOTECA, ["/aplicativo", "Aplicativo", Smartphone], ["/personalizacao", "Personalização", Palette], ["/pacientes/importar", "Importar dados", Upload], GESTAO, ["/assistente", "Assistente", MessageSquare]],
+  secretaria: [INICIO, AGENDA, PACIENTES, GESTAO],
+  estagiaria: [INICIO, AGENDA, PACIENTES, DIARIO, MONITOR, BIBLIOTECA],
+};
+/** O item mais específico que combina com a rota. A ficha pertence ao Início, ou a Pacientes, para quem tem esse item. */
+function ativo(itens: Item[], rota: string) {
+  const achados = itens.filter(([h]) => h !== "/" && (rota === h || rota.startsWith(`${h}/`))).sort((a, b) => b[0].length - a[0].length);
+  return achados[0]?.[0] ?? (rota === "/" || rota.startsWith("/pacientes") ? "/" : null);
+}
+export type Pendencia = { href: string; texto: string };
+export function Topo({ funcao, consultorio, nome, pendencias }: { funcao: Funcao; consultorio: string; nome: string; pendencias: Pendencia[] }) {
+  const rota = usePathname(), itens = ITENS[funcao], aqui = ativo(itens, rota), nutri = funcao === "nutricionista";
+  const elo = ([href, texto, Icone]: Item) => <Link key={href} href={href} aria-current={href === aqui ? "page" : undefined} title={texto} aria-label={texto}><Icone size={17} aria-hidden /><span>{texto}</span></Link>;
+  return <>
+    <header className="cabine">
+      <Link href="/" className="marca">{consultorio}</Link>
+      <nav className={nutri ? "trilho" : "trilho nomes"} aria-label="Principal">{itens.map(elo)}</nav>
+      <div className="lado-direito">
+        <SeloGravacao />
+        {nutri && <Link className="botao so-largo" href="/ajustes/dados"><Download size={15} aria-hidden />Meus dados</Link>}
+        {nutri && <button type="button" className="icone orbe-mini" aria-label="Abrir assistente" title="Assistente" onClick={abrirAssistente}><Sparkles size={16} aria-hidden /></button>}
+        <button type="button" className="icone" aria-label="Esconder nomes e valores" title="Modo privacidade" onClick={esconder}><Eye size={18} aria-hidden className="visto" /><EyeOff size={18} aria-hidden className="oculto" /></button>
+        <Suspenso rotulo={pendencias.length ? `Pendências: ${pendencias.length}` : "Pendências"} botao={<><Bell size={18} aria-hidden />{pendencias.length > 0 && <span className="conta-sino">{pendencias.length}</span>}</>}>
+          <p className="sobre">Pendências</p>{pendencias.length ? <div className="menu">{pendencias.map((p) => <Link key={p.href + p.texto} href={p.href}>{p.texto}</Link>)}</div> : <p className="suave pequeno">Nada esperando por você.</p>}</Suspenso>
+        <Suspenso rotulo="Conta" classe="cracha" botao={<><span className="iniciais" aria-hidden>{iniciaisDe(nome)}</span><span className="so-largo"><b>{nome.split(" ")[0]}</b><small>{NOME_FUNCAO[funcao]}</small></span></>}><MenuConta nutri={nutri} /></Suspenso>
+      </div>
+    </header>
+    {/* No celular cabem cinco embaixo: o resto fica em Mais. */}
+    <nav className="menu principal" aria-label="Principal, celular">{itens.slice(0, itens.length > 5 ? 4 : 5).map(elo)}
+      {itens.length > 5 && <Suspenso rotulo="Mais" classe={itens.slice(4).some(([h]) => h === aqui) ? "mais atual" : "mais"} botao={<><Ellipsis size={17} aria-hidden /><span>Mais</span></>}><div className="menu">{itens.slice(4).map(elo)}</div></Suspenso>}</nav>
+  </>;
+}
+function trocarTema() {
+  const r = document.documentElement;
+  const escuro = r.dataset.tema ? r.dataset.tema === "escuro" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.tema = escuro ? "claro" : "escuro";
+  document.cookie = `tema=${r.dataset.tema}; path=/; max-age=31536000; samesite=lax`;
+}
+function esconder() {
+  const r = document.documentElement, liga = r.dataset.privado !== "sim";
+  if (liga) r.dataset.privado = "sim"; else delete r.dataset.privado;
+  document.cookie = `privado=${liga ? "sim" : ""}; path=/; max-age=${liga ? 31536000 : 0}; samesite=lax`;
+}
+async function sair() { await conta.signOut(); window.location.assign("/entrar"); }
+function MenuConta({ nutri }: { nutri: boolean }) {
+  return <div className="menu">
+    {nutri && <Link href="/ajustes"><UserRound size={16} aria-hidden />Perfil</Link>}
+    {nutri && <Link href="/ajustes/ia"><Plug size={16} aria-hidden />Conexões de IA</Link>}
+    <Link href="/equipe"><Users size={16} aria-hidden />Equipe</Link>
+    {nutri && <Link href="/ajustes/regras"><Settings size={16} aria-hidden />Ajustes</Link>}
+    <button type="button" onClick={trocarTema}><Sun size={16} aria-hidden className="sol" /><Moon size={16} aria-hidden className="lua" />Claro ou escuro</button>
+    <button type="button" onClick={() => void sair()}><LogOut size={16} aria-hidden />Sair</button>
+  </div>;
+}

@@ -1,0 +1,65 @@
+"use client";
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import { Enviar } from "@/componentes/Enviar";
+import { conta, explicar } from "@/componentes/cliente-login";
+
+/** Depois de entrar, volta ao convite que trouxe a pessoa até aqui. */
+const seguirPara = (destino?: string) => window.location.assign(destino ?? (sessionStorage.getItem("convite") ? "/convite" : "/"));
+
+export function Entrar({ confirmado, destino, criar = "/criar-conta" }: { confirmado: boolean; destino?: string; criar?: string }) {
+  const seguir = () => seguirPara(destino);
+  const [etapa, setEtapa] = useState<"senha" | "codigo" | "reserva">("senha");
+  const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setErro(""); setEnviando(true);
+    if (etapa === "senha") {
+      const r = await conta.signIn.email({ email: String(f.get("email")), password: String(f.get("senha")) });
+      if (r.error) setErro(explicar(r.error));
+      else if ((r.data as { twoFactorRedirect?: boolean }).twoFactorRedirect) setEtapa("codigo");
+      else return seguir();
+    } else {
+      const code = String(f.get("codigo")).trim();
+      const r = etapa === "codigo" ? await conta.twoFactor.verifyTotp({ code }) : await conta.twoFactor.verifyBackupCode({ code });
+      if (!r.error) return seguir();
+      setErro(explicar(r.error));
+    }
+    setEnviando(false);
+  }
+
+  return (
+    <>
+      <div>
+        <h1>{etapa === "senha" ? "Entrar" : "Confirme que é você"}</h1>
+        {etapa === "codigo" && <p className="suave">Digite o código de 6 números do seu aplicativo autenticador.</p>}
+        {etapa === "reserva" && <p className="suave">Digite um dos códigos de reserva. Cada um funciona uma vez.</p>}
+      </div>
+      {confirmado && etapa === "senha" && <p className="aviso" role="status">E-mail confirmado. Entre para continuar.</p>}
+      <form method="post" onSubmit={enviar} key={etapa}>
+        {etapa === "senha" ? (
+          <>
+            <label className="campo">E-mail<input name="email" type="email" autoComplete="username" required autoFocus /></label>
+            <label className="campo">Senha<input name="senha" type="password" autoComplete="current-password" required /></label>
+          </>
+        ) : etapa === "codigo" ? (
+          <label className="campo">Código<input name="codigo" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus /></label>
+        ) : (
+          <label className="campo">Código de reserva<input name="codigo" autoComplete="off" required autoFocus /></label>
+        )}
+        {erro && <p className="aviso erro" role="alert">{erro}</p>}
+        <Enviar ocupado={enviando}>{enviando ? "Entrando…" : "Entrar"}</Enviar>
+      </form>
+      {etapa === "senha" ? (
+        <p className="suave"><Link href="/recuperar-senha">Esqueci a senha</Link><br /><Link href={criar}>Criar conta</Link></p>
+      ) : (
+        <button className="botao discreto" onClick={() => { setErro(""); setEtapa(etapa === "codigo" ? "reserva" : "codigo"); }}>
+          {etapa === "codigo" ? "Usar código de reserva" : "Usar o aplicativo"}
+        </button>
+      )}
+    </>
+  );
+}

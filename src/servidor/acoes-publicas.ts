@@ -1,0 +1,67 @@
+"use server";
+import { z } from "zod";
+import { instante, dataValida, telefone } from "@/comum";
+import { Respostas, vazia, type Pergunta } from "@/nucleo/formulario";
+import { pixCopiaCola, type Pix } from "@/nucleo/pix";
+import { renderSVG } from "uqr";
+import { ler, opcional, traduzir, type Estado } from "./acao";
+import { codigoValido, dentroDoLimite, publico, resumo } from "./publico";
+
+export type Aberto = { consultorio: string; profissional: string; registro: string; paciente: string; usado: boolean };
+export type PreConsulta = Aberto & { titulo?: string; perguntas?: Pergunta[] };
+export type DocumentoAberto = Aberto & { titulo?: string; texto?: string; codigo?: string; aceito_em?: string | null; aceito_nome?: string | null };
+export type Cobranca = Aberto & { descricao?: string; valor?: number; vencimento?: string; pago?: boolean; copia?: string; qr?: string };
+export type ChamadaAberta = Aberto & { inicio?: string; fim?: string; aberta?: boolean };
+export type Vaga = { consultorio: string; inicio: string; fim: string; modalidade: string; expira_em: string; aberta: boolean; aceita: boolean };
+
+/** O código chega no corpo do pedido, nunca no endereço, para não ficar em registros de acesso. */
+export async function abrirLink<T extends Aberto>(codigo: string, tipo: "pre_consulta" | "documento" | "chamada" | "pagamento"): Promise<T | null> {
+  if (!codigoValido(codigo) || !["pre_consulta", "documento", "chamada", "pagamento"].includes(tipo) || !(await dentroDoLimite("abrir", 120))) return null;
+  const v = await publico(async (tx) => (await tx.query<{ v: (T & { pix?: Pix | null }) | null }>("select app.publico_abrir($1, $2) v", [resumo(codigo), tipo])).rows[0]!.v);
+  if (!v || tipo !== "pagamento") return v;
+  const { pix, ...resto } = v, c = resto as unknown as Cobranca;
+  if (pix?.chave && c.valor && !c.pago) { c.copia = pixCopiaCola(pix, Number(c.valor)); c.qr = renderSVG(c.copia, { border: 1 }); }
+  return c as unknown as T;
+}
+export async function responderPreConsulta(codigo: string, respostas: unknown): Promise<Estado> {
+  const r = Respostas.safeParse(respostas);
+  if (!codigoValido(codigo) || !r.success) return { erro: "Confira as respostas." };
+  const aberto = await abrirLink<PreConsulta>(codigo, "pre_consulta");
+  if (!aberto?.perguntas) return { erro: "Este link não vale mais. Peça outro ao consultório." };
+  const ids = new Set(aberto.perguntas.map((p) => p.id)), limpas = Object.fromEntries(Object.entries(r.data).filter(([k]) => ids.has(k)));
+  if (!Object.values(limpas).some((x) => !vazia(x))) return { erro: "Responda pelo menos uma pergunta." };
+  const falta = aberto.perguntas.find((p) => p.obrigatoria && vazia(limpas[p.id]));
+  if (falta) return { erro: `Falta responder: ${falta.texto}` };
+  const ok = await publico(async (tx) => (await tx.query<{ v: boolean }>("select app.publico_responder($1, $2) v", [resumo(codigo), JSON.stringify(limpas)])).rows[0]!.v);
+  return ok ? { ok: "Respostas enviadas. Obrigado!" } : { erro: "Este link já foi usado." };
+}
+export async function aceitarDocumento(codigo: string, nome: string): Promise<Estado> {
+  if (!codigoValido(codigo) || typeof nome !== "string" || !/\S+\s+\S+/.test(nome.trim()) || nome.length > 120) return { erro: "Escreva nome e sobrenome." };
+  const ok = await publico(async (tx) => (await tx.query<{ v: boolean }>("select app.publico_aceitar($1, $2) v", [resumo(codigo), nome])).rows[0]!.v);
+  return ok ? { ok: "Aceite registrado." } : { erro: "Este link não vale mais ou o documento já foi aceito." };
+}
+export async function abrirVaga(codigo: string): Promise<Vaga | null> {
+  if (!codigoValido(codigo) || !(await dentroDoLimite("abrir", 120))) return null;
+  return publico(async (tx) => (await tx.query<{ v: Vaga | null }>("select app.publico_vaga($1) v", [resumo(codigo)])).rows[0]!.v);
+}
+export async function responderVaga(codigo: string, aceita: boolean): Promise<Estado> {
+  if (!codigoValido(codigo)) return { erro: "Este link não vale mais." };
+  try {
+    const ok = await publico(async (tx) => (await tx.query<{ v: boolean }>("select app.publico_responder_vaga($1, $2) v", [resumo(codigo), aceita === true])).rows[0]!.v);
+    return ok ? { ok: aceita ? "Horário confirmado. Até lá!" : "Tudo bem. Você continua na lista de espera." } : { erro: "Este link não vale mais." };
+  } catch (e) { return traduzir(e); }
+}
+export async function pedirHorario(_: Estado, form: FormData): Promise<Estado> {
+  const r = ler(z.object({
+    endereco: z.string().regex(/^[a-z0-9-]{3,60}$/), nome: z.string().trim().min(2, "Informe seu nome.").max(120), telefone: z.string().transform(telefone).refine((t) => /^\d{10,15}$/.test(t), "Telefone inválido. Inclua o DDD."),
+    email: opcional(z.email("E-mail inválido.").max(200)), modalidade: z.enum(["presencial", "online"], "Escolha como prefere o atendimento."), quando: z.string("Escolha um horário.").regex(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/, "Escolha um horário."), site: z.string().max(200).optional(),
+  }), form);
+  if ("erro" in r) return r;
+  const v = r.valor, [dia, h] = v.quando.split(" ") as [string, string];
+  if (v.site || !dataValida(dia)) return { ok: "Pedido enviado. O consultório confirma com você." }; // campo invisível preenchido: robô
+  if (!(await dentroDoLimite("pedido", 5))) return { erro: "Muitos pedidos seguidos. Tente de novo em uma hora." };
+  try {
+    const ok = await publico(async (tx) => (await tx.query<{ v: boolean }>("select app.publico_pedir($1,$2,$3,$4,$5,$6) v", [v.endereco, v.nome, v.telefone, v.email, v.modalidade, instante(dia, h)])).rows[0]!.v);
+    return ok ? { ok: "Pedido enviado. O horário só vale depois que o consultório confirmar com você." } : { erro: "Este consultório não está recebendo pedidos agora." };
+  } catch (e) { return traduzir(e); }
+}
