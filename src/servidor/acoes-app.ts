@@ -54,11 +54,11 @@ const MONTAR = {
   receita: async (tx: Consultavel, i: string) => { const folha = await montarReceita(tx, i); return { titulo: folha.titulo, conteudo: { folha } }; },
   material: async (tx: Consultavel, i: string) => { const a = (await tx.query<{ nome: string }>("select nome from app.arquivo where id = $1", [i])).rows[0]; if (!a) throw new Error("nao_encontrado"); return { titulo: a.nome.replace(/\.\w{2,4}$/, ""), conteudo: {} }; },
   avaliacao: async (tx: Consultavel, i: string) => {
-    const a = (await tx.query<{ data: string; medidas: Record<string, number>; gordura: string | null; metodo: string; sem_peso: boolean | null }>("select data::text, medidas, gordura, metodo, (select c.sem_peso from app.cuidado c where c.paciente_id = a.paciente_id) sem_peso from app.avaliacao a where id = $1", [i])).rows[0];
+    const a = (await tx.query<{ data: string; medidas: Record<string, number>; gordura: string | null; metodo: string; protocolo: string | null; sem_peso: boolean | null }>("select data::text, medidas, gordura, metodo, protocolo, (select c.sem_peso from app.cuidado c where c.paciente_id = a.paciente_id) sem_peso from app.avaliacao a where id = $1", [i])).rows[0];
     if (!a) throw new Error("nao_encontrado");
     if (a.metodo === "foto") throw new Aviso("Estimativa por foto não é medida e não vai para o paciente.");
     const medidas = Object.fromEntries(Object.entries(a.medidas).filter(([k]) => !a.sem_peso || !CAMPOS_DE_PESO.includes(k)));
-    return { titulo: `Avaliação de ${dataBR(a.data)}`, conteudo: { folha: await montarAvaliacao(tx, i), medidas, data: a.data, gordura: a.gordura === null ? null : Number(a.gordura), metodo: a.metodo } };
+    return { titulo: `Avaliação de ${dataBR(a.data)}`, conteudo: { folha: await montarAvaliacao(tx, i), medidas, data: a.data, gordura: a.gordura === null ? null : Number(a.gordura), metodo: a.metodo, protocolo: a.protocolo } };
   },
 };
 export async function entregarItem(_: Estado, form: FormData): Promise<Estado> {

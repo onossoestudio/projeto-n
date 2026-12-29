@@ -66,7 +66,7 @@ describe("convite e acesso", () => {
   });
   it("todas as funções pac_* recusam acesso de outra pessoa, e a equipe não as executa", async () => {
     const id = randomUUID(), cs = ["pac_inicio()", "pac_entregas('{plano}')", `pac_entrega('${id}')`, "pac_diario(null,null,10)", "pac_agua(current_date)", "pac_registrar('agua',null,null,200,now(),null)", `pac_apagar_registro('${id}')`, "pac_desfazer_agua()", `pac_comentar('${id}','oi')`,
-      "pac_envios()", `pac_responder('${id}','{}')`, "pac_consultas()", "pac_avisos()", "pac_ler_avisos()", "pac_preferencias('x','{}')", "pac_estagiaria(true)", "pac_marca()", "pac_inscrever('x','x','x')", `pac_arquivo('${id}')`, "pac_sair_do_consultorio()"];
+      "pac_envios()", `pac_responder('${id}','{}')`, "pac_consultas()", "pac_avisos()", "pac_ler_avisos()", "pac_preferencias('x','{}')", "pac_estagiaria(true)", "pac_marca()", "pac_inscrever('x','x','x')", `pac_arquivo('${id}')`, "pac_sair_do_consultorio()", "pac_identidade()", "pac_logo()"];
     for (const f of cs) {
       await expect(pac("beto", aLia, `select * from app.${f}`), f).rejects.toThrow(/sem_permissao/);
       await expect(pac("lia", undefined, `select * from app.${f}`), f).rejects.toThrow(/sem_permissao/);

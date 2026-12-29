@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { IDS_FONTE } from "@/nucleo/identidade";
 import { z } from "zod";
 import { FUSO, dataBR, dataISO, primeiroNome, reais, somarDias } from "@/comum";
 import type { Consultavel } from "@/db/conexao";
@@ -105,12 +106,12 @@ export async function salvarPix(_: Estado, form: FormData): Promise<Estado> {
 }
 export async function salvarMarca(_: Estado, form: FormData): Promise<Estado> {
   const t = (n: number) => opcional(z.string().trim().max(n)), arquivo = opcional(z.uuid());
-  const r = ler(z.object({ nome_profissional: t(120), contato: t(300), endereco: t(300), rodape: z.string().trim().max(300), logo: arquivo, assinatura: arquivo, paisagem: caixa, quebrar: caixa, marcaDagua: caixa }), form);
+  const r = ler(z.object({ nome_profissional: t(120), contato: t(300), endereco: t(300), rodape: z.string().trim().max(300), logo: arquivo, assinatura: arquivo, fonte: z.enum(IDS_FONTE), paisagem: caixa, quebrar: caixa, marcaDagua: caixa }), form);
   if ("erro" in r) return r;
   const v = r.valor;
   return fazer("Marca salva.", (tx) => alterar(tx, `update app.consultorio set nome_profissional = $1, contato = $2, endereco = $3, folha = $4,
-      logo_id = (select id from app.arquivo where id = $5 and categoria = 'marca'), assinatura_id = (select id from app.arquivo where id = $6 and categoria = 'marca') returning id`,
-    [v.nome_profissional, v.contato, v.endereco, JSON.stringify({ paisagem: v.paisagem, quebrar: v.quebrar, marcaDagua: v.marcaDagua, rodape: v.rodape }), v.logo, v.assinatura]));
+      logo_id = (select id from app.arquivo where id = $5 and categoria = 'marca'), assinatura_id = (select id from app.arquivo where id = $6 and categoria = 'marca'), fonte = $7 returning id`,
+    [v.nome_profissional, v.contato, v.endereco, JSON.stringify({ paisagem: v.paisagem, quebrar: v.quebrar, marcaDagua: v.marcaDagua, rodape: v.rodape }), v.logo, v.assinatura, v.fonte]));
 }
 
 // ---------------------------------------------------------------- mensagens

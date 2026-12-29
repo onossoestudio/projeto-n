@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { Aplicativo } from "@/componentes/Aplicativo";
+import { FAMILIAS } from "./fontes";
 import "./estilo.css";
 import "./quadro.css";
 
@@ -11,5 +12,5 @@ export const dynamic = "force-dynamic";
 
 export default async function Raiz({ children }: { children: ReactNode }) {
   const c = await cookies(), t = c.get("tema")?.value;
-  return <html lang="pt-BR" data-tema={t === "claro" || t === "escuro" ? t : undefined} data-privado={c.get("privado")?.value === "sim" ? "sim" : undefined}><body>{children}<Aplicativo /></body></html>;
+  return <html lang="pt-BR" className={FAMILIAS} data-tema={t === "claro" || t === "escuro" ? t : undefined} data-privado={c.get("privado")?.value === "sim" ? "sim" : undefined}><body>{children}<Aplicativo /></body></html>;
 }

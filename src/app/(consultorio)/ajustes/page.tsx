@@ -9,5 +9,5 @@ export default async function Perfil() {
   return <><section className="bloco"><h2>Consultório</h2><Formulario acao={salvarConsultorio} botao="Salvar dados" className="campos">
       <label className="campo">Nome<input name="nome" required minLength={2} maxLength={120} defaultValue={c.nome} /></label>
       <label className="campo">Registro no conselho<input name="registro" required minLength={3} maxLength={30} defaultValue={c.registro_profissional} /><small>Inclua a sigla do regional, por exemplo CRN-2 12345.</small></label></Formulario></section>
-    <section className="bloco"><div className="linha"><div><h2>Marca nos documentos</h2><p className="suave">Logo, assinatura, contato e formato da folha.</p></div><Link className="botao discreto" href="/personalizacao">Abrir personalização</Link></div></section></>;
+    <section className="bloco"><div className="linha"><div><h2>Sua marca</h2><p className="suave">Logo, tipografia do app, assinatura e formato da folha.</p></div><Link className="botao discreto" href="/personalizacao">Abrir personalização</Link></div></section></>;
 }

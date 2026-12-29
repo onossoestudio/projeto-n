@@ -1,5 +1,5 @@
 import "server-only";
-import { dataBR, num } from "@/comum";
+import { TIPO, dataBR, num } from "@/comum";
 import type { Consultavel } from "@/db/conexao";
 import { posicao, type Resultado } from "@/nucleo/exames";
 import type { Pergunta, Respostas } from "@/nucleo/formulario";
@@ -9,6 +9,17 @@ import { despensaDe, refsDe } from "./comidas";
 import { nomeDias } from "./folha-plano";
 
 const escrever = (v: unknown): string => v === null || v === undefined || v === "" ? "" : Array.isArray(v) ? v.map(escrever).filter(Boolean).join(", ") : typeof v === "object" ? Object.entries(v).map(([k, x]) => `${k}: ${escrever(x)}`).join("; ") : typeof v === "boolean" ? (v ? "sim" : "não") : String(v);
+/** Consultas, serviços e pagamentos, para o assistente responder também sobre a rotina. */
+export async function rotinaDe(tx: Consultavel, id: string): Promise<string> {
+  const q = async <T extends Record<string, unknown>>(sql: string) => (await tx.query<T>(sql, [id])).rows, l: string[] = [];
+  const cs = await q<{ dia: string; tipo: string; modalidade: string; situacao: string }>("select to_char(inicio at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') dia, tipo, modalidade, situacao from app.consulta where paciente_id = $1 order by inicio desc limit 30");
+  const ps = await q<{ nome: string; consultas: number; valor: string; inicio: string; fim: string; encerrado: boolean }>("select nome, consultas, valor, inicio::text, fim::text, encerrado_em is not null encerrado from app.programa_paciente where paciente_id = $1 order by inicio desc limit 10");
+  const ls = await q<{ descricao: string; valor: string; vencimento: string; pago_em: string | null }>("select descricao, valor, vencimento::text, pago_em::text from app.lancamento where paciente_id = $1 and tipo = 'entrada' and cancelado_em is null order by vencimento desc limit 40");
+  if (cs.length) l.push("\n[Consultas]", ...cs.map((c) => `${c.dia}: ${TIPO[c.tipo]?.toLowerCase() ?? c.tipo}, ${c.modalidade}, ${c.situacao}`));
+  if (ps.length) l.push("\n[Serviços contratados]", ...ps.map((s) => `${s.nome}: ${s.consultas} consultas, R$ ${num(Number(s.valor), 2)}, de ${dataBR(s.inicio)} a ${dataBR(s.fim)}${s.encerrado ? ", encerrado" : ""}`));
+  if (ls.length) l.push("\n[Pagamentos]", ...ls.map((x) => `${x.descricao}: R$ ${num(Number(x.valor), 2)}, vencimento ${dataBR(x.vencimento)}, ${x.pago_em ? `pago em ${dataBR(x.pago_em)}` : "em aberto"}`));
+  return l.join("\n");
+}
 /** Ficha em texto, sem nome, contato nem documento. É tudo o que a IA recebe. */
 export async function historiaDe(tx: Consultavel, id: string): Promise<string | null> {
   const p = (await tx.query<{ sexo: string | null; idade: number | null }>("select sexo, extract(year from age(nascimento))::int idade from app.paciente where id = $1", [id])).rows[0];

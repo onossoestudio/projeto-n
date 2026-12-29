@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { FUSO } from "@/comum";
 import { comoPaciente, type Consultavel } from "@/db/conexao";
+import type { Fonte } from "@/nucleo/identidade";
 import type { Bloco } from "@/nucleo/folha";
 import { planoDoDia, vigentes } from "@/nucleo/paciente";
 import { banco } from "./banco";
@@ -13,7 +14,7 @@ export type Perfil = { id: string; nome: string; consultorio: string };
 export type Inicio = { nome: string; tratamento: string; consultorio: string; profissional: string; registro: string; contato: string | null; meta_agua: number | null; calorias: boolean; sem_peso: boolean; avisos: Record<string, boolean>; termina_em: string | null; recusa_estagiaria: boolean; agendar: string | null; novos: number; pendentes: number };
 export type Entregue = { id: string; tipo: string; titulo: string; resumo: string | null; criado_em: Date; dias: number[] | null; origem: string; arquivo: string | null; mime: string | null };
 export type Compra = { grupo: string; itens: { nome: string; gramas: number }[] };
-export type Conteudo = { id: string; tipo: string; titulo: string; resumo: string | null; criado_em: string; folha?: { titulo: string; data: string; blocos: Bloco[]; comIA?: boolean }; dias?: number[]; compras?: Compra[]; agua: number | null; refeicoes: number; medidas?: Record<string, number>; data?: string; gordura?: number | null; metodo?: string };
+export type Conteudo = { id: string; tipo: string; titulo: string; resumo: string | null; criado_em: string; folha?: { titulo: string; data: string; blocos: Bloco[]; comIA?: boolean }; dias?: number[]; compras?: Compra[]; agua: number | null; refeicoes: number; medidas?: Record<string, number>; data?: string; gordura?: number | null; metodo?: string; protocolo?: string | null };
 
 const perfisDe = async (usuarioId: string) => comoPaciente(await banco(), { usuarioId }, async (tx) => (await tx.query<Perfil>("select * from app.pac_perfis()")).rows);
 export const perfis = cache(async () => { const u = await sessao(); return u ? perfisDe(u.id) : []; });
@@ -33,6 +34,7 @@ export async function pedidoPaciente<T>(tarefa: (tx: Consultavel) => Promise<T>)
   const u = await sessao(), p = u && (await escolher(await perfis()));
   return u && p ? comoPaciente(await banco(), { usuarioId: u.id, acessoId: p.id }, tarefa) : null;
 }
+export const identidade = cache(async () => doPaciente(async (tx) => (await tx.query<{ m: { fonte: Fonte; logo: string | null } }>("select app.pac_identidade() m")).rows[0]!.m));
 export const inicio = cache(async () => doPaciente(async (tx) => (await tx.query<{ i: Inicio }>("select app.pac_inicio() i")).rows[0]!.i));
 export const entregues = async (tx: Consultavel, tipos: string[]) => (await tx.query<Entregue>("select * from app.pac_entregas($1)", [tipos])).rows;
 export const entregue = async (tx: Consultavel, id: string) => (await tx.query<{ c: Conteudo | null }>("select app.pac_entrega($1) c", [id])).rows[0]!.c;

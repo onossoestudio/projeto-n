@@ -22,12 +22,12 @@ function ativo(itens: Item[], rota: string) {
   return achados[0]?.[0] ?? (rota === "/" || rota.startsWith("/pacientes") ? "/" : null);
 }
 export type Pendencia = { href: string; texto: string };
-export function Topo({ funcao, consultorio, nome, pendencias }: { funcao: Funcao; consultorio: string; nome: string; pendencias: Pendencia[] }) {
+export function Topo({ funcao, consultorio, logo, nome, pendencias }: { funcao: Funcao; consultorio: string; logo: string | null; nome: string; pendencias: Pendencia[] }) {
   const rota = usePathname(), itens = ITENS[funcao], aqui = ativo(itens, rota), nutri = funcao === "nutricionista";
   const elo = ([href, texto, Icone]: Item) => <Link key={href} href={href} aria-current={href === aqui ? "page" : undefined} title={texto} aria-label={texto}><Icone size={17} aria-hidden /><span>{texto}</span></Link>;
   return <>
     <header className="cabine">
-      <Link href="/" className="marca">{consultorio}</Link>
+      <Link href="/" className="marca">{logo ? <img src={`/api/arquivos/${logo}`} alt={consultorio} /> : consultorio}</Link>
       <nav className={nutri ? "trilho" : "trilho nomes"} aria-label="Principal">{itens.map(elo)}</nav>
       <div className="lado-direito">
         <SeloGravacao />

@@ -3,20 +3,21 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { dataISO, dataValida, num } from "@/comum";
+import { citados, semNome } from "@/nucleo/citado";
 import { MARCADORES, type Resultado } from "@/nucleo/exames";
 import { CAMPOS, gordura, type Medidas, type Metodo } from "@/nucleo/medidas";
 import { CHAVES, NUTRIENTES } from "@/nucleo/nutrientes";
 import { alterar, Aviso, id, ler, numero, traduzir, type Estado } from "./acao";
 import { deposito } from "./arquivos";
 import { dados } from "./contexto";
-import { historiaDe } from "./historia";
+import { historiaDe, rotinaDe } from "./historia";
 import { pedir } from "./ia";
 import { ouvir, transcricaoLigada } from "./transcricao";
 import { lerVoz, vozParaIA } from "@/nucleo/voz";
 
 const TESTE = "Simulação: nenhuma IA foi usada.";
 const uuid = (v: unknown): v is string => z.uuid().safeParse(v).success;
-type Feito = { erro?: string; id?: string; simulado?: boolean };
+type Feito = { erro?: string; id?: string; simulado?: boolean; paciente?: string };
 async function tentar(t: () => Promise<Feito>): Promise<Feito> { try { const r = await t(); revalidatePath("/", "layout"); return r; } catch (e) { return { erro: traduzir(e).erro }; } }
 
 // ---------------------------------------------------------------- gravação
@@ -210,33 +211,44 @@ export async function lerRotulo(arquivo: string): Promise<Feito> {
 
 // ---------------------------------------------------------------- assistente
 export type Mensagem = { de: "eu" | "ia"; texto: string; em: string; simulado?: boolean };
-export async function perguntar(conversa: string | null, paciente: string | null, texto: string): Promise<{ erro?: string; id?: string; mensagens?: Mensagem[] }> {
+export type FichaLigada = { id: string; nome: string };
+type Respondida = { erro?: string; id?: string; mensagens?: Mensagem[]; ficha?: FichaLigada | null; /** Mais de uma pessoa com o nome citado. */ opcoes?: FichaLigada[]; /** Ficha sem o termo de uso de IA. */ termo?: string };
+/** A ficha vem do nome citado na pergunta; sem nome, vale a que já estava ligada. Cada conversa fala de uma ficha só, para o que é de uma pessoa nunca ir junto com a outra. */
+export async function perguntar(conversa: string | null, paciente: string | null, texto: string, escolhida = false): Promise<Respondida> {
   if ((conversa !== null && !uuid(conversa)) || (paciente !== null && !uuid(paciente)) || typeof texto !== "string" || !texto.trim() || texto.length > 8000) return { erro: "Escreva uma pergunta de até 8 mil letras." };
   try {
     const c = await dados(async (tx, q) => {
       if (q.funcao !== "nutricionista") throw new Error("sem_permissao");
       const antes = conversa ? (await tx.query<{ paciente_id: string | null; mensagens: Mensagem[] }>("select paciente_id, mensagens from app.conversa where id = $1", [conversa])).rows[0] : null;
       if (conversa && !antes) throw new Error("nao_encontrado");
-      const quem = antes ? antes.paciente_id : paciente;
-      return { quem, voz: vozParaIA(lerVoz((await tx.query<{ v: unknown }>("select regras -> 'voz' v from app.consultorio")).rows[0]?.v)), mensagens: antes?.mensagens ?? [], ficha: quem ? await historiaDe(tx, quem) : null,
+      const pessoas = (await tx.query<{ id: string; nome: string; como_chamar: string | null }>("select id, nome, como_chamar from app.paciente where arquivado_em is null order by nome")).rows;
+      const achadas = escolhida ? [] : citados(texto, pessoas);
+      if (achadas.length > 1 && !achadas.some((p) => p.id === paciente)) return { para: { opcoes: achadas.slice(0, 8).map(({ id, nome }) => ({ id, nome })) } as Respondida };
+      const quem = achadas.length === 1 ? achadas[0]!.id : paciente, ligada = quem ? (await tx.query<FichaLigada & { ok: boolean }>("select id, nome, app.consentiu(id, 'uso_de_ia') ok from app.paciente where id = $1", [quem])).rows[0] : null;
+      if (quem && !ligada) throw new Error("nao_encontrado");
+      if (ligada && !ligada.ok) return { para: { termo: ligada.id, erro: `${ligada.nome} ainda não autorizou o uso de inteligência artificial.` } as Respondida };
+      // Conversa geral que passa a falar de alguém leva o que já foi dito. De uma ficha para outra, começa do zero.
+      const mesma = !!antes && antes.paciente_id === quem;
+      return { quem, nomes: ligada ? pessoas.find((p) => p.id === ligada.id) ?? { nome: ligada.nome } : null, ligada: ligada ? { id: ligada.id, nome: ligada.nome } : null, segue: mesma ? conversa : null, voz: vozParaIA(lerVoz((await tx.query<{ v: unknown }>("select regras -> 'voz' v from app.consultorio")).rows[0]?.v)), mensagens: antes && (mesma || !antes.paciente_id) ? antes.mensagens : [], ficha: quem ? `${await historiaDe(tx, quem)}\n${await rotinaDe(tx, quem)}` : null,
         modelos: (await tx.query<{ nome: string; tipo: string; instrucoes: string | null }>("select nome, tipo, instrucoes from app.modelo where arquivado_em is null and tipo in ('plano', 'orientacao', 'refeicao') order by nome limit 40")).rows };
     });
-    if (c.quem && !c.ficha) throw new Error("nao_encontrado");
+    if (c.para) return c.para;
     const pergunta: Mensagem = { de: "eu", texto: texto.trim(), em: new Date().toISOString() }, recentes = c.mensagens.slice(-20);
     while (recentes[0]?.de === "ia") recentes.shift();
+    const anonimo = (t: string) => (c.nomes ? semNome(t, c.nomes) : t);
     const { valor, simulado } = await pedir({ funcao: "assistente", paciente: c.quem, max: 16000,
-      sistema: `Responda às perguntas da nutricionista. ${c.quem ? "A ficha conectada está abaixo. Ao citar um dado dela, diga a data." : "Nenhuma ficha está conectada. Se a pergunta for sobre um paciente, peça para abrir o assistente dentro da ficha dele."}
-Você não muda nada no app. Quando sugerir algo, deixe claro que é sugestão para ela avaliar. Diga quando não tiver certeza e não invente estudos nem referências. Texto simples, sem marcação.
+      sistema: `Responda às perguntas da nutricionista. ${c.quem ? "A ficha conectada está abaixo e é da pessoa de quem ela fala, que aparece como [paciente]; o nome fica de fora de propósito, então não comente isso. Ao citar um dado dela, diga a data. Se pedirem tudo, resuma por assunto e diga o que está vazio." : "Nenhuma ficha está conectada. Se a pergunta for sobre um paciente, diga que não achou a pessoa e peça o nome como está no cadastro."}
+Você não muda nada no app. Quando sugerir algo, deixe claro que é sugestão para ela avaliar. Diga quando não tiver certeza e não invente estudos nem referências. Escreva com todos os acentos do português. Texto simples, sem marcação. Em resposta longa, separe por assunto: o nome do assunto em uma linha, os dados nas linhas seguintes, uma linha em branco entre assuntos.
 Quando escrever algo para ela enviar a um paciente, siga o jeito dela:
 ${c.voz}
 ${c.modelos.length ? `Modelos da própria nutricionista, que têm preferência:\n${c.modelos.map((m) => `${m.nome} (${m.tipo})${m.instrucoes ? `: ${m.instrucoes.slice(0, 600)}` : ""}`).join("\n")}` : ""}
 ${c.ficha ? `<ficha>\n${c.ficha}\n</ficha>` : ""}`,
-      falas: [...recentes.map((m) => ({ role: m.de === "eu" ? "user" as const : "assistant" as const, content: m.texto })), { role: "user", content: pergunta.texto }],
+      falas: [...recentes.map((m) => ({ role: m.de === "eu" ? "user" as const : "assistant" as const, content: anonimo(m.texto) })), { role: "user", content: anonimo(pergunta.texto) }],
       esquema: z.object({ resposta: z.string() }), simulado: () => ({ resposta: `${TESTE} Quando a chave estiver configurada, a resposta vem aqui.${c.ficha ? ` Eu receberia ${c.ficha.split("\n").filter((x) => x.startsWith("[")).length} registros desta ficha, sem nome nem contato.` : ""}` }) });
     const novas = [...c.mensagens, pergunta, { de: "ia" as const, texto: valor.resposta, em: new Date().toISOString(), ...(simulado ? { simulado } : {}) }];
-    const novo = await dados(async (tx, q) => conversa ? (await alterar(tx, "update app.conversa set mensagens = $2 where id = $1 returning id", [conversa, JSON.stringify(novas)]), conversa)
+    const novo = await dados(async (tx, q) => c.segue ? (await alterar(tx, "update app.conversa set mensagens = $2 where id = $1 returning id", [c.segue, JSON.stringify(novas)]), c.segue)
       : (await tx.query<{ id: string }>("insert into app.conversa (consultorio_id, criado_por, paciente_id, titulo, mensagens) values ($1,$2,$3,$4,$5) returning id", [q.consultorioId, q.usuarioId, c.quem, pergunta.texto.slice(0, 80), JSON.stringify(novas)])).rows[0]!.id);
-    return { id: novo, mensagens: novas };
+    return { id: novo, mensagens: novas, ficha: c.ligada };
   } catch (e) { return { erro: traduzir(e).erro }; }
 }
 export async function arquivarConversa(_: Estado, form: FormData): Promise<Estado> {
@@ -249,11 +261,11 @@ export async function arquivarConversa(_: Estado, form: FormData): Promise<Estad
 /** Só acontece com o toque da nutricionista, e entra como rascunho. */
 export async function respostaParaProntuario(conversa: string, indice: number): Promise<Feito> {
   if (!uuid(conversa) || !Number.isInteger(indice)) return { erro: "Item inválido." };
-  return tentar(async () => ({ id: await dados(async (tx, q) => {
+  return tentar(() => dados(async (tx, q) => {
     const c = (await tx.query<{ paciente_id: string | null; mensagens: Mensagem[] }>("select paciente_id, mensagens from app.conversa where id = $1", [conversa])).rows[0], m = c?.mensagens[indice];
     if (!c?.paciente_id || m?.de !== "ia") throw new Error("nao_encontrado");
-    return (await tx.query<{ id: string }>("insert into app.registro_clinico (consultorio_id, criado_por, paciente_id, data, titulo, hipotese, origem) values ($1,$2,$3,$4,'Nota do assistente',$5,'ia') returning id", [q.consultorioId, q.usuarioId, c.paciente_id, hoje(), m.texto.slice(0, 20000)])).rows[0]!.id;
-  }) }));
+    return { paciente: c.paciente_id, id: (await tx.query<{ id: string }>("insert into app.registro_clinico (consultorio_id, criado_por, paciente_id, data, titulo, hipotese, origem) values ($1,$2,$3,$4,'Nota do assistente',$5,'ia') returning id", [q.consultorioId, q.usuarioId, c.paciente_id, hoje(), m.texto.slice(0, 20000)])).rows[0]!.id };
+  }));
 }
 export async function salvarLimiteIA(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({ limite: numero(0, 1000, "Limite") }), form);

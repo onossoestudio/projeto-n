@@ -4,16 +4,17 @@ import { Gravacao } from "@/componentes/Gravacao";
 import { Avisos } from "@/componentes/Janela";
 import { Topo } from "@/componentes/Menu";
 import { Orbe } from "@/componentes/Orbe";
+import type { Fonte } from "@/nucleo/identidade";
 import { acesso, dados } from "@/servidor/contexto";
 import { iaLigada } from "@/servidor/ia";
 import { pendenciasDe } from "@/servidor/pendencias";
 
 export default async function Consultorio({ children }: { children: ReactNode }) {
-  const a = await acesso(), pendencias = await dados(pendenciasDe);
+  const a = await acesso(), { pendencias, marca } = await dados(async (tx, q) => ({ pendencias: await pendenciasDe(tx, q), marca: (await tx.query<{ fonte: Fonte; logo: string | null }>("select fonte, logo_id logo from app.consultorio")).rows[0]! }));
   return (
     <Gravacao>
-      <div className="casca">
-        <Topo funcao={a.funcao} consultorio={a.consultorio} nome={a.nome} pendencias={pendencias} />
+      <div className="casca" data-fonte={marca.fonte}>
+        <Topo funcao={a.funcao} consultorio={a.consultorio} logo={marca.logo} nome={a.nome} pendencias={pendencias} />
         <main className="pagina">{children}</main>
       </div>
       {a.funcao === "nutricionista" && <Orbe motor={iaLigada()} />}

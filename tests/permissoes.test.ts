@@ -450,6 +450,21 @@ describe("gestão", () => {
   });
 });
 
+describe("identidade do consultório", () => {
+  it("a secretária vê a logo em uso, não a assinatura nem outra imagem, e não muda a marca", async () => {
+    const nova = async (nome: string) => (await q(nutri, "insert into app.arquivo (consultorio_id, criado_por, categoria, nome, mime, tamanho, chave) values ($1,$2,'marca',$3,'image/png',10,gen_random_uuid()::text) returning id", [nutri.consultorioId, nutri.usuarioId, nome]))[0]!.id as string;
+    const logo = await nova("logo.png"), assinatura = await nova("assinatura.png");
+    await q(nutri, "update app.consultorio set logo_id = $1, assinatura_id = $2, fonte = 'classica'", [logo, assinatura]);
+    expect(await q(secretaria, "select id from app.arquivo where categoria = 'marca'")).toEqual([{ id: logo }]);
+    expect(await q(secretaria, "select fonte from app.consultorio")).toEqual([{ fonte: "classica" }]);
+    expect(await q(invasora, "select id from app.arquivo where id = $1", [logo])).toHaveLength(0);
+    expect(await q(secretaria, "update app.consultorio set fonte = 'suave' returning id")).toHaveLength(0);
+    await expect(q(nutri, "update app.consultorio set fonte = 'outra'")).rejects.toThrow(/check/);
+    await q(nutri, "update app.consultorio set logo_id = null, assinatura_id = null, fonte = 'original'");
+    expect(await q(secretaria, "select id from app.arquivo where categoria = 'marca'")).toHaveLength(0);
+  });
+});
+
 describe("acesso público, mensagens, gravação e chaves", () => {
   const h = (c: string) => createHash("sha256").update(c).digest("hex");
   let pac = "";
