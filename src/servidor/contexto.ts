@@ -29,6 +29,10 @@ export const pessoa = cache(async () => {
   return u;
 });
 
+/** Convites de equipe à espera desta pessoa, achados pelo e-mail confirmado. */
+export const convitesDaEquipe = cache(async (usuarioId: string) => comoUsuario(await banco(), { usuarioId }, async (tx) =>
+  (await tx.query<{ id: string; consultorio: string; funcao: Funcao }>("select * from app.meus_convites()")).rows));
+
 /** Teste fechado: publicado, só abre consultório quem está em QUEM_ABRE. Sem isso, qualquer visitante usaria as chaves de IA e de e-mail. */
 export function podeAbrir(email: string) {
   const lista = (process.env.QUEM_ABRE ?? "").toLowerCase().split(",").map((e) => e.trim()).filter(Boolean);
@@ -40,6 +44,7 @@ export const acesso = cache(async () => {
   const lista = await comoUsuario(await banco(), { usuarioId: u.id }, async (tx) =>
     (await tx.query<{ consultorio_id: string; consultorio: string; funcao: Funcao }>("select * from app.meus_acessos()")).rows);
   const a = lista[0];
+  if (!a && (await convitesDaEquipe(u.id)).length) redirect("/convite");
   if (!a) redirect((await soPaciente(u.id)) ? "/app" : "/novo-consultorio");
   return { usuarioId: u.id, nome: u.name, email: u.email, consultorioId: a.consultorio_id, consultorio: a.consultorio, funcao: a.funcao };
 });

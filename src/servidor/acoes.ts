@@ -45,12 +45,14 @@ export async function convidar(_: Estado, form: FormData): Promise<Estado> {
   const foi = await enviarEmail(r.valor.email, `Convite para a equipe de ${quem.consultorio}`, `Olá, ${r.valor.nome}.\n${quem.nome} convidou você para a equipe de ${quem.consultorio}, como ${NOME_FUNCAO[r.valor.funcao].toLowerCase()}.\nAbra o link em até 7 dias:\n${link}\nUse uma conta com este mesmo e-mail. Se você não esperava este convite, ignore.`, quem.consultorio).then(() => true, () => false);
   return { ok: foi && emailLigado() ? "Convite enviado por e-mail. Se preferir, copie o link: ele vale por 7 dias e aparece uma única vez." : "Convite criado. Envie o link só para essa pessoa. Ele vale por 7 dias e aparece uma única vez.", link };
 }
+/** Recebe o código do link ou, para quem já entrou com o e-mail convidado, o id do convite. */
 export async function aceitarConvite(codigo: string, aceitou: boolean): Promise<Estado> {
-  if (!/^[\w-]{43}$/.test(codigo)) return { erro: "Este convite não vale para a sua conta. Peça um novo à nutricionista." };
+  const peloLink = /^[\w-]{43}$/.test(codigo);
+  if (!peloLink && !id.safeParse(codigo).success) return { erro: "Este convite não vale para a sua conta. Peça um novo à nutricionista." };
   const u = await pessoa();
   try {
     await comoUsuario(await banco(), { usuarioId: u.id }, (tx) =>
-      tx.query("select app.aceitar_convite($1, $2)", [createHash("sha256").update(codigo).digest("hex"), aceitou === true ? VERSAO_SIGILO : null]));
+      tx.query(peloLink ? "select app.aceitar_convite($1, $2)" : "select app.aceitar_meu_convite($1, $2)", [peloLink ? createHash("sha256").update(codigo).digest("hex") : codigo, aceitou === true ? VERSAO_SIGILO : null]));
   } catch (e) { return traduzir(e); }
   redirect("/");
 }

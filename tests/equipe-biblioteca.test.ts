@@ -34,8 +34,8 @@ describe("convite e termo de sigilo", () => {
     expect(descrever({ acao: "criou", alvo: "tabela_nova", campos: null })).toBe("incluiu um item");
   });
 });
+const dono = async (sql: string) => { if (banco.cliente.tipo === "local") await banco.cliente.pglite.exec(`reset role; ${sql}; set role app_servidor`); };
 describe("dispensa do segundo fator", () => {
-  const dono = async (sql: string) => { if (banco.cliente.tipo === "local") await banco.cliente.pglite.exec(`reset role; ${sql}; set role app_servidor`); };
   it("libera só a conta marcada, só no prazo, e só fora do papel de nutricionista", async () => {
     await dono("insert into identidade.usuario (id, name, email, email_verified) values ('rui','rui','rui@teste.test',true), ('eva','eva','eva@teste.test',true)");
     await q(nutri, "select app.criar_convite('rui@teste.test', 'secretaria', null, $1)", [hash("r")]);
@@ -55,6 +55,27 @@ describe("dispensa do segundo fator", () => {
     expect(await funcao()).toBeNull();
   });
   it("o app não consegue dispensar ninguém", () => expect(q(nutri, "insert into identidade.dispensa_segundo_fator (usuario_id, ate) values ('eva', now())")).rejects.toThrow());
+});
+describe("convite pelo e-mail", () => {
+  it("aparece e vale só para o e-mail convidado, confirmado e com segundo fator", async () => {
+    await dono("insert into identidade.usuario (id, name, email, email_verified, two_factor_enabled) values ('gil','gil','gil@teste.test',true,false), ('leo','leo','leo@teste.test',true,true)");
+    const [c] = await q(nutri, "select app.criar_convite('gil@teste.test', 'secretaria', null, $1) id", [hash("g")]);
+    const ve = (id: string) => q({ usuarioId: id }, "select * from app.meus_convites()"), aceita = (id: string, termo: string | null = "2026-12") => q({ usuarioId: id }, "select app.aceitar_meu_convite($1, $2)", [c!.id, termo]);
+    expect(await ve("gil")).toHaveLength(0);
+    await expect(aceita("gil")).rejects.toThrow(/convite_invalido/);
+    await dono("update identidade.usuario set two_factor_enabled = true, email_verified = false where id = 'gil'");
+    expect(await ve("gil")).toHaveLength(0);
+    await expect(aceita("gil")).rejects.toThrow(/convite_invalido/);
+    await dono("update identidade.usuario set email_verified = true where id = 'gil'");
+    expect((await ve("gil")).map((x) => x.funcao)).toEqual(["secretaria"]);
+    expect(await ve("leo")).toHaveLength(0);
+    await expect(aceita("leo")).rejects.toThrow(/convite_invalido/);
+    await expect(aceita("gil", null)).rejects.toThrow(/falta_termo_sigilo/);
+    await aceita("gil");
+    expect((await q({ usuarioId: "gil", consultorioId: nutri.consultorioId }, "select app.funcao_atual() f"))[0]!.f).toBe("secretaria");
+    expect(await ve("gil")).toHaveLength(0);
+    await expect(aceita("gil")).rejects.toThrow(/convite_invalido/);
+  });
 });
 describe("lixeira", () => {
   it("esconde a nota, mostra só na lixeira, restaura e apaga", async () => {
