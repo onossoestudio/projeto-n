@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { dataBR, num } from "@/comum";
 import { AcaoItem } from "@/componentes/AcaoItem";
 import { Cabeca, Vazia } from "@/componentes/Cabeca";
-import { Grafico, diaX } from "@/componentes/Grafico";
+import { Grafico } from "@/componentes/Grafico";
 import { Imprimir } from "@/componentes/Imprimir";
 import { BotaoJanela } from "@/componentes/Janela";
 import { LerArquivo } from "@/componentes/LerArquivo";
@@ -39,7 +39,7 @@ export default async function P({ params, searchParams }: { params: Promise<{ id
       {nomes.length > 0 && <section className="cartela"><h2>Evolução de um exame</h2>
         <form className="busca"><select name="exame" defaultValue={escolhido ?? ""} aria-label="Exame"><option value="">Escolha</option>{nomes.map((n) => <option key={n}>{n}</option>)}</select><button className="botao discreto">Ver</button></form>
         {escolhido && <>{mesma.length < historia.length && <p className="aviso">Há resultados em outra unidade. Eles aparecem na tabela, mas não no gráfico.</p>}
-          <Grafico titulo={escolhido} unidade={unidade} casas={2} eixoX={diaX} series={[{ nome: escolhido.slice(0, 12), pontos: mesma.map((h) => ({ x: Date.parse(`${h.data}T12:00:00Z`), y: h.valor!, rotulo: dataBR(h.data) })) }]} />
+          <Grafico titulo={escolhido} unidade={unidade} casas={2} eixo="data" series={[{ nome: escolhido.slice(0, 12), pontos: mesma.map((h) => ({ x: Date.parse(`${h.data}T12:00:00Z`), y: h.valor!, rotulo: dataBR(h.data) })) }]} />
           <table><thead><tr><th>Data</th><th>Valor</th><th>Faixa do laudo</th><th>Posição</th></tr></thead><tbody>{historia.map((h) => <tr key={h.data + h.id}><td>{dataBR(h.data)}</td><td>{num(h.valor!, 3)} {h.unidade}</td><td>{h.minimo ?? "–"} a {h.maximo ?? "–"}</td><td>{posicao(h) ?? "Sem faixa"}</td></tr>)}</tbody></table></>}
       </section>}
     </>

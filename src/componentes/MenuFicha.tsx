@@ -1,5 +1,5 @@
 "use client";
-import { Baby, BookOpen, Bot, Building2, Camera, CalendarClock, CalendarDays, Calculator, ChevronLeft, ChevronRight, ClipboardList, CreditCard, Database, FileText, FlaskConical, Globe, History, IdCard, Layers, Lightbulb, ListChecks, MessageSquare, Mic, NotebookPen, Paperclip, Phone, Pill, Plug, Receipt, RotateCcw, Salad, Scale, ShieldCheck, Smartphone, Stethoscope, Utensils, Wallet, type LucideIcon } from "lucide-react";
+import { Baby, BookOpen, Bot, Building2, Camera, CalendarClock, CalendarDays, Calculator, ChevronLeft, ChevronRight, ClipboardList, CreditCard, Database, FileText, FlaskConical, Globe, History, IdCard, Layers, Lightbulb, ListChecks, MessageSquare, Mic, NotebookPen, Paperclip, Phone, Pill, Plug, Receipt, RotateCcw, Salad, Scale, ShieldCheck, Smartphone, Sparkles, Stethoscope, Utensils, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -8,8 +8,8 @@ const ICONE: Record<string, LucideIcon> = {
   cadastro: IdCard, agenda: CalendarDays, programa: CreditCard, anamnese: NotebookPen, consultas: Stethoscope, prontuario: ClipboardList, linha: History, questionarios: ListChecks, gravacoes: Mic, assistente: MessageSquare,
   gestacao: Baby, avaliacoes: Scale, calculo: Calculator, exames: FlaskConical, planos: Utensils, suplementacao: Pill, orientacoes: Lightbulb, documentos: FileText, arquivos: Paperclip,
   diario: Camera, monitoramento: ListChecks, aplicativo: Smartphone,
-  perfil: Building2, regras: Receipt, voz: MessageSquare, pagina: Globe, google: CalendarDays, ia: Bot, claude: Plug, dados: Database, historico: ShieldCheck,
-  retornos: RotateCcw, espera: CalendarClock, contatos: Phone, mensagens: MessageSquare, mes: Wallet, programas: Layers, relatorio: FileText, modelos: BookOpen, alimentos: Salad, receitas: Utensils, equivalentes: Layers,
+  perfil: Building2, regras: Receipt, voz: MessageSquare, pagina: Globe, google: CalendarDays, ia: Bot, claude: Sparkles, dados: Database, historico: ShieldCheck,
+  retornos: RotateCcw, espera: CalendarClock, contatos: Phone, mensagens: MessageSquare, mes: Wallet, servicos: Plug, programas: Layers, relatorio: FileText, modelos: BookOpen, alimentos: Salad, receitas: Utensils, equivalentes: Layers,
 };
 export type ItemMenu = [parte: string, texto: string, icone?: string];
 const EDITOR = /\/(planos|avaliacoes|calculo|anamnese|questionarios|prontuario|documentos|conduta|exames|gravacoes)\/[0-9a-f-]{36}/;

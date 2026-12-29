@@ -45,7 +45,7 @@ export function EditorPlano({ id, paciente, inicial, versao, despensa: d0, grupo
     <div className="editor plano">
       <header className="cartela topo-plano">
         <Link className="icone volta" href={voltar} aria-label="Voltar para os planos" title="Voltar"><ArrowLeft size={18} aria-hidden /></Link>
-        <div className="nome-plano"><input className="nomeado" aria-label="Nome do plano" value={v.nome} maxLength={120} readOnly={!editavel} onChange={(e) => mudar({ ...v, nome: e.target.value })} /><div className="linha-estado">{situacao}{editavel && <Salvamento s={s} />}</div></div>
+        <div className="nome-plano"><h1 className="armadilha">Plano alimentar: {v.nome}</h1><input className="nomeado" aria-label="Nome do plano" value={v.nome} maxLength={120} readOnly={!editavel} onChange={(e) => mudar({ ...v, nome: e.target.value })} /><div className="linha-estado">{situacao}{editavel && <Salvamento s={s} />}</div></div>
         <span className="acoes">
           {editavel && <><button type="button" className="icone" aria-label="Desfazer" title="Desfazer" disabled={!historia.antes} onClick={() => desfazer(passado, futuro)}><Undo2 size={17} aria-hidden /></button><button type="button" className="icone" aria-label="Refazer" title="Refazer" disabled={!historia.depois} onClick={() => desfazer(futuro, passado)}><Redo2 size={17} aria-hidden /></button></>}
           <Suspenso rotulo="Mais opções do plano" classe="icone borda" botao={<Ellipsis size={18} aria-hidden />}><div className="menu">{editavel && <button type="button" data-fecha onClick={() => conteudo({ ...c, refeicoes: [...c.refeicoes].sort((a, b) => (a.hora || "99").localeCompare(b.hora || "99")) })}><Clock size={15} aria-hidden />Ordenar por horário</button>}{menu}</div></Suspenso>

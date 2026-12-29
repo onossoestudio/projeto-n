@@ -5,7 +5,7 @@ import { dataBR, num } from "@/comum";
 import { AcaoItem } from "@/componentes/AcaoItem";
 import { Cabeca, Cartao, Fila, Vazia } from "@/componentes/Cabeca";
 import { Curvas } from "@/componentes/Curvas";
-import { Grafico, diaX, type Ponto } from "@/componentes/Grafico";
+import { Grafico, type Ponto } from "@/componentes/Grafico";
 import { EstimarFoto, LerArquivo } from "@/componentes/LerArquivo";
 import { BotaoJanela } from "@/componentes/Janela";
 import { Novo } from "@/componentes/Novo";
@@ -45,9 +45,9 @@ export default async function P({ params, searchParams }: { params: Promise<{ id
       )}
       {p.idade !== null && p.idade < 20 && <section className="cartela"><h2>Curvas de crescimento</h2>
         <Curvas sexo={p.sexo} nascimento={p.nascimento!} avaliacoes={l} /></section>}
-      {l.length > 0 && <section className="cartela graficos"><Grafico titulo="Peso" unidade="kg" series={[{ nome: "Peso", pontos: serie((a) => a.medidas.peso) }]} eixoX={diaX} />
-        <Grafico titulo={`Gordura corporal${atual ? ` por ${METODOS[atual.metodo].toLowerCase()}` : ""}`} unidade="%" series={[{ nome: "Gordura", pontos: serie(mesmas) }]} eixoX={diaX} />
-        <Grafico titulo="Cintura" unidade="cm" series={[{ nome: "Cintura", pontos: serie((a) => a.medidas.c_cintura) }]} eixoX={diaX} /></section>}
+      {l.length > 0 && <section className="cartela graficos"><Grafico titulo="Peso" unidade="kg" series={[{ nome: "Peso", pontos: serie((a) => a.medidas.peso) }]} eixo="data" />
+        <Grafico titulo={`Gordura corporal${atual ? ` por ${METODOS[atual.metodo].toLowerCase()}` : ""}`} unidade="%" series={[{ nome: "Gordura", pontos: serie(mesmas) }]} eixo="data" />
+        <Grafico titulo="Cintura" unidade="cm" series={[{ nome: "Cintura", pontos: serie((a) => a.medidas.c_cintura) }]} eixo="data" /></section>}
     </>
   );
 }

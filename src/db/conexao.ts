@@ -8,8 +8,11 @@ export type Linha = Record<string, unknown>;
 export interface Consultavel {
   query<T extends Linha = Linha>(sql: string, valores?: unknown[]): Promise<{ rows: T[] }>;
 }
+/** Papel e identidade que valem só dentro da transação. Os nomes são fixos no código; só os valores vêm de fora. */
+type Preparo = { papel: "app_usuario" | "app_publico" | "app_rotina" | "app_paciente"; ajustes?: Partial<Record<"app.usuario_id" | "app.consultorio_id" | "app.acesso_id", string>> };
+const preparar = (p: Preparo, valor: (v: string) => string) => [`set local role ${p.papel}`, ...Object.entries(p.ajustes ?? {}).map(([k, v]) => `select set_config('${k}', ${valor(v)}, true)`)].join("; ");
 export interface Banco {
-  transacao<T>(tarefa: (tx: Consultavel) => Promise<T>): Promise<T>;
+  transacao<T>(tarefa: (tx: Consultavel) => Promise<T>, preparo?: Preparo): Promise<T>;
   /** Cliente cru, usado só pela camada de login. */
   cliente: { tipo: "local"; pglite: PGlite } | { tipo: "remoto"; pool: pg.Pool };
 }
@@ -32,7 +35,7 @@ export async function abrirLocal(pasta?: string): Promise<Banco> {
   await db.exec("set role app_servidor");
   return {
     cliente: { tipo: "local", pglite: db },
-    transacao: (tarefa) => db.transaction((tx) => tarefa(tx as unknown as Consultavel)) as never,
+    transacao: (tarefa, preparo) => db.transaction(async (tx) => { if (preparo) await tx.exec(preparar(preparo, pg.escapeLiteral)); return tarefa(tx as unknown as Consultavel); }) as never,
   };
 }
 
@@ -42,11 +45,12 @@ export function abrirRemoto(url: string): Banco {
   pool.on("error", (e) => console.error("conexão com o banco caiu", (e as { code?: string }).code ?? ""));
   return {
     cliente: { tipo: "remoto", pool },
-    async transacao(tarefa) {
+    async transacao(tarefa, preparo) {
       const c = await pool.connect();
       let quebrada: Error | undefined;
       try {
-        await c.query("begin");
+        // Tudo numa ida só ao banco: são três viagens a menos em cada pedido.
+        await c.query(preparo ? `begin; ${preparar(preparo, pg.escapeLiteral)}` : "begin");
         const saida = await tarefa(c as unknown as Consultavel);
         await c.query("commit");
         return saida;
@@ -65,29 +69,18 @@ export type Quem = { usuarioId: string; consultorioId?: string };
 
 /** Único caminho até os dados do consultório: assume o papel restrito e diz ao banco quem pede. */
 export function comoUsuario<T>(banco: Banco, quem: Quem, tarefa: (tx: Consultavel) => Promise<T>): Promise<T> {
-  return banco.transacao(async (tx) => {
-    await tx.query("set local role app_usuario");
-    await tx.query("select set_config('app.usuario_id', $1, true), set_config('app.consultorio_id', $2, true)", [
-      quem.usuarioId,
-      quem.consultorioId ?? "",
-    ]);
-    return tarefa(tx);
-  });
+  return banco.transacao(tarefa, { papel: "app_usuario", ajustes: { "app.usuario_id": quem.usuarioId, "app.consultorio_id": quem.consultorioId ?? "" } });
 }
 
 /** Quem não tem conta: papel que não lê tabela nenhuma e só executa as funções publico_*. */
 export function comoPublico<T>(banco: Banco, tarefa: (tx: Consultavel) => Promise<T>): Promise<T> {
-  return banco.transacao(async (tx) => { await tx.query("set local role app_publico"); return tarefa(tx); });
+  return banco.transacao(tarefa, { papel: "app_publico" });
 }
 /** Tarefas do relógio: papel que só executa as funções rotina_*. */
 export function comoRotina<T>(banco: Banco, tarefa: (tx: Consultavel) => Promise<T>): Promise<T> {
-  return banco.transacao(async (tx) => { await tx.query("set local role app_rotina"); return tarefa(tx); });
+  return banco.transacao(tarefa, { papel: "app_rotina" });
 }
 /** Paciente no próprio espaço: papel que não lê tabela nenhuma e só executa as funções pac_*. */
 export function comoPaciente<T>(banco: Banco, quem: { usuarioId: string; acessoId?: string }, tarefa: (tx: Consultavel) => Promise<T>): Promise<T> {
-  return banco.transacao(async (tx) => {
-    await tx.query("set local role app_paciente");
-    await tx.query("select set_config('app.usuario_id', $1, true), set_config('app.acesso_id', $2, true), set_config('app.consultorio_id', '', true)", [quem.usuarioId, quem.acessoId ?? ""]);
-    return tarefa(tx);
-  });
+  return banco.transacao(tarefa, { papel: "app_paciente", ajustes: { "app.usuario_id": quem.usuarioId, "app.acesso_id": quem.acessoId ?? "", "app.consultorio_id": "" } });
 }

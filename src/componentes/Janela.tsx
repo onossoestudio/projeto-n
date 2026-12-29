@@ -11,13 +11,16 @@ export const avisar = (texto: string) => void window.dispatchEvent(new CustomEve
 type Cara = { titulo: string; sobre?: string; icone?: ReactNode; larga?: boolean; children: ReactNode };
 export function Janela({ fechar, titulo, sobre, icone, larga, children }: Cara & { fechar: () => void }) {
   const caixa = useRef<HTMLDialogElement>(null), nome = useId();
-  useLayoutEffect(() => { const d = caixa.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  const relogio = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useLayoutEffect(() => { const d = caixa.current!; if (!d.open) d.showModal(); return () => { clearTimeout(relogio.current); d.close(); }; }, []);
+  /** Sai com um esmaecer curto. Quem pediu menos movimento fecha na hora. */
+  const sair = () => { const d = caixa.current; if (!d || matchMedia("(prefers-reduced-motion: reduce)").matches) return fechar(); if (d.classList.contains("saindo")) return; d.classList.add("saindo"); relogio.current = setTimeout(fechar, 140); };
   return (
-    <dialog ref={caixa} className={larga ? "janela larga" : "janela"} aria-labelledby={nome} onCancel={(e) => { e.preventDefault(); fechar(); }}
-      onMouseDown={(e) => { if (e.target === caixa.current) fechar(); }} onClick={(e) => { const a = (e.target as Element).closest("a[href]"); if (a && !a.hasAttribute("target")) fechar(); }}>
+    <dialog ref={caixa} className={larga ? "janela larga" : "janela"} aria-labelledby={nome} onCancel={(e) => { e.preventDefault(); sair(); }}
+      onMouseDown={(e) => { if (e.target === caixa.current) sair(); }} onClick={(e) => { const a = (e.target as Element).closest("a[href]"); if (a && !a.hasAttribute("target")) fechar(); }}>
       <div className="janela-corpo">
         <header>{icone && <span className="selo" aria-hidden>{icone}</span>}<div>{sobre && <p className="sobre">{sobre}</p>}<h2 id={nome}>{titulo}</h2></div>
-          <button type="button" className="icone" aria-label="Fechar" onClick={fechar}><X size={18} aria-hidden /></button></header>
+          <button type="button" className="icone" aria-label="Fechar" onClick={sair}><X size={18} aria-hidden /></button></header>
         <Fechar.Provider value={fechar}>{children}</Fechar.Provider>
       </div>
     </dialog>

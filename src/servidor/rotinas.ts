@@ -6,6 +6,7 @@ import { deposito } from "./arquivos";
 import { banco } from "./banco";
 import { emailLigado, enviarEmail } from "./email";
 import { despachar } from "./push";
+import { enviarModelo, FalhaWhatsapp, whatsappLigado } from "./whatsapp";
 
 const rotina = async <T>(t: (tx: Consultavel) => Promise<T>) => comoRotina(await banco(), t);
 const chaves = async (funcao: "rotina_audios" | "rotina_envios") => (await rotina((tx) => tx.query<{ chave: string }>(`select chave from app.${funcao}()`))).rows;
@@ -28,10 +29,25 @@ async function lembrar() {
     await rotina((tx) => tx.query("select app.rotina_resultado($1,$2,$3)", [m.id, situacao, externo]));
   }
 }
+/** Sem a conta da Meta, a fila fica parada e nada sai. Devolve quantas mensagens o WhatsApp aceitou. */
+export async function enviarWhatsapps(): Promise<{ enviadas: number; falhas: number }> {
+  const conta = { enviadas: 0, falhas: 0 };
+  if (!whatsappLigado()) return conta;
+  const fila = (await rotina((tx) => tx.query<{ id: string; para: string; nome: string; como_chamar: string | null; inicio: Date }>("select * from app.rotina_whatsapps()"))).rows;
+  // De cinco em cinco: mesmo com o WhatsApp lento, os vinte cabem no minuto da rotina e nenhum fica reservado sem envio.
+  const enviar = async (m: (typeof fila)[number]) => {
+    let externo: string | null = null, repetir = false;
+    try { externo = await enviarModelo(m.para, [primeiroNome(m), diaLongo(m.inicio), hora(m.inicio)]); conta.enviadas++; } catch (e) { repetir = e instanceof FalhaWhatsapp && e.repetir; conta.falhas++; }
+    await rotina((tx) => tx.query("select app.rotina_whatsapp_resultado($1,$2,$3,$4)", [m.id, externo ? "enviada" : "falhou", externo, repetir]));
+  };
+  for (let i = 0; i < fila.length; i += 5) await Promise.all(fila.slice(i, i + 5).map(enviar));
+  return conta;
+}
+async function whatsapp() { await enviarWhatsapps(); }
 /** Espaço do paciente: perguntas que chegaram na hora, consulta de amanhã, água e refeições. */
 async function avisar() { await rotina((tx) => tx.query("select app.rotina_app()")); await despachar(); }
 async function limpar() { await rotina((tx) => tx.query("select app.rotina_limpeza()")); }
-const TAREFAS = [apagarVencidos, limpar, lembrar, avisar];
+const TAREFAS = [apagarVencidos, limpar, lembrar, whatsapp, avisar];
 /** Uma volta completa. Repetir não duplica nada, e a falha de uma tarefa não segura as outras. */
 export async function darVolta(intervalo = 60): Promise<{ rodou: boolean; falhas: number }> {
   if (!(await rotina((tx) => tx.query<{ ok: boolean }>("select app.rotina_comecar('geral', $1) ok", [intervalo]))).rows[0]!.ok) return { rodou: false, falhas: 0 };

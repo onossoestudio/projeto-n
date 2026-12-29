@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Andamento } from "@/componentes/Andamento";
 import { Gravacao } from "@/componentes/Gravacao";
 import { Avisos } from "@/componentes/Janela";
 import { Topo } from "@/componentes/Menu";
@@ -16,6 +17,7 @@ export default async function Consultorio({ children }: { children: ReactNode })
         <main className="pagina">{children}</main>
       </div>
       {a.funcao === "nutricionista" && <Orbe motor={iaLigada()} />}
+      <Andamento />
       <Avisos />
     </Gravacao>
   );

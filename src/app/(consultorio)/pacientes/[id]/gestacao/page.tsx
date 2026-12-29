@@ -36,7 +36,7 @@ export default async function P({ params }: { params: Promise<{ id: string }> })
         {valida ? <p className="destaque"><b>{ig.semanas}</b> {ig.semanas === 1 ? "semana" : "semanas"} e {ig.resto} {ig.resto === 1 ? "dia" : "dias"}. <span className="suave">Parto previsto para {dataBR(ig.prevista)}.</span></p> : <p className="aviso">A data informada não corresponde a uma gestação em curso. Confira abaixo.</p>}
         {ganho !== null && <p>Ganho até {dataBR(ultimo!.data)}: <b>{ganho > 0 ? "+" : ""}{num(ganho)} kg</b>, com {num(Math.floor(ultimo!.s), 0)} semanas.</p>}
         {faixa ? <><p className="suave">{faixa.nome} antes da gestação, IMC {num(imc0!)}. Esperado ao fim da semana {marco}: {num(faixa.marcos[marco][0], 2)} a {num(faixa.marcos[marco][1], 2)} kg.</p>
-          <Grafico titulo="Ganho de peso" unidade="kg" eixoX={(x) => `${num(x, 0)} sem`} series={[
+          <Grafico titulo="Ganho de peso" unidade="kg" eixo="semanas" series={[
             { nome: "Mínimo", estilo: "tracejada", pontos: ([13, 27, 40] as const).map((m) => ({ x: m, y: faixa.marcos[m][0] })) }, { nome: "Máximo", estilo: "tracejada", pontos: ([13, 27, 40] as const).map((m) => ({ x: m, y: faixa.marcos[m][1] })) },
             { nome: "Ganho", pontos: durante.map((x) => ({ x: x.s, y: Number(x.peso) - peso0!, rotulo: dataBR(x.data) })) }]} />
           <p className="suave pequeno">{REFERENCIA_GANHO}. Os marcos são o fim das semanas 13, 27 e 40.</p></>

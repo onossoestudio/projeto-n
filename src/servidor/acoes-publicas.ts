@@ -5,12 +5,13 @@ import { Respostas, vazia, type Pergunta } from "@/nucleo/formulario";
 import { pixCopiaCola, type Pix } from "@/nucleo/pix";
 import { renderSVG } from "uqr";
 import { ler, opcional, traduzir, type Estado } from "./acao";
+import { criarPagina, pagamentoLigado } from "./pagamento";
 import { codigoValido, dentroDoLimite, publico, resumo } from "./publico";
 
 export type Aberto = { consultorio: string; profissional: string; registro: string; paciente: string; usado: boolean };
 export type PreConsulta = Aberto & { titulo?: string; perguntas?: Pergunta[] };
 export type DocumentoAberto = Aberto & { titulo?: string; texto?: string; codigo?: string; aceito_em?: string | null; aceito_nome?: string | null };
-export type Cobranca = Aberto & { descricao?: string; valor?: number; vencimento?: string; pago?: boolean; copia?: string; qr?: string };
+export type Cobranca = Aberto & { descricao?: string; valor?: number; vencimento?: string; pago?: boolean; copia?: string; qr?: string; online?: boolean };
 export type ChamadaAberta = Aberto & { inicio?: string; fim?: string; aberta?: boolean };
 export type Vaga = { consultorio: string; inicio: string; fim: string; modalidade: string; expira_em: string; aberta: boolean; aceita: boolean };
 
@@ -21,7 +22,20 @@ export async function abrirLink<T extends Aberto>(codigo: string, tipo: "pre_con
   if (!v || tipo !== "pagamento") return v;
   const { pix, ...resto } = v, c = resto as unknown as Cobranca;
   if (pix?.chave && c.valor && !c.pago) { c.copia = pixCopiaCola(pix, Number(c.valor)); c.qr = renderSVG(c.copia, { border: 1 }); }
+  c.online = pagamentoLigado() && !!c.valor && !c.pago;
   return c as unknown as T;
+}
+/** Abre a página do fornecedor. Só vai para fora o valor e o nome do consultório: nada que diga quem é o paciente ou o motivo. */
+export async function pagarOnline(codigo: string): Promise<{ url?: string; erro?: string }> {
+  if (!pagamentoLigado() || !codigoValido(codigo) || !(await dentroDoLimite("pagar", 20))) return { erro: "Não foi possível abrir o pagamento agora." };
+  try {
+    const h = resumo(codigo), c = await publico(async (tx) => (await tx.query<{ v: { id: string; valor: number; url: string | null; expira: string; consultorio: string; parcelas: number } | null }>("select app.publico_cobrar($1) v", [h])).rows[0]!.v);
+    if (!c) return { erro: "Esta cobrança não está mais aberta. Fale com o consultório." };
+    if (c.url) return { url: c.url };
+    const p = await criarPagina({ id: c.id, valor: Number(c.valor), expira: new Date(c.expira), titulo: `Atendimento, ${c.consultorio}`, parcelas: c.parcelas });
+    await publico((tx) => tx.query("select app.publico_cobranca_pronta($1,$2,$3,$4)", [h, c.id, p.externo, p.url]));
+    return { url: p.url };
+  } catch (e) { console.error("falha ao abrir pagamento", (e as { code?: string }).code ?? ""); return { erro: "Não foi possível abrir o pagamento agora. Tente de novo ou use o Pix." }; }
 }
 export async function responderPreConsulta(codigo: string, respostas: unknown): Promise<Estado> {
   const r = Respostas.safeParse(respostas);

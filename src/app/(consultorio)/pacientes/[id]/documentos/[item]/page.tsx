@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { diaCurto } from "@/comum";
+import { AnexarAssinado } from "@/componentes/AnexarAssinado";
 import { Cabeca } from "@/componentes/Cabeca";
 import { EditorDocumento } from "@/componentes/EditorDocumento";
 import { Entregar } from "@/componentes/Entregar";
@@ -8,14 +9,15 @@ import { TextoDocumento } from "@/componentes/TextoDocumento";
 import { Formulario } from "@/componentes/Formulario";
 import { CATEGORIAS, type Categoria } from "@/nucleo/documentos";
 import { mudarDocumento } from "@/servidor/acoes-documento";
+import { apagarArquivo } from "@/servidor/acoes-ficha";
 import { ficha } from "@/servidor/ficha";
 import { item } from "@/servidor/item";
 export const metadata = { title: "Documento" };
-type L = { titulo: string; texto: string; categoria: Categoria; estado: string; codigo: string | null; emitido_em: Date | null; com_ia: boolean; aceito_em: Date | null; aceito_nome: string | null };
+type L = { titulo: string; texto: string; categoria: Categoria; estado: string; codigo: string | null; emitido_em: Date | null; com_ia: boolean; aceito_em: Date | null; aceito_nome: string | null; assinado_id: string | null; assinado_em: Date | null };
 export default async function P({ params }: { params: Promise<{ id: string; item: string }> }) {
   const { id, item: i } = await params, { p, nutri } = await ficha(id);
   if (!nutri) notFound();
-  const { versao, estado, codigo, emitido_em, com_ia, titulo, texto, categoria, aceito_em, aceito_nome } = await item<L>("documento", id, i, "titulo, texto, categoria, estado, codigo, emitido_em, com_ia, aceito_em, aceito_nome");
+  const { versao, estado, codigo, emitido_em, com_ia, titulo, texto, categoria, aceito_em, aceito_nome, assinado_id, assinado_em } = await item<L>("documento", id, i, "titulo, texto, categoria, estado, codigo, emitido_em, com_ia, aceito_em, aceito_nome, assinado_id, assinado_em");
   const passo = (nome: string, botao: string, confirmar: string) => <Formulario acao={mudarDocumento} botao={botao} confirmar={confirmar} tipo={nome === "emitir" ? "principal" : "discreto"}><input type="hidden" name="id" value={i} /><input type="hidden" name="passo" value={nome} /></Formulario>;
   return (
     <>
@@ -27,6 +29,8 @@ export default async function P({ params }: { params: Promise<{ id: string; item
           {codigo && <p className="suave">Código de conferência: <span className="numero">{codigo}</span></p>}
           {estado === "rascunho" && <><p className="suave">Depois de emitido, o texto não muda mais. Se precisar corrigir, anule e faça outro.</p>{passo("emitir", "Emitir documento", "Emitir agora")}</>}
           {aceito_em ? <p>Aceito por {aceito_nome} em {diaCurto(aceito_em)}.</p> : estado === "emitido" && <EnviarLink paciente={id} tipo="documento" alvo={i} botao="Enviar para aceite" />}
+          {assinado_id && <><h3 className="secao">Assinatura digital</h3><p>PDF assinado guardado{assinado_em && ` em ${diaCurto(assinado_em)}`}.</p><p className="acoes"><a className="botao discreto" href={`/api/arquivos/${assinado_id}`}>Baixar assinado</a><Formulario acao={apagarArquivo} botao="Apagar" tipo="discreto" confirmar="Apagar de vez"><input type="hidden" name="id" value={assinado_id} /></Formulario></p><p className="suave pequeno">O app confere que há assinatura, não se ela vale. Para isso, use <a href="https://validar.iti.gov.br" target="_blank" rel="noreferrer">validar.iti.gov.br</a>.</p></>}
+          {estado === "emitido" && !assinado_id && <details><summary>Assinar com certificado</summary><ol className="passos"><li>Baixe o PDF, no alto desta tela.</li><li>Assine no programa do seu certificado ou no assinador do gov.br.</li><li>Envie aqui o PDF que ele devolver.</li></ol><AnexarAssinado paciente={id} documento={i} /></details>}
           {estado === "emitido" && <Entregar paciente={id} tipo="documento" item={i} />}
           {estado === "emitido" && passo("anular", "Anular", "Anular de vez")}</aside></div>
     </>

@@ -1,9 +1,12 @@
+"use client";
 import { dataBR, num } from "@/comum";
 export type Ponto = { x: number; y: number; rotulo?: string };
 export type Serie = { nome: string; pontos: Ponto[]; estilo?: "forte" | "fina" | "tracejada"; semPontos?: boolean };
+/** O eixo vai por nome, e não por função, para o desenho ser montado no navegador. Montado em pedaços no servidor, o React criaria estilo dentro da página, que a proteção do site bloqueia. */
+const EIXOS = { data: (x: number) => dataBR(new Date(x).toISOString().slice(0, 10)), semanas: (x: number) => `${num(x, 0)} sem`, idade: (m: number) => (m < 24 ? `${num(m, 0)} meses` : `${num(m / 12, 1)} anos`) };
 /** Linhas em preto e branco: a diferença entre séries vem do traço e do nome na ponta. */
-export function Grafico({ series, titulo, unidade, eixoX = (x) => String(x), casas = 1 }: { series: Serie[]; titulo: string; unidade: string; eixoX?: (x: number) => string; casas?: number }) {
-  const todos = series.flatMap((s) => s.pontos);
+export function Grafico({ series, titulo, unidade, eixo, casas = 1 }: { series: Serie[]; titulo: string; unidade: string; eixo: keyof typeof EIXOS; casas?: number }) {
+  const eixoX = EIXOS[eixo], todos = series.flatMap((s) => s.pontos);
   if (todos.length < 2) return null;
   const L = 640, A = 230, e = 44, d = 84, t = 14, b = 28;
   const xs = todos.map((p) => p.x), ys = todos.map((p) => p.y);
@@ -22,4 +25,3 @@ export function Grafico({ series, titulo, unidade, eixoX = (x) => String(x), cas
       </svg></figure>
   );
 }
-export const diaX = (x: number) => dataBR(new Date(x).toISOString().slice(0, 10));

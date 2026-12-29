@@ -7,9 +7,10 @@ import { lerICS } from "@/nucleo/agenda";
 import { UFS } from "@/nucleo/lugares";
 import { chavePix } from "@/nucleo/pix";
 import { alterar, Aviso, caixa, id, ler, opcional, traduzir, type Estado } from "./acao";
-import { dados } from "./contexto";
+import { acesso, dados } from "./contexto";
 import { novoCodigo, resumo } from "./publico";
-import { textoLembrete } from "./rotinas";
+import { enviarWhatsapps, textoLembrete } from "./rotinas";
+import { whatsappLigado } from "./whatsapp";
 
 type Quem = { consultorioId: string; usuarioId: string };
 async function fazer(ok: string, tarefa: (tx: Consultavel, q: Quem) => Promise<unknown>, extra?: Partial<Estado>): Promise<Estado> {
@@ -104,6 +105,15 @@ export async function prepararLembretes(_: Estado): Promise<Estado> {
 }
 /** Enquanto não houver conta comercial da Meta, o envio é simulado e a tela diz isso. */
 export async function enviarFila(_: Estado): Promise<Estado> {
+  if (whatsappLigado()) {
+    try {
+      if ((await acesso()).funcao === "estagiaria") throw new Error("sem_permissao");
+      const c = await enviarWhatsapps();
+      revalidatePath("/", "layout");
+      if (c.falhas) return { erro: `${c.enviadas} enviadas e ${c.falhas} com falha. Veja a lista abaixo.` };
+      return { ok: c.enviadas ? `${c.enviadas} ${c.enviadas === 1 ? "mensagem enviada" : "mensagens enviadas"}.` : "A fila está vazia." };
+    } catch (e) { return traduzir(e); }
+  }
   let n = 0;
   const e = await fazer("ok", async (tx) => { n = (await tx.query("update app.mensagem set situacao = 'simulada', enviada_em = now(), tentativas = tentativas + 1 where canal = 'whatsapp' and situacao = 'na_fila' and enviar_em <= now() returning id")).rows.length; });
   return e.erro ? e : { ok: n ? `${n} ${n === 1 ? "envio simulado" : "envios simulados"}. Nada saiu do app.` : "A fila está vazia." };

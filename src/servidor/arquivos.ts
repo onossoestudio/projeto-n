@@ -95,7 +95,7 @@ const DOC = /^(image\/|application\/pdf)/, IMG = /^image\//;
 export const LIMITES: Record<string, { mb: number; tipos: RegExp }> = {
   anexo: { mb: 15, tipos: DOC }, exame: { mb: 15, tipos: DOC }, laudo: { mb: 15, tipos: DOC }, material: { mb: 15, tipos: DOC },
   foto_avaliacao: { mb: 10, tipos: IMG }, foto_refeicao: { mb: 10, tipos: IMG }, rotulo: { mb: 10, tipos: IMG }, marca: { mb: 2, tipos: /^image\/(png|jpeg)/ },
-  audio: { mb: 40, tipos: /^audio\// },
+  audio: { mb: 40, tipos: /^audio\// }, documento_assinado: { mb: 15, tipos: /^application\/pdf$/ },
 };
 export const nomeLimpo = (n: string) => n.replace(/[\p{C}/\\]/gu, " ").trim().slice(0, 160) || "arquivo";
 export type Ficha = { categoria: string; paciente: string | null; avaliacao: string | null; nome: string };
@@ -103,6 +103,8 @@ export type Ficha = { categoria: string; paciente: string | null; avaliacao: str
 export function conferir(categoria: string, b: Uint8Array): { mime: string } | { status: number; erro: string } {
   const lim = LIMITES[categoria]!, mime = tipoReal(b);
   if (b.length > lim.mb * MB) return { status: 413, erro: `O arquivo passa de ${lim.mb} MB.` };
+  // Toda assinatura digital em PDF declara, fora de compressão, quais bytes ela protege. Aqui só se confere que existe: a validade quem diz é o validador oficial.
+  if (categoria === "documento_assinado" && mime === "application/pdf" && !Buffer.from(b.buffer, b.byteOffset, b.byteLength).includes("/ByteRange")) return { status: 415, erro: "Este PDF não tem assinatura digital. Assine com o certificado e envie o arquivo que o assinador devolveu." };
   return mime && lim.tipos.test(mime) ? { mime } : { status: 415, erro: "Este tipo de arquivo não é aceito aqui." };
 }
 export async function guardarArquivo(tx: Consultavel, q: { consultorioId: string; usuarioId: string }, f: Ficha, bytes: Uint8Array, mime: string) {

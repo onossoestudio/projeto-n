@@ -23,7 +23,7 @@ export function Curvas({ sexo, nascimento, avaliacoes }: { sexo: "feminino" | "m
       const lado = pontos[0]!.x < 24 ? 3 : 12, bebe = pontos[0]!.x < 61, de = Math.max(0, pontos[0]!.x - lado), ate = Math.min(ind === "peso" ? 60.9 : 228, pontos.at(-1)!.x + lado);
       // Aos 5 anos a OMS troca de tabela; a linha pode ter um pequeno degrau ali.
       const linhas: Serie[] = referencias(ind, sexo, de, ate).map((r) => ({ nome: r.z > 0 ? `+${r.z}` : String(r.z), pontos: r.pontos, estilo: r.z === 0 ? "tracejada" : "fina", semPontos: true }));
-      return <Grafico key={ind} titulo={`${INDICES[ind].nome}${bebe && ind === "estatura" ? " (deitado até 2 anos)" : ""}`} unidade={INDICES[ind].unidade} casas={INDICES[ind].casas} eixoX={idade} series={[...linhas, { nome: "", pontos }]} />;
+      return <Grafico key={ind} titulo={`${INDICES[ind].nome}${bebe && ind === "estatura" ? " (deitado até 2 anos)" : ""}`} unidade={INDICES[ind].unidade} casas={INDICES[ind].casas} eixo="idade" series={[...linhas, { nome: "", pontos }]} />;
     })}
     <p className="suave pequeno">As linhas são os escores z de -3 a +3; a tracejada é a mediana. Fonte: {FONTE_OMS}. Peso por idade só até 10 anos. Até 2 anos, meça deitado; depois, em pé. Para quem nasceu antes de 37 semanas, corrija a idade antes de interpretar. A classificação é apoio, não diagnóstico.</p></>;
 }

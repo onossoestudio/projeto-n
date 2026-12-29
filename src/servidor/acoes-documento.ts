@@ -7,8 +7,9 @@ import { dataBR, dataISO } from "@/comum";
 import { conteudoInicial, TIPO_MODELO, type TipoModelo } from "@/nucleo/biblioteca";
 import { CATEGORIAS, TEXTOS, preencher, type Categoria } from "@/nucleo/documentos";
 import { ANAMNESES } from "@/nucleo/modelos-iniciais";
+import { LICENCIADOS, montarLicenciado } from "@/nucleo/licenciados";
 import { QUESTIONARIOS } from "@/nucleo/questionarios";
-import { id, ler, traduzir, type Estado } from "./acao";
+import { caixa, id, ler, traduzir, type Estado } from "./acao";
 import { dados } from "./contexto";
 
 export async function novoDocumento(_: Estado, form: FormData): Promise<Estado> {
@@ -46,6 +47,13 @@ export async function mudarDocumento(_: Estado, form: FormData): Promise<Estado>
   revalidatePath("/", "layout");
   return { ok: r.valor.passo === "emitir" ? "Documento emitido." : "Documento anulado." };
 }
+export async function anexarAssinado(documento: string, arquivo: string): Promise<Estado> {
+  const r = z.object({ d: id, a: id }).safeParse({ d: documento, a: arquivo });
+  if (!r.success) return { erro: "Arquivo inválido." };
+  try { await dados((tx) => tx.query("select app.anexar_assinado($1, $2)", [r.data.d, r.data.a])); } catch (e) { return traduzir(e); }
+  revalidatePath("/", "layout");
+  return { ok: "PDF assinado guardado." };
+}
 export async function novoModelo(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({ tipo: z.enum(Object.keys(TIPO_MODELO) as [TipoModelo]), nome: z.string().trim().min(2, "Dê um nome ao modelo.").max(120) }), form);
   if ("erro" in r) return r;
@@ -70,3 +78,20 @@ async function trazer(tipo: "anamnese" | "questionario", lista: typeof ANAMNESES
 }
 export async function trazerAnamneses(_: Estado): Promise<Estado> { return trazer("anamnese", ANAMNESES); }
 export async function trazerQuestionarios(_: Estado): Promise<Estado> { return trazer("questionario", QUESTIONARIOS); }
+/** O texto só entra pela mão de quem tem a autorização. O app confere a contagem e os pontos, e guarda de onde veio a licença. */
+export async function receberLicenciado(_: Estado, form: FormData): Promise<Estado> {
+  const r = ler(z.object({ chave: z.enum(LICENCIADOS.map((l) => l.chave) as [string, ...string[]]), texto: z.string().trim().min(10, "Cole o texto oficial.").max(30000), licenca: z.string().trim().min(3, "Informe o número, a data ou o e-mail da autorização.").max(300), confirmo: caixa }), form);
+  if ("erro" in r) return r;
+  const v = r.valor, l = LICENCIADOS.find((x) => x.chave === v.chave)!, m = montarLicenciado(l, v.texto);
+  if (!v.confirmo) return { erro: "Confirme que você tem a autorização para usar este questionário." };
+  if ("erro" in m) return m;
+  let novo = "";
+  try {
+    novo = await dados(async (tx, q) => {
+      if (q.funcao !== "nutricionista") throw new Error("sem_permissao");
+      return (await tx.query<{ id: string }>("insert into app.modelo (consultorio_id, criado_por, tipo, nome, perfil, conteudo) values ($1,$2,'questionario',$3,$4,$5) returning id", [q.consultorioId, q.usuarioId, l.nome, l.perfil, JSON.stringify({ perguntas: m.perguntas, licenca: { referencia: v.licenca, em: dataISO(new Date()) } })])).rows[0]!.id;
+    });
+  } catch (e) { return traduzir(e); }
+  revalidatePath("/", "layout");
+  redirect(`/biblioteca/modelos/${novo}`);
+}

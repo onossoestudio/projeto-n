@@ -3,9 +3,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Suspenso } from "./Janela";
 /** Topo de cada tela: seção em cima, título, ações à direita. */
-export function Cabeca({ sobre, titulo, nota, voltar, children }: { sobre?: string; titulo: string; nota?: ReactNode; voltar?: [string, string]; children?: ReactNode }) {
+export function Cabeca({ sobre, titulo, nota, voltar, interna, children }: { sobre?: string; titulo: string; nota?: ReactNode; voltar?: [string, string]; /** A página já tem título acima, como na Biblioteca. */ interna?: boolean; children?: ReactNode }) {
+  const Titulo = interna ? "h2" : "h1";
   return <header className="topo">{voltar && <Link className="icone volta" href={voltar[0]} aria-label={voltar[1]} title={voltar[1]}><ArrowLeft size={18} aria-hidden /></Link>}
-    <div>{sobre && <p className="sobre">{sobre}</p>}<h1>{titulo}</h1>{nota && <p className="suave">{nota}</p>}</div>{children && <div className="acoes">{children}</div>}</header>;
+    <div>{sobre && <p className="sobre">{sobre}</p>}<Titulo>{titulo}</Titulo>{nota && <p className="suave">{nota}</p>}</div>{children && <div className="acoes">{children}</div>}</header>;
 }
 /** Tela sem nada ainda: explica em uma frase e oferece o próximo passo. */
 export function Vazia({ icone, titulo, children, acoes }: { icone: ReactNode; titulo: string; children: ReactNode; acoes?: ReactNode }) {
