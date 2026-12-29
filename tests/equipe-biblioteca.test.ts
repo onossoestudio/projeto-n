@@ -34,6 +34,28 @@ describe("convite e termo de sigilo", () => {
     expect(descrever({ acao: "criou", alvo: "tabela_nova", campos: null })).toBe("incluiu um item");
   });
 });
+describe("dispensa do segundo fator", () => {
+  const dono = async (sql: string) => { if (banco.cliente.tipo === "local") await banco.cliente.pglite.exec(`reset role; ${sql}; set role app_servidor`); };
+  it("libera só a conta marcada, só no prazo, e só fora do papel de nutricionista", async () => {
+    await dono("insert into identidade.usuario (id, name, email, email_verified) values ('rui','rui','rui@teste.test',true), ('eva','eva','eva@teste.test',true)");
+    await q(nutri, "select app.criar_convite('rui@teste.test', 'secretaria', null, $1)", [hash("r")]);
+    await q(nutri, "select app.criar_convite('eva@teste.test', 'secretaria', null, $1)", [hash("e")]);
+    const aceita = (id: string, c: string) => q({ usuarioId: id }, "select app.aceitar_convite($1, '2026-12')", [hash(c)]);
+    await expect(aceita("rui", "r")).rejects.toThrow(/convite_invalido/);
+    await dono("insert into identidade.dispensa_segundo_fator (usuario_id, ate) values ('rui', now() + interval '30 days')");
+    await aceita("rui", "r");
+    await expect(aceita("eva", "e")).rejects.toThrow(/convite_invalido/);
+    const rui = { usuarioId: "rui", consultorioId: nutri.consultorioId }, funcao = async () => (await q(rui, "select app.funcao_atual() f"))[0]!.f;
+    expect(await funcao()).toBe("secretaria");
+    await expect(q({ usuarioId: "rui" }, "select app.criar_consultorio('X', 'CRN 1')")).rejects.toThrow(/sem_permissao/);
+    await dono("insert into identidade.dispensa_segundo_fator (usuario_id, ate) values ('ana', now() + interval '30 days'); update identidade.usuario set two_factor_enabled = false where id = 'ana'");
+    expect((await q(nutri, "select app.funcao_atual() f"))[0]!.f).toBeNull();
+    await dono("update identidade.usuario set two_factor_enabled = true where id = 'ana'");
+    await dono("update identidade.dispensa_segundo_fator set criado_em = now() - interval '2 days', ate = now() - interval '1 day'");
+    expect(await funcao()).toBeNull();
+  });
+  it("o app não consegue dispensar ninguém", () => expect(q(nutri, "insert into identidade.dispensa_segundo_fator (usuario_id, ate) values ('eva', now())")).rejects.toThrow());
+});
 describe("lixeira", () => {
   it("esconde a nota, mostra só na lixeira, restaura e apaga", async () => {
     const [n] = await q(nutri, "insert into app.nota (consultorio_id, paciente_id, texto, criado_por) values ($1,$2,'oi','ana') returning id", [nutri.consultorioId, paciente]);

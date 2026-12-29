@@ -19,11 +19,13 @@ async function soPaciente(usuarioId: string) {
   const b = await banco(), n = async (como: typeof comoUsuario | typeof comoPaciente, sql: string) => como(b, { usuarioId }, async (tx) => (await tx.query(sql)).rows.length);
   return !(await n(comoUsuario, "select 1 from app.meus_acessos()")) && (await n(comoPaciente, "select 1 from app.pac_perfis()")) + (await n(comoPaciente, "select 1 from app.pac_convites()")) > 0;
 }
+/** Conta de teste liberada do segundo fator, direto no banco e com prazo. Nunca vale para a nutricionista. */
+export const dispensada = async (usuarioId: string) => comoUsuario(await banco(), { usuarioId }, async (tx) => (await tx.query<{ ok: boolean }>("select app.dispensa_vigente() ok")).rows[0]!.ok);
 /** Pessoa com sessão, e-mail confirmado e segundo fator. Sem isso, não passa daqui. */
 export const pessoa = cache(async () => {
   const u = await sessao();
   if (!u) redirect("/entrar");
-  if (!u.twoFactorEnabled) { if (await soPaciente(u.id)) redirect("/app"); redirect("/proteger-conta"); }
+  if (!u.twoFactorEnabled && !(await dispensada(u.id))) { if (await soPaciente(u.id)) redirect("/app"); redirect("/proteger-conta"); }
   return u;
 });
 

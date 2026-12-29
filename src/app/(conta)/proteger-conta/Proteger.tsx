@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { encode } from "uqr";
 import { Enviar } from "@/componentes/Enviar";
 import { conta, explicar } from "@/componentes/cliente-login";
@@ -8,6 +8,13 @@ function QR({ texto }: { texto: string }) {
   const { data, size } = encode(texto, { border: 2 });
   const d = data.flatMap((l, y) => l.map((v, x) => (v ? `M${x} ${y}h1v1h-1z` : ""))).join("");
   return <div className="qr"><svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Código QR para o aplicativo autenticador" shapeRendering="crispEdges"><path d={d} fill="#000" /></svg></div>;
+}
+
+const seguir = () => window.location.assign(sessionStorage.getItem("convite") ? "/convite" : "/");
+/** Conta de teste dispensada do código: volta ao convite, que só esta aba conhece. */
+export function Seguir() {
+  useEffect(seguir, []);
+  return <p className="suave">Abrindo…</p>;
 }
 
 export function Proteger() {
@@ -30,7 +37,7 @@ export function Proteger() {
       <>
         <div><h1>Guarde os códigos de reserva</h1><p className="suave">Eles abrem sua conta se você perder o celular. Não aparecem de novo.</p></div>
         <ul className="codigos">{dados.backupCodes.map((c) => <li key={c}>{c}</li>)}</ul>
-        <button className="botao" onClick={() => window.location.assign(sessionStorage.getItem("convite") ? "/convite" : "/")}>Já guardei</button>
+        <button className="botao" onClick={seguir}>Já guardei</button>
       </>
     );
   if (dados)
