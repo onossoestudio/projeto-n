@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 import { Andamento } from "@/componentes/Andamento";
+import { Dicas } from "@/componentes/Dicas";
 import { Gravacao } from "@/componentes/Gravacao";
 import { Avisos } from "@/componentes/Janela";
 import { Topo } from "@/componentes/Menu";
+import { Suporte } from "@/componentes/Suporte";
 import { Orbe } from "@/componentes/Orbe";
 import type { Fonte } from "@/nucleo/identidade";
 import { acesso, dados } from "@/servidor/contexto";
 import { nomeDoMotor } from "@/servidor/ia";
+import { transcricaoLigada } from "@/servidor/transcricao";
 import { pendenciasDe } from "@/servidor/pendencias";
 
 export default async function Consultorio({ children }: { children: ReactNode }) {
@@ -16,8 +19,10 @@ export default async function Consultorio({ children }: { children: ReactNode })
       <div className="casca" data-fonte={marca.fonte}>
         <Topo funcao={a.funcao} consultorio={a.consultorio} logo={marca.logo} nome={a.nome} pendencias={pendencias} />
         <main className="pagina">{children}</main>
+        <Dicas />
       </div>
-      {a.funcao === "nutricionista" && <Orbe motor={motor} />}
+      {a.funcao === "nutricionista" && <Orbe motor={motor} voz={!!transcricaoLigada()} />}
+      <Suporte />
       <Andamento />
       <Avisos />
     </Gravacao>

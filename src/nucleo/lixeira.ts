@@ -1,0 +1,20 @@
+/** O que vai para a Lixeira. "apaga": pode sair de vez, porque não é registro clínico. */
+export const LIXEIRA: Record<string, { rotulo: string; titulo: string; paciente: boolean; apaga?: boolean; icone: string }> = {
+  paciente: { rotulo: "Paciente", titulo: "x.nome", paciente: false, icone: "paciente" },
+  plano: { rotulo: "Plano alimentar", titulo: "x.nome", paciente: true, icone: "plano" },
+  avaliacao: { rotulo: "Avaliação física", titulo: "'Avaliação de ' || to_char(x.data, 'DD/MM/YYYY')", paciente: true, icone: "avaliacao" },
+  formulario: { rotulo: "Anamnese ou questionário", titulo: "x.titulo", paciente: true, icone: "formulario" },
+  coleta: { rotulo: "Exames", titulo: "'Exames de ' || to_char(x.data, 'DD/MM/YYYY')", paciente: true, icone: "coleta" },
+  calculo_energetico: { rotulo: "Cálculo energético", titulo: "x.nome", paciente: true, icone: "calculo" },
+  conduta: { rotulo: "Orientação ou suplemento", titulo: "x.titulo", paciente: true, icone: "conduta" },
+  nota: { rotulo: "Nota", titulo: "left(x.texto, 80)", paciente: true, apaga: true, icone: "nota" },
+  arquivo: { rotulo: "Arquivo", titulo: "x.nome", paciente: true, apaga: true, icone: "arquivo" },
+  conversa: { rotulo: "Conversa do assistente", titulo: "x.titulo", paciente: true, icone: "conversa" },
+  modelo: { rotulo: "Modelo", titulo: "x.nome", paciente: false, icone: "modelo" },
+  receita: { rotulo: "Receita", titulo: "x.nome", paciente: false, icone: "receita" },
+  alimento: { rotulo: "Alimento", titulo: "x.nome", paciente: false, icone: "alimento" },
+  grupo_equivalente: { rotulo: "Lista de equivalentes", titulo: "x.nome", paciente: false, icone: "grupo" },
+  programa: { rotulo: "Serviço", titulo: "x.nome", paciente: false, icone: "programa" },
+};
+/** Uma lista só, da exclusão mais nova para a mais antiga. */
+export const SQL_LIXEIRA = `select * from (${Object.entries(LIXEIRA).map(([t, d]) => `select '${t}' tabela, x.id, ${d.titulo} titulo, ${d.paciente ? "p.nome" : "null::text"} paciente, x.arquivado_em em from app.${t} x${d.paciente ? " left join app.paciente p on p.id = x.paciente_id" : ""} where x.arquivado_em is not null`).join(" union all ")}) l order by em desc limit 500`;

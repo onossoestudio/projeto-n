@@ -210,15 +210,19 @@ export async function lerRotulo(arquivo: string): Promise<Feito> {
 }
 
 // ---------------------------------------------------------------- assistente
-export type Mensagem = { de: "eu" | "ia"; texto: string; em: string; simulado?: boolean };
+export type Mensagem = { de: "eu" | "ia"; texto: string; em: string; simulado?: boolean; /** Nome do arquivo que foi junto da pergunta. */ anexo?: string };
 export type FichaLigada = { id: string; nome: string };
 type Respondida = { erro?: string; id?: string; mensagens?: Mensagem[]; ficha?: FichaLigada | null; /** Mais de uma pessoa com o nome citado. */ opcoes?: FichaLigada[]; /** Ficha sem o termo de uso de IA. */ termo?: string };
 /** A ficha vem do nome citado na pergunta; sem nome, vale a que já estava ligada. Cada conversa fala de uma ficha só, para o que é de uma pessoa nunca ir junto com a outra. */
-export async function perguntar(conversa: string | null, paciente: string | null, texto: string, escolhida = false): Promise<Respondida> {
-  if ((conversa !== null && !uuid(conversa)) || (paciente !== null && !uuid(paciente)) || typeof texto !== "string" || !texto.trim() || texto.length > 8000) return { erro: "Escreva uma pergunta de até 8 mil letras." };
+export async function perguntar(conversa: string | null, paciente: string | null, texto: string, escolhida = false, arquivo: string | null = null): Promise<Respondida> {
+  if ((conversa !== null && !uuid(conversa)) || (paciente !== null && !uuid(paciente)) || (arquivo !== null && !uuid(arquivo)) || typeof texto !== "string" || !texto.trim() || texto.length > 8000) return { erro: "Escreva uma pergunta de até 8 mil letras." };
   try {
+    // Arquivo só entra se for da ficha ligada: assim valem o termo dela e a trava da IA em uso.
+    if (arquivo && !paciente) throw new Aviso("Conecte um paciente antes de anexar um arquivo.");
     const c = await dados(async (tx, q) => {
       if (q.funcao !== "nutricionista") throw new Error("sem_permissao");
+      const junto = arquivo ? (await tx.query<{ nome: string }>("select nome from app.arquivo where id = $1 and paciente_id = $2 and categoria = 'anexo'", [arquivo, paciente])).rows[0]?.nome : undefined;
+      if (arquivo && !junto) throw new Error("nao_encontrado");
       const antes = conversa ? (await tx.query<{ paciente_id: string | null; mensagens: Mensagem[] }>("select paciente_id, mensagens from app.conversa where id = $1", [conversa])).rows[0] : null;
       if (conversa && !antes) throw new Error("nao_encontrado");
       const pessoas = (await tx.query<{ id: string; nome: string; como_chamar: string | null }>("select id, nome, como_chamar from app.paciente where arquivado_em is null order by nome")).rows;
@@ -229,11 +233,11 @@ export async function perguntar(conversa: string | null, paciente: string | null
       if (ligada && !ligada.ok) return { para: { termo: ligada.id, erro: `${ligada.nome} ainda não autorizou o uso de inteligência artificial.` } as Respondida };
       // Conversa geral que passa a falar de alguém leva o que já foi dito. De uma ficha para outra, começa do zero.
       const mesma = !!antes && antes.paciente_id === quem;
-      return { quem, nomes: ligada ? pessoas.find((p) => p.id === ligada.id) ?? { nome: ligada.nome } : null, ligada: ligada ? { id: ligada.id, nome: ligada.nome } : null, segue: mesma ? conversa : null, voz: vozParaIA(lerVoz((await tx.query<{ v: unknown }>("select regras -> 'voz' v from app.consultorio")).rows[0]?.v)), mensagens: antes && (mesma || !antes.paciente_id) ? antes.mensagens : [], ficha: quem ? `${await historiaDe(tx, quem)}\n${await rotinaDe(tx, quem)}` : null,
+      return { junto, quem, nomes: ligada ? pessoas.find((p) => p.id === ligada.id) ?? { nome: ligada.nome } : null, ligada: ligada ? { id: ligada.id, nome: ligada.nome } : null, segue: mesma ? conversa : null, voz: vozParaIA(lerVoz((await tx.query<{ v: unknown }>("select regras -> 'voz' v from app.consultorio")).rows[0]?.v)), mensagens: antes && (mesma || !antes.paciente_id) ? antes.mensagens : [], ficha: quem ? `${await historiaDe(tx, quem)}\n${await rotinaDe(tx, quem)}` : null,
         modelos: (await tx.query<{ nome: string; tipo: string; instrucoes: string | null }>("select nome, tipo, instrucoes from app.modelo where arquivado_em is null and tipo in ('plano', 'orientacao', 'refeicao') order by nome limit 40")).rows };
     });
     if (c.para) return c.para;
-    const pergunta: Mensagem = { de: "eu", texto: texto.trim(), em: new Date().toISOString() }, recentes = c.mensagens.slice(-20);
+    const pergunta: Mensagem = { de: "eu", texto: texto.trim(), em: new Date().toISOString(), ...(c.junto && { anexo: c.junto }) }, recentes = c.mensagens.slice(-20);
     while (recentes[0]?.de === "ia") recentes.shift();
     const anonimo = (t: string) => (c.nomes ? semNome(t, c.nomes) : t);
     const { valor, simulado } = await pedir({ funcao: "assistente", paciente: c.quem, max: 16000,
@@ -243,7 +247,7 @@ Quando escrever algo para ela enviar a um paciente, siga o jeito dela:
 ${c.voz}
 ${c.modelos.length ? `Modelos da própria nutricionista, que têm preferência:\n${c.modelos.map((m) => `${m.nome} (${m.tipo})${m.instrucoes ? `: ${m.instrucoes.slice(0, 600)}` : ""}`).join("\n")}` : ""}
 ${c.ficha ? `<ficha>\n${c.ficha}\n</ficha>` : ""}`,
-      falas: [...recentes.map((m) => ({ role: m.de === "eu" ? "user" as const : "assistant" as const, content: anonimo(m.texto) })), { role: "user", content: anonimo(pergunta.texto) }],
+      falas: [...recentes.map((m) => ({ role: m.de === "eu" ? "user" as const : "assistant" as const, content: anonimo(m.texto) })), { role: "user", content: arquivo ? [(await anexo(arquivo, ["anexo"])).bloco, { type: "text" as const, text: anonimo(pergunta.texto) }] : anonimo(pergunta.texto) }],
       esquema: z.object({ resposta: z.string() }), simulado: () => ({ resposta: `${TESTE} Quando a chave estiver configurada, a resposta vem aqui.${c.ficha ? ` Eu receberia ${c.ficha.split("\n").filter((x) => x.startsWith("[")).length} registros desta ficha, sem nome nem contato.` : ""}` }) });
     const novas = [...c.mensagens, pergunta, { de: "ia" as const, texto: valor.resposta, em: new Date().toISOString(), ...(simulado ? { simulado } : {}) }];
     const novo = await dados(async (tx, q) => c.segue ? (await alterar(tx, "update app.conversa set mensagens = $2 where id = $1 returning id", [c.segue, JSON.stringify(novas)]), c.segue)

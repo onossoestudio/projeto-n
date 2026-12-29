@@ -28,7 +28,7 @@ const resposta = (corpo: unknown, status = 200) => new Response(JSON.stringify(c
 beforeAll(async () => {
   alvo.banco = banco = await abrirLocal();
   await usuario("ana"); nutri = { usuarioId: "ana", consultorioId: (await q({ usuarioId: "ana" }, "select app.criar_consultorio('Consultório','CRN 0000') id"))[0]!.id as string };
-  await usuario("bia"); const codigo = "b".repeat(64); await q(nutri, "select app.criar_convite('bia@teste.test','estagiaria',current_date + 90,$1)", [codigo]); await q({ usuarioId: "bia" }, "select app.aceitar_convite($1)", [codigo]);
+  await usuario("bia"); const codigo = "b".repeat(64); await q(nutri, "select app.criar_convite('bia@teste.test','estagiaria',current_date + 90,$1)", [codigo]); await q({ usuarioId: "bia" }, "select app.aceitar_convite($1, '2026-12')", [codigo]);
   estagiaria = { usuarioId: "bia", consultorioId: nutri.consultorioId };
 }, 60_000);
 beforeEach(() => { for (const [k, v] of Object.entries({ WHATSAPP_CHAVE: "k", WHATSAPP_NUMERO_ID: "777", WHATSAPP_MODELO: "lembrete", WHATSAPP_SEGREDO: "segredo-meta", WHATSAPP_VERIFICACAO: "senha", PAGAMENTO_CHAVE: "k", PAGAMENTO_SEGREDO: "segredo-pago" })) vi.stubEnv(k, v); });

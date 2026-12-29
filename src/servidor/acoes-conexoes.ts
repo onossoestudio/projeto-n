@@ -194,15 +194,15 @@ export async function lerAgendaGoogle(_: Estado, form: FormData): Promise<Estado
 
 // ---------------------------------------------------------------- chave do Claude
 export async function criarChave(_: Estado, form: FormData): Promise<Estado> {
-  const r = ler(z.object({ nome: z.string().trim().min(2, "Dê um nome à chave.").max(60), dias: z.coerce.number().int().min(1).max(365) }), form);
+  const r = ler(z.object({ nome: z.string().trim().min(2, "Dê um nome à ligação.").max(60), dias: z.coerce.number().int().min(1).max(365) }), form);
   if ("erro" in r) return r;
   const codigo = novoCodigo();
-  return fazer("Chave criada. Ela aparece uma única vez. Guarde como uma senha.", (tx, q) => tx.query("insert into app.chave_leitura (consultorio_id, criado_por, nome, codigo_hash, expira_em) values ($1,$2,$3,$4,now() + make_interval(days => $5))", [q.consultorioId, q.usuarioId, r.valor.nome, resumo(codigo), r.valor.dias]), { link: codigo });
+  return fazer("Código criado. Ele aparece uma única vez. Guarde como uma senha.", (tx, q) => tx.query("insert into app.chave_leitura (consultorio_id, criado_por, nome, codigo_hash, expira_em) values ($1,$2,$3,$4,now() + make_interval(days => $5))", [q.consultorioId, q.usuarioId, r.valor.nome, resumo(codigo), r.valor.dias]), { link: codigo });
 }
 export async function cancelarChave(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({ id }), form);
   if ("erro" in r) return r;
-  return fazer("Chave cancelada.", (tx) => alterar(tx, "update app.chave_leitura set cancelada_em = now() where id = $1 and cancelada_em is null returning id", [r.valor.id]));
+  return fazer("Ligação desligada. O código parou de valer.", (tx) => alterar(tx, "update app.chave_leitura set cancelada_em = now() where id = $1 and cancelada_em is null returning id", [r.valor.id]));
 }
 export async function pausarPedidos(aceita: boolean): Promise<Estado> {
   if (typeof aceita !== "boolean") return { erro: "Pedido inválido." };

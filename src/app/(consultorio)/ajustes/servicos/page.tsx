@@ -15,7 +15,7 @@ export default async function P() {
     ["WhatsApp automático", "Lembrete na véspera, com SIM para confirmar e SAIR para parar.", whatsappLigado(), "Falta a conta comercial da Meta e o modelo de mensagem aprovado.", "/gestao/mensagens"],
     ["Cartão e Pix automático", "O paciente paga pelo link e o valor entra como recebido.", pagamentoLigado(), "Falta a conta no Mercado Pago.", "/ajustes/regras"],
     ["Assinatura com certificado", "Assine o PDF no seu assinador e guarde aqui o arquivo assinado.", true, "", ""],
-    ["Questionários com licença", `${n} de ${LICENCIADOS.length} liberados.`, n === LICENCIADOS.length, "Falta a autorização de quem tem os direitos.", "/biblioteca#com-licenca"],
+    ["Questionários com licença", `${n} de ${LICENCIADOS.length} liberados.`, n === LICENCIADOS.length, "Falta a autorização de quem tem os direitos.", "/biblioteca/tipo/questionario#com-licenca"],
     ["Claude", "Consulta agenda, fichas e planos, só para leitura.", d.chaves > 0, "Falta criar a chave e ligar na sua conta do Claude.", "/ajustes/ia"],
   ];
   return <section className="bloco"><h2>Serviços</h2><p className="suave">O que já está ligado e o que ainda depende de uma conta ou autorização de fora.</p>

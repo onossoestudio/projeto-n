@@ -1,5 +1,5 @@
 "use client";
-import { Ban, CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Columns3, Copy, Grid3x3, Link2, Palette, Pause, Play, Plus, Printer, RectangleVertical, Search, Settings } from "lucide-react";
+import { Ban, CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Columns3, Copy, Grid3x3, Link2, Pause, Play, Plus, Printer, RectangleVertical, Search, Settings } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -102,7 +102,7 @@ function MenuLink({ pagina, nutri }: { pagina: PaginaPublica; nutri: boolean }) 
     <p className="sobre">Link de agendamento</p><p className="suave pequeno">{no_ar ? "No ar. Cada pedido espera sua confirmação." : pagina ? "Pausado: ninguém consegue pedir horário." : "Ainda não configurado."}</p>
     <div className="menu">{pagina && <button type="button" data-fecha onClick={() => void navigator.clipboard.writeText(pagina.url).then(() => avisar("Link copiado."))}><Copy size={16} aria-hidden />Copiar link</button>}
       {nutri && pagina && <button type="button" data-fecha onClick={() => void pausarPedidos(!pagina.aceita).then((r) => avisar(r.erro ?? r.ok ?? ""))}>{pagina.aceita ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}{pagina.aceita ? "Pausar pedidos" : "Voltar a receber"}</button>}
-      {nutri && <Link href="/ajustes/pagina"><Settings size={16} aria-hidden />Configurar</Link>}{nutri && <Link href="/personalizacao"><Palette size={16} aria-hidden />Identidade visual</Link>}</div></Suspenso>;
+      {nutri && <Link href="/ajustes/pagina"><Settings size={16} aria-hidden />Configurar</Link>}</div></Suspenso>;
 }
 
 export function EscolherPessoa({ pessoas, inicial }: { pessoas: Pessoa[]; inicial?: string }) {

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { num, reais } from "@/comum";
 export type MesDoAno = { nome: string; recebido: number; despesas: number };
-const curto = (v: number) => (v >= 1000 ? `${num(v / 1000, 1)} mil` : num(v, 0));
+const curto = (v: number) => `R$ ${v >= 1000 ? `${num(v / 1000, 1)} mil` : num(v, 0)}`;
 /** Teto redondo para o eixo: 1, 2, 2,5 ou 5 vezes uma potência de dez. */
 const teto = (v: number) => { const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map((k) => k * p).find((x) => x >= v)!; };
 /** Barra com o topo arredondado e a base reta. */
@@ -11,7 +11,7 @@ const barra = (x: number, y: number, l: number, a: number) => { const r = Math.m
 export function GraficoAno({ meses, ano }: { meses: MesDoAno[]; ano: number }) {
   const [aqui, setAqui] = useState<number | null>(null), maior = Math.max(...meses.flatMap((m) => [m.recebido, m.despesas]));
   if (!(maior > 0)) return <p className="vazio">Nenhum pagamento em {ano}.</p>;
-  const L = 640, A = 220, e = 46, t = 12, b = 26, topo = teto(maior), passo = (L - e) / 12, l = 15, Y = (v: number) => t + (1 - v / topo) * (A - t - b);
+  const L = 640, A = 220, e = 72, t = 12, b = 26, topo = teto(maior), passo = (L - e) / 12, l = 15, Y = (v: number) => t + (1 - v / topo) * (A - t - b);
   const m = aqui === null ? null : meses[aqui]!;
   return <figure className="grafico ano">
     <p className="legenda"><span><svg viewBox="0 0 12 12" aria-hidden><rect width="12" height="12" rx="3" className="solida" /></svg>Recebido</span><span><svg viewBox="0 0 12 12" aria-hidden><rect x="1" y="1" width="10" height="10" rx="2" className="vazada" /></svg>Despesas</span>

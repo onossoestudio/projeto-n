@@ -1,5 +1,5 @@
 "use client";
-import { Bell, BookOpen, CalendarDays, Camera, ClipboardPen, Download, Ellipsis, Eye, EyeOff, Home, ListChecks, LogOut, MessageSquare, Moon, Palette, Plug, Settings, Smartphone, Sparkles, Sun, Upload, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, CalendarDays, Camera, ClipboardPen, Download, Ellipsis, Eye, EyeOff, Home, ListChecks, LogOut, MessageSquare, Moon, Palette, Plug, Settings, Smartphone, Sparkles, Sun, Trash2, Upload, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NOME_FUNCAO, iniciaisDe, type Funcao } from "@/comum";
@@ -62,6 +62,7 @@ function MenuConta({ nutri }: { nutri: boolean }) {
     {nutri && <Link href="/ajustes/ia"><Plug size={16} aria-hidden />Inteligência artificial</Link>}
     <Link href="/equipe"><Users size={16} aria-hidden />Equipe</Link>
     {nutri && <Link href="/ajustes/regras"><Settings size={16} aria-hidden />Ajustes</Link>}
+    {nutri && <Link href="/lixeira"><Trash2 size={16} aria-hidden />Lixeira</Link>}
     <button type="button" onClick={trocarTema}><Sun size={16} aria-hidden className="sol" /><Moon size={16} aria-hidden className="lua" />Claro ou escuro</button>
     <button type="button" onClick={() => void sair()}><LogOut size={16} aria-hidden />Sair</button>
   </div>;

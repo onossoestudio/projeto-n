@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FaltaFinalizar } from "@/componentes/FaltaFinalizar";
 import { Formulario } from "@/componentes/Formulario";
+import { Preco } from "@/componentes/Preco";
 import { salvarPix } from "@/servidor/acoes-conexoes";
 import { salvarCartao, salvarRegras } from "@/servidor/acoes-gestao";
 import { acesso, dados } from "@/servidor/contexto";
@@ -10,9 +11,9 @@ export const metadata = { title: "Preços e pagamentos" };
 type R = { retorno_dias?: number; precos?: { primeira?: number | null; retorno?: number | null; avaliacao?: number | null }; cartao?: { parcelas: number; taxa: "consultorio" | "paciente" }; pix?: { chave: string; nome: string; cidade: string } | null };
 export default async function P() {
   if ((await acesso()).funcao !== "nutricionista") notFound();
-  const r = await dados(async (tx) => (await tx.query<{ regras: R }>("select regras from app.consultorio")).rows[0]!.regras), v = (n?: number | null) => (n ? String(n).replace(".", ",") : "");
+  const r = await dados(async (tx) => (await tx.query<{ regras: R }>("select regras from app.consultorio")).rows[0]!.regras);
   return <><section className="bloco"><h2>Preços e retorno</h2><p className="suave">Vale para a consulta sem serviço escolhido e fora de programa: ao encerrar, o valor entra em Gestão como pendente. Deixe em branco para não cobrar. Seus serviços, com nome e preço, ficam em <Link href="/gestao/programas">Serviços e programas</Link>.</p><Formulario acao={salvarRegras} botao="Salvar regras" className="campos">
-      <div className="par"><label className="campo">Primeira consulta, em reais<input name="primeira" inputMode="decimal" defaultValue={v(r.precos?.primeira)} /></label><label className="campo">Retorno, em reais<input name="consulta_retorno" inputMode="decimal" defaultValue={v(r.precos?.retorno)} /></label><label className="campo">Avaliação, em reais<input name="avaliacao" inputMode="decimal" defaultValue={v(r.precos?.avaliacao)} /></label></div>
+      <div className="par"><Preco rotulo="Primeira consulta" nome="primeira" inicial={r.precos?.primeira || null} /><Preco rotulo="Retorno" nome="consulta_retorno" inicial={r.precos?.retorno || null} /><Preco rotulo="Avaliação" nome="avaliacao" inicial={r.precos?.avaliacao || null} /></div>
       <label className="campo">Dias até o retorno<input name="retorno" type="number" min={7} max={365} required defaultValue={r.retorno_dias ?? 30} /><small>Passado esse prazo sem consulta marcada, a pessoa entra em Retornos.</small></label></Formulario></section>
     <section className="bloco"><h2>Receber por Pix</h2><p className="suave">O link de pagamento mostra um código Pix da sua própria chave. O dinheiro vai direto para você, sem taxa do app. Você marca como recebido.</p><Formulario acao={salvarPix} botao="Salvar Pix" className="campos">
       <label className="campo">Chave Pix<input name="chave" maxLength={77} defaultValue={r.pix?.chave ?? ""} /><small>E-mail, chave aleatória, CNPJ, CPF ou telefone com +55. O paciente vê a chave no código.</small></label>

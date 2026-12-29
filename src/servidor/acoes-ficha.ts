@@ -23,7 +23,7 @@ export async function criarNota(_: Estado, form: FormData): Promise<Estado> {
 export async function apagarNota(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({ id }), form);
   if ("erro" in r) return r;
-  return gravar((tx) => alterar(tx, "delete from app.nota where id = $1 returning id", [r.valor.id]), "Nota apagada.");
+  return gravar(async (tx) => { await tx.query("select set_config('app.lixeira', 'sim', true)"); return alterar(tx, "update app.nota set arquivado_em = now() where id = $1 returning id", [r.valor.id]); }, "Nota na lixeira.");
 }
 export async function encaminhar(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(comPaciente({ duvida: z.string().trim().min(3, "Escreva a dúvida.").max(4000) }), form);
@@ -73,6 +73,9 @@ export async function apagarArquivo(_: Estado, form: FormData): Promise<Estado> 
   const r = ler(z.object({ id }), form);
   if ("erro" in r) return r;
   try {
+    // Vai para a Lixeira. O PDF assinado é cópia trocável do documento, e esse sai de vez.
+    const foi = await dados(async (tx) => { await tx.query("select set_config('app.lixeira', 'sim', true)"); return (await tx.query("update app.arquivo set arquivado_em = now() where id = $1 and categoria in ('anexo', 'exame', 'laudo', 'foto_avaliacao', 'foto_refeicao', 'material') returning id", [r.valor.id])).rows.length; });
+    if (foi) { revalidatePath("/", "layout"); return { ok: "Arquivo na lixeira." }; }
     const chave = await dados(async (tx) => (await tx.query<{ chave: string }>("delete from app.arquivo where id = $1 returning chave", [r.valor.id])).rows[0]?.chave);
     if (!chave) return { erro: "Sua função não permite apagar arquivos." };
     await deposito().apagar(chave);

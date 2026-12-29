@@ -1,32 +1,23 @@
-import { AcaoItem } from "@/componentes/AcaoItem";
-import { Cartao, Fila, Mais } from "@/componentes/Cabeca";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 import { FaltaFinalizar } from "@/componentes/FaltaFinalizar";
-import { Formulario } from "@/componentes/Formulario";
-import { BotaoJanela } from "@/componentes/Janela";
-import { LICENCIADOS } from "@/nucleo/licenciados";
-import { QUESTIONARIOS } from "@/nucleo/questionarios";
-import { CRIAVEIS, TIPO_MODELO, type TipoModelo } from "@/nucleo/biblioteca";
-import { novoModelo, receberLicenciado, trazerAnamneses, trazerQuestionarios } from "@/servidor/acoes-documento";
+import { Prontos } from "@/componentes/Prontos";
 import { dados } from "@/servidor/contexto";
 export const metadata = { title: "Biblioteca" };
+type Parte = [chave: string, nome: string, onde: string, href: string];
+const PARTES: [string, Parte[]][] = [
+  ["Plano", [["plano", "Planos prontos", "Entram em Novo plano, na ficha", "tipo/plano"], ["refeicao", "Refeições", "Entram dentro de um plano", "tipo/refeicao"], ["receita", "Receitas", "Entram no plano e saem em PDF", "receitas"], ["grupo", "Equivalentes", "Viram trocas no plano", "equivalentes"], ["alimento", "Alimentos", "A TACO inteira e os seus", "alimentos"]]],
+  ["Conduta", [["orientacao", "Orientações", "Entram em Orientações, na ficha", "tipo/orientacao"], ["suplemento", "Suplementação", "Entra em Suplementação, na ficha", "tipo/suplemento"], ["pedido_exames", "Listas de exames", "Viram pedido em Documentos", "tipo/pedido_exames"], ["documento", "Documentos", "Começam um documento na ficha", "tipo/documento"], ["mensagem", "Mensagens", "Saem pelo WhatsApp, na ficha", "tipo/mensagem"]]],
+  ["Avaliação", [["anamnese", "Anamneses", "Começam uma anamnese na ficha", "tipo/anamnese"], ["pre_consulta", "Pré-consulta", "Vão por link para a pessoa", "tipo/pre_consulta"], ["questionario", "Questionários", "Na ficha ou por link, com pontuação", "tipo/questionario"]]],
+];
 export default async function P() {
-  const { ms, nutri } = await dados(async (tx, q) => ({ nutri: q.funcao === "nutricionista", ms: (await tx.query<{ id: string; tipo: TipoModelo; nome: string; perfil: string | null }>("select id, tipo, nome, perfil from app.modelo where arquivado_em is null order by nome")).rows }));
-  const faltam = LICENCIADOS.filter((l) => !ms.some((m) => m.tipo === "questionario" && m.nome === l.nome));
-  return (
-    <>
-      {nutri && <div className="acoes"><BotaoJanela botao={<>{Mais}Novo modelo</>} sobre="Biblioteca" titulo="Novo modelo"><Formulario acao={novoModelo} botao="Criar modelo" className="campos"><div className="par"><label className="campo">Tipo<select name="tipo">{CRIAVEIS.map((t) => <option key={t} value={t}>{TIPO_MODELO[t]}</option>)}</select></label><label className="campo">Nome<input name="nome" required minLength={2} maxLength={120} /></label></div></Formulario>
-        <p className="suave pequeno">Modelo de plano alimentar nasce de um plano pronto, na ficha do paciente.</p></BotaoJanela></div>}
-      {ms.length === 0 && <section className="bloco"><p className="vazio">Nenhum modelo ainda.</p></section>}
-      {nutri && !ms.some((m) => m.tipo === "anamnese") && <section className="bloco"><h2>Anamneses prontas</h2><p className="suave">Quatro roteiros para começar: geral, retorno, infantil e esportiva. Você muda o que quiser.</p><Formulario acao={trazerAnamneses} botao="Adicionar à biblioteca" tipo="discreto" /></section>}
-      {nutri && !QUESTIONARIOS.every((x) => ms.some((m) => m.tipo === "questionario" && m.nome === x.nome)) && <section className="bloco"><h2>Questionários de saúde</h2><p className="suave">PHQ-9, GAD-7 e IPAQ, com o texto oficial em português e a pontuação. Não mude as perguntas: elas perdem a validade. São triagem, não diagnóstico.</p><Formulario acao={trazerQuestionarios} botao="Adicionar questionários" tipo="discreto" /></section>}
-      {(Object.keys(TIPO_MODELO) as TipoModelo[]).map((t) => { const l = ms.filter((m) => m.tipo === t); return l.length > 0 && <section className="bloco" key={t}><h2>{TIPO_MODELO[t]}</h2><Fila>{l.map((m) => <Cartao key={m.id} href={`/biblioteca/modelos/${m.id}`} titulo={m.nome} sobre={m.perfil ?? undefined} acao={nutri && <AcaoItem fazer={{ que: "arquivar", tabela: "modelo", id: m.id }} botao="Arquivar" confirmar="Confirmar" />} />)}</Fila></section>; })}
-      {nutri && faltam.length > 0 && <section className="bloco" id="com-licenca"><h2>Questionários com licença</h2><FaltaFinalizar>Estes textos têm dono e só entram com autorização. Quando ela chegar, cole o texto oficial aqui: a pontuação já está pronta.</FaltaFinalizar>
-        <ul className="lista">{faltam.map((l) => <li key={l.chave} className="linha"><div><span className="nome">{l.nome}</span><p className="suave">{l.perfil}</p></div><BotaoJanela botao="Ver como liberar" classe="botao discreto" sobre="Questionário com licença" titulo={l.nome}>
-          <p>Direitos de {l.dono}. {l.pedir}</p><p><a href={l.onde} target="_blank" rel="noreferrer">Abrir a página do pedido</a></p>
-          <Formulario acao={receberLicenciado} botao="Guardar na biblioteca" className="campos"><input type="hidden" name="chave" value={l.chave} />
-            <label className="campo">Texto oficial em português<textarea name="texto" rows={10} required maxLength={30000} /><small>Uma pergunta por linha, {l.itens} no total. Embaixo dela, as opções, uma por linha e começando com hífen{l.chave !== "bristol" && ", com os pontos no fim entre parênteses"}. Se as opções forem as mesmas em todas, escreva só uma vez, antes da primeira pergunta. {l.dica}</small></label>
-            <label className="campo">Autorização<input name="licenca" required maxLength={300} placeholder="Número, data ou e-mail da resposta" /></label>
-            <label className="marcar"><input type="checkbox" name="confirmo" required /><span>Tenho autorização do titular para usar este questionário neste sistema</span></label></Formulario></BotaoJanela></li>)}</ul></section>}
-    </>
-  );
+  const d = await dados(async (tx, q) => q.funcao === "secretaria" ? null : { nutri: q.funcao === "nutricionista", n: Object.fromEntries((await tx.query<{ tipo: string; n: number }>(`select case when tipo in ('manipulado', 'fitoterapico') then 'suplemento' else tipo end tipo, count(*)::int n from app.modelo where arquivado_em is null group by 1
+    union all select 'receita', count(*)::int from app.receita where arquivado_em is null union all select 'grupo', count(*)::int from app.grupo_equivalente where arquivado_em is null union all select 'alimento', count(*)::int from app.alimento where arquivado_em is null`)).rows.map((x) => [x.tipo, x.n])) as Record<string, number> });
+  if (!d) redirect("/biblioteca/tipo/mensagem");
+  return <>
+    {d.nutri && <section className="cartela linha"><div><h2>Conteúdo pronto</h2><p className="suave">Planos, receitas, equivalentes, orientações e modelos para começar. Tudo pode ser mudado, e o que você já tem fica como está.</p></div><Prontos o="tudo" botao="Preencher a biblioteca" /></section>}
+    {PARTES.map(([grupo, l]) => <section className="cartela" key={grupo}><h2>{grupo}</h2><ul className="estante">{l.map(([chave, nome, onde, href]) => <li key={chave}><Link href={`/biblioteca/${href}`}><b>{nome}</b><span className="suave pequeno">{onde}</span><span className="numero">{d.n[chave] ?? 0}</span><ChevronRight size={16} aria-hidden /></Link></li>)}</ul></section>)}
+    <section className="cartela"><h2>Para o paciente</h2><ul className="estante"><li><Link href="/aplicativo"><b>Materiais</b><span className="suave pequeno">Arquivos que aparecem no espaço do paciente</span><ChevronRight size={16} aria-hidden /></Link></li></ul>
+      <FaltaFinalizar>Fotos dos alimentos: o lugar já existe em cada refeição do plano. Falta escolher um banco de imagens com licença.</FaltaFinalizar></section></>;
 }

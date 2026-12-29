@@ -46,6 +46,7 @@ const MENSAGENS: [RegExp, string][] = [
   [/pagina_publica_endereco_key/, "Esse endereço já está em uso. Escolha outro."],
   [/falta_uso_de_ia/, "Registre antes o termo de uso de inteligência artificial, em Dados cadastrais."],
   [/chamada_fechada|chamada_cheia/, "A chamada não está aberta agora."],
+  [/falta_termo_sigilo/, "Leia e aceite o termo de sigilo para entrar na equipe."],
   [/email_da_equipe/, "Este e-mail é de alguém da equipe. Use o e-mail do paciente."],
   [/acesso_ja_aceito/, "Este paciente já usa o aplicativo. Encerre o acesso atual antes de convidar outro e-mail."],
   [/convite_app_invalido/, "Este convite não vale mais. Peça outro ao consultório."],

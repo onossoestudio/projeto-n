@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { dataBR, dataISO, reais } from "@/comum";
 import { Formulario } from "@/componentes/Formulario";
+import { Preco } from "@/componentes/Preco";
 import { BotaoJanela } from "@/componentes/Janela";
 import { CampoCategoria, Categorizar, Comprovante, EscolherPaciente, FORMA, Formas, Receber } from "@/componentes/Gestao";
 import { encerrarFixo, lancar, mudarLancamento, pagarFixo, salvarFixo } from "@/servidor/acoes-gestao";
@@ -57,20 +58,20 @@ export default async function Mes({ searchParams }: { searchParams: Promise<{ me
         {pendentes.length || d.fixos.length ? <ul className="lista">{pendentes.map(linha)}{d.fixos.map((f) => (
           <li key={f.id} className="linha"><div><span className="nome">{f.nome}</span><p className="suave">Custo fixo, vence em {dataBR(f.vencimento)}{f.categoria && `. ${f.categoria}`}</p>
             <div className="acoes"><BotaoJanela botao="Marcar como paga" classe="botao discreto" titulo="Marcar como paga"><Formulario acao={pagarFixo} botao="Marcar pagamento" className="campos"><input type="hidden" name="id" value={f.id} /><input type="hidden" name="mes" value={mes} />
-              <div className="par"><label className="campo">Valor pago<input name="valor" inputMode="decimal" required defaultValue={String(Number(f.valor)).replace(".", ",")} /></label><label className="campo">Dia<input name="dia" type="date" required defaultValue={hoje} /></label><Formas /></div></Formulario></BotaoJanela><Categorizar id={f.id} alvo="fixo" valor={f.categoria} usadas={d.categorias} /></div></div>
+              <div className="par"><Preco rotulo="Valor pago" nome="valor" obrigatorio inicial={f.valor} /><label className="campo">Dia<input name="dia" type="date" required defaultValue={hoje} /></label><Formas /></div></Formulario></BotaoJanela><Categorizar id={f.id} alvo="fixo" valor={f.categoria} usadas={d.categorias} /></div></div>
             <div className="acoes"><strong className="numero">-{reais(f.valor)}</strong>{!f.fim && <Formulario acao={encerrarFixo} botao="Encerrar custo" tipo="discreto" confirmar="Encerrar neste mês"><input type="hidden" name="id" value={f.id} /></Formulario>}</div></li>))}</ul>
           : <p className="vazio">Nada em aberto neste mês.</p>}</section>
       <section className="bloco"><h2>Pagos no mês</h2>{feitos.length ? <ul className="lista">{feitos.map(linha)}</ul> : <p className="vazio">Nenhum pagamento neste mês.</p>}</section>
       {d.nutri && <section className="bloco"><h2>Acrescentar</h2>
         <BotaoJanela botao="Novo lançamento" classe="botao discreto" titulo="Novo lançamento"><Formulario acao={lancar} botao="Guardar lançamento" limpar className="campos">
-          <div className="par"><label className="campo">Tipo<select name="tipo"><option value="entrada">Entrada</option><option value="saida">Saída</option></select></label><label className="campo">Valor em reais<input name="valor" inputMode="decimal" required /></label><label className="campo">Data<input name="vencimento" type="date" required defaultValue={hoje} /></label></div>
+          <div className="par"><label className="campo">Tipo<select name="tipo"><option value="entrada">Entrada</option><option value="saida">Saída</option></select></label><Preco rotulo="Valor" nome="valor" obrigatorio /><label className="campo">Data<input name="vencimento" type="date" required defaultValue={hoje} /></label></div>
           <label className="campo">Descrição<input name="descricao" required maxLength={160} /><small>A secretária pode ler entradas de pacientes. Não escreva dado clínico aqui.</small></label>
           <div className="par"><label className="campo">Paciente<EscolherPaciente lista={d.pacientes} vazio="Nenhum" /></label><Formas /></div>
           <CampoCategoria usadas={d.categorias} dica="Só para saída. Escolha uma ou escreva a sua." />
           <label className="marcar"><input name="pago" type="checkbox" />Já foi pago</label></Formulario></BotaoJanela>
         <BotaoJanela botao="Novo custo fixo" classe="botao discreto" titulo="Novo custo fixo"><Formulario acao={salvarFixo} botao="Guardar custo fixo" limpar className="campos">
           <label className="campo">Nome<input name="nome" required maxLength={120} placeholder="Aluguel" /></label>
-          <div className="par"><label className="campo">Valor em reais<input name="valor" inputMode="decimal" required /></label><label className="campo">Dia do vencimento<input name="dia" type="number" min={1} max={31} required /></label><label className="campo">A partir de<input name="inicio" type="month" required defaultValue={mes} /></label></div><CampoCategoria usadas={d.categorias} /></Formulario></BotaoJanela></section>}
+          <div className="par"><Preco rotulo="Valor" nome="valor" obrigatorio /><label className="campo">Dia do vencimento<input name="dia" type="number" min={1} max={31} required /></label><label className="campo">A partir de<input name="inicio" type="month" required defaultValue={mes} /></label></div><CampoCategoria usadas={d.categorias} /></Formulario></BotaoJanela></section>}
     </>
   );
 }

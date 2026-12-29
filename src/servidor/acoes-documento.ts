@@ -6,9 +6,7 @@ import { z } from "zod";
 import { dataBR, dataISO } from "@/comum";
 import { conteudoInicial, TIPO_MODELO, type TipoModelo } from "@/nucleo/biblioteca";
 import { CATEGORIAS, TEXTOS, preencher, type Categoria } from "@/nucleo/documentos";
-import { ANAMNESES } from "@/nucleo/modelos-iniciais";
 import { LICENCIADOS, montarLicenciado } from "@/nucleo/licenciados";
-import { QUESTIONARIOS } from "@/nucleo/questionarios";
 import { caixa, id, ler, traduzir, type Estado } from "./acao";
 import { dados } from "./contexto";
 
@@ -64,20 +62,6 @@ export async function novoModelo(_: Estado, form: FormData): Promise<Estado> {
   revalidatePath("/", "layout");
   redirect(`/biblioteca/modelos/${novo}`);
 }
-/** Copia modelos prontos para a biblioteca. Quem já tem um com o mesmo nome não recebe outro. */
-async function trazer(tipo: "anamnese" | "questionario", lista: typeof ANAMNESES): Promise<Estado> {
-  try {
-    const n = await dados(async (tx, q) => {
-      let n = 0;
-      for (const a of lista) n += (await tx.query("insert into app.modelo (consultorio_id, criado_por, tipo, nome, perfil, conteudo) select $1,$2,$6,$3,$4,$5 where not exists (select 1 from app.modelo where tipo = $6 and nome = $3 and arquivado_em is null) returning id", [q.consultorioId, q.usuarioId, a.nome, a.perfil, JSON.stringify({ perguntas: a.perguntas }), tipo])).rows.length;
-      return n;
-    });
-    revalidatePath("/", "layout");
-    return { ok: n ? `${n === 1 ? "1 modelo adicionado" : `${n} modelos adicionados`}.` : "Você já tem todos." };
-  } catch (e) { return traduzir(e); }
-}
-export async function trazerAnamneses(_: Estado): Promise<Estado> { return trazer("anamnese", ANAMNESES); }
-export async function trazerQuestionarios(_: Estado): Promise<Estado> { return trazer("questionario", QUESTIONARIOS); }
 /** O texto só entra pela mão de quem tem a autorização. O app confere a contagem e os pontos, e guarda de onde veio a licença. */
 export async function receberLicenciado(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({ chave: z.enum(LICENCIADOS.map((l) => l.chave) as [string, ...string[]]), texto: z.string().trim().min(10, "Cole o texto oficial.").max(30000), licenca: z.string().trim().min(3, "Informe o número, a data ou o e-mail da autorização.").max(300), confirmo: caixa }), form);

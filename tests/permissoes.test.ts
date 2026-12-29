@@ -21,7 +21,7 @@ async function abrir(id: string): Promise<Quem> {
 }
 async function convidar(id: string, funcao: string): Promise<Quem> {
   await q(nutri, "select app.criar_convite($1, $2, $3, $4)", [`${id}@teste.test`, funcao, daqui(90), hash(id)]);
-  await q({ usuarioId: id }, "select app.aceitar_convite($1)", [hash(id)]);
+  await q({ usuarioId: id }, "select app.aceitar_convite($1, '2026-12')", [hash(id)]);
   return { usuarioId: id, consultorioId: nutri.consultorioId };
 }
 async function criarPaciente(quem: Quem, nome: string, recusa = false) {
@@ -104,15 +104,15 @@ describe("funções da equipe", () => {
 
 describe("convites", () => {
   it("vale uma vez e só para o e-mail convidado", async () => {
-    await expect(q({ usuarioId: "rui" }, "select app.aceitar_convite($1)", [hash("sol")])).rejects.toThrow(/convite_invalido/);
+    await expect(q({ usuarioId: "rui" }, "select app.aceitar_convite($1, '2026-12')", [hash("sol")])).rejects.toThrow(/convite_invalido/);
     await q(nutri, "select app.criar_convite('rui@teste.test','secretaria',null,$1)", [hash("rui")]);
-    await expect(q({ usuarioId: "ines" }, "select app.aceitar_convite($1)", [hash("rui")])).rejects.toThrow(/convite_invalido/);
+    await expect(q({ usuarioId: "ines" }, "select app.aceitar_convite($1, '2026-12')", [hash("rui")])).rejects.toThrow(/convite_invalido/);
   });
   it("o código embaralhado não pode ser lido", async () => {
     await expect(q(nutri, "select codigo_hash from app.convite")).rejects.toThrow(/permission denied/);
   });
   it("acesso encerrado cai na hora", async () => {
-    await q({ usuarioId: "rui" }, "select app.aceitar_convite($1)", [hash("rui")]);
+    await q({ usuarioId: "rui" }, "select app.aceitar_convite($1, '2026-12')", [hash("rui")]);
     const rui = { usuarioId: "rui", consultorioId: nutri.consultorioId };
     expect((await q(rui, "select 1 from app.paciente")).length).toBeGreaterThan(0);
     const [m] = await q(nutri, "select membro_id from app.equipe() where nome = 'rui'");

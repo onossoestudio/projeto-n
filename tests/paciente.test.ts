@@ -24,7 +24,7 @@ beforeAll(async () => {
   await pessoa("semconfirmar", false);
   const abrir = async (id: string) => ({ usuarioId: id, consultorioId: (await q({ usuarioId: id }, "select app.criar_consultorio($1, 'CRN 0000') id", [`Consultório ${id}`]))[0]!.id as string });
   nutri = await abrir("ana"); outra = await abrir("ines");
-  const convidar = async (id: string, f: string) => { await q(nutri, "select app.criar_convite($1,$2,$3,$4)", [`${id}@teste.test`, f, daqui(90), hash(id)]); await q({ usuarioId: id }, "select app.aceitar_convite($1)", [hash(id)]); return { usuarioId: id, consultorioId: nutri.consultorioId }; };
+  const convidar = async (id: string, f: string) => { await q(nutri, "select app.criar_convite($1,$2,$3,$4)", [`${id}@teste.test`, f, daqui(90), hash(id)]); await q({ usuarioId: id }, "select app.aceitar_convite($1, '2026-12')", [hash(id)]); return { usuarioId: id, consultorioId: nutri.consultorioId }; };
   sec = await convidar("sol", "secretaria"); est = await convidar("eva", "estagiaria");
   lia = await novo(nutri, "Lia Um"); beto = await novo(nutri, "Beto Dois"); alheio = await novo(outra, "Alheio Três");
   aLia = await entrar(nutri, lia, "lia"); aBeto = await entrar(nutri, beto, "beto"); await entrar(outra, alheio, "alheio");
