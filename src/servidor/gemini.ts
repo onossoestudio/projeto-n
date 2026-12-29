@@ -40,7 +40,7 @@ export async function correr(fila: string[], chamar: (modelo: string, sinal: Abo
     entrar();
   });
 }
-export async function perguntarGemini(p: { sistema: string; falas: Fala[]; esquema: z.ZodType; esforco: "low" | "medium" | "high"; max: number }): Promise<Resposta> {
+export async function perguntarGemini(p: { chave: string; sistema: string; falas: Fala[]; esquema: z.ZodType; esforco: "low" | "medium" | "high"; max: number }): Promise<Resposta> {
   const corpo = JSON.stringify({
     systemInstruction: { parts: [{ text: p.sistema }] },
     contents: p.falas.map((f) => ({ role: f.role === "assistant" ? "model" : "user", parts: typeof f.content === "string" ? [{ text: f.content }] : f.content.map(parte) })),
@@ -49,7 +49,7 @@ export async function perguntarGemini(p: { sistema: string; falas: Fala[]; esque
   if (corpo.length > TETO) throw new FalhaGemini(413);
   const volta = () => correr([MODELO_GEMINI, ...RESERVAS], (m, sinal) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
     // A chave vai no cabeçalho: no endereço, ela apareceria em registros.
-    method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! }, body: corpo, signal: sinal, cache: "no-store" }), 10_000, 110_000);
+    method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": p.chave }, body: corpo, signal: sinal, cache: "no-store" }), 10_000, 110_000);
   let { r, usado } = await volta();
   // Todos lotados: a fila do Google costuma andar em segundos. Uma nova volta, e só uma.
   if (r?.status === 503) { await new Promise((ok) => setTimeout(ok, PAUSA)); ({ r, usado } = await volta()); }

@@ -559,6 +559,25 @@ describe("IA, exportação e varredura final", () => {
     const publicas = await banco.transacao(async (tx) => (await tx.query("select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('app', 'identidade') and c.relkind in ('r', 'v') and has_table_privilege('app_publico', c.oid, 'select, insert, update, delete')")).rows);
     expect(publicas).toEqual([]);
   });
+  it("chave de IA: só a nutricionista escolhe, ninguém lê a cifra direto e só uma fica em uso", async () => {
+    const por = "insert into app.motor_ia (consultorio_id, motor, cifrada, final, criado_por) values ($1,$2,$3,'abcd',$4)", cifra = "x".repeat(60);
+    for (const quem of [secretaria, estagiaria]) await expect(q(quem, por, [nutri.consultorioId, "GPT", cifra, quem.usuarioId])).rejects.toThrow();
+    await expect(q(invasora, por, [nutri.consultorioId, "GPT", cifra, invasora.usuarioId])).rejects.toThrow();
+    await q(nutri, por, [nutri.consultorioId, "GPT", cifra, nutri.usuarioId]); await q(nutri, por, [nutri.consultorioId, "Claude", cifra, nutri.usuarioId]);
+    await q(nutri, "update app.motor_ia set em_uso = true where motor = 'GPT'");
+    await expect(q(nutri, "update app.motor_ia set em_uso = true where motor = 'Claude'")).rejects.toThrow();
+    await expect(q(nutri, "select cifrada from app.motor_ia")).rejects.toThrow();
+    expect(await q(nutri, "select motor, final from app.motor_ia order by motor")).toHaveLength(2);
+    // O mesmo comando que a tela usa para trocar a chave e a IA em uso.
+    await q(nutri, "insert into app.motor_ia (consultorio_id, motor, cifrada, final, criado_por) values ($1,$2,$3,$4,$5) on conflict (consultorio_id, motor) do update set cifrada = $3, final = $4", [nutri.consultorioId, "Claude", cifra, "wxyz", nutri.usuarioId]);
+    await comoUsuario(banco, nutri, async (tx) => { await tx.query("update app.motor_ia set em_uso = false where em_uso and motor <> $1", ["Claude"]); await tx.query("update app.motor_ia set em_uso = true where motor = $1 returning id", ["Claude"]); });
+    expect(await q(nutri, "select motor, final from app.motor_ia where em_uso")).toEqual([{ motor: "Claude", final: "wxyz" }]);
+    await comoUsuario(banco, nutri, async (tx) => { await tx.query("update app.motor_ia set em_uso = false where em_uso"); await tx.query("update app.motor_ia set em_uso = true where motor = 'GPT'"); });
+    for (const quem of [secretaria, estagiaria, invasora]) { expect(await q(quem, "select id from app.motor_ia")).toHaveLength(0); expect(await q(quem, "update app.motor_ia set em_uso = false returning id")).toHaveLength(0); expect(await q(quem, "delete from app.motor_ia returning id")).toHaveLength(0); }
+    for (const quem of [nutri, estagiaria]) expect(await q(quem, "select motor, cifrada from app.motor_em_uso()")).toEqual([{ motor: "GPT", cifrada: cifra }]);
+    for (const quem of [secretaria, invasora]) expect(await q(quem, "select * from app.motor_em_uso()")).toHaveLength(0);
+    expect(JSON.stringify(await q(nutri, "select * from app.auditoria where alvo = 'motor_ia'"))).not.toContain(cifra);
+  });
   it("outro consultório não lê nenhuma tabela do primeiro", async () => {
     const tabelas = await banco.transacao(async (tx) => (await tx.query<{ t: string }>("select c.relname t from pg_class c join pg_namespace n on n.oid = c.relnamespace join pg_attribute a on a.attrelid = c.oid and a.attname = 'consultorio_id' where n.nspname = 'app' and c.relkind = 'r' and has_table_privilege('app_usuario', c.oid, 'select')")).rows.map((l) => l.t));
     expect(tabelas.length).toBeGreaterThan(30);
