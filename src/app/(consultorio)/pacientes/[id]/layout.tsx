@@ -24,7 +24,7 @@ export default async function LayoutFicha({ params, children }: { params: Promis
   if (!clinica) return <div data-ficha>{children}</div>;
   const se = (ok: boolean, ...l: ItemMenu[]) => (ok ? l : []), fertil = p.sexo !== "masculino" && (p.idade ?? 20) >= 10 && (p.idade ?? 20) < 60;
   const grupos: [string, ItemMenu[]][] = [
-    ["Cadastro", [...se(nutri, ["cadastro", "Dados cadastrais"]), ["agenda", "Agenda"], ...se(nutri, ["programa", "Programa e pagamentos"])]],
+    ["Cadastro", [...se(nutri, ["cadastro", "Dados cadastrais"]), ["agenda", "Agenda"], ...se(nutri, ["programa", "Serviços e pagamentos"])]],
     ["Atendimento", [["", "Consultas", "consultas"], ...se(pode("anamnese"), ["anamnese", "Anamnese"], ["questionarios", "Questionários"]), ...se(pode("prontuario"), ["prontuario", "Prontuário"]), ...se(nutri, ["gravacoes", "Gravações"]), ["linha", "Linha do tempo"], ...se(nutri, ["assistente", "Assistente"])]],
     ["Avaliação", [...se(pode("avaliacoes") && fertil, ["gestacao", "Gestação"]), ...se(pode("avaliacoes"), ["avaliacoes", "Avaliação física"], ["calculo", "Cálculo energético"]), ...se(pode("exames"), ["exames", "Exames"])]],
     ["Plano", se(pode("planos"), ["planos", "Prescrição alimentar"], ["suplementacao", "Suplementação"], ["orientacoes", "Orientações"])],

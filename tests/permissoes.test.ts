@@ -340,6 +340,31 @@ describe("gestão", () => {
     expect((await q(nutri, "select valor from app.lancamento where consulta_id = $1", [c])).map((l) => Number(l.valor))).toEqual([250]);
     expect(await saldo()).toBe(0);
   });
+  it("serviço avulso da agenda cobra com o nome da nutricionista; programa não entra pela agenda", async () => {
+    const criar = async (nome: string, formato: string, consultas: number, meses: number, modalidade: string | null, valor: number) => (await q(nutri, "insert into app.programa (consultorio_id, criado_por, nome, formato, consultas, validade_meses, modalidade, valor) values ($1,$2,$3,$4,$5,$6,$7,$8) returning id", [nutri.consultorioId, nutri.usuarioId, nome, formato, consultas, meses, modalidade, valor]))[0]!.id as string;
+    const cobrado = async (c: string) => (await q(nutri, "select descricao, valor::float valor from app.lancamento where consulta_id = $1", [c]));
+    const avulsa = await criar("Encontro Único", "avulsa", 1, 1, null, 320), online = await criar("Consultoria Leve", "consultoria", 1, 3, "online", 500);
+    const p = await criarPaciente(nutri, "Paciente Serviços");
+    const nova = async (quem: Quem, dia: string, servico: string | null) => (await q(quem, "insert into app.consulta (consultorio_id, paciente_id, tipo, modalidade, inicio, fim, criado_por, servico_id) values ($1,$2,'retorno','presencial',$3,$4,$5,$6) returning id", [quem.consultorioId, p, `${dia}T12:00Z`, `${dia}T12:50Z`, quem.usuarioId, servico]))[0]!.id as string;
+    await expect(nova(secretaria, "2026-11-02", online)).rejects.toThrow(/servico_invalido/);
+    // O programa online não cobre a consulta presencial: ela é cobrada como avulsa.
+    await q(nutri, "select app.contratar_programa($1,$2,'2026-11-01',3,100,'2026-11-10')", [online, p]);
+    const [k] = await q(nutri, "select id, fim::text, valor::float valor from app.programa_paciente where paciente_id = $1", [p]);
+    expect(k).toMatchObject({ fim: "2027-01-31", valor: 100 });
+    expect(await q(nutri, "select valor::float valor, vencimento::text from app.lancamento where programa_paciente_id = $1 order by vencimento", [k!.id])).toEqual([{ valor: 33.33, vencimento: "2026-11-10" }, { valor: 33.33, vencimento: "2026-12-10" }, { valor: 33.34, vencimento: "2027-01-10" }]);
+    const c = await nova(secretaria, "2026-11-02", avulsa);
+    await q(nutri, "select app.encerrar_consulta($1)", [c]);
+    expect(await cobrado(c)).toEqual([{ descricao: "Encontro Único", valor: 320 }]);
+    // Avulsa já contratada antes: usa o saldo, sem cobrar de novo.
+    await q(nutri, "select app.contratar_programa($1,$2,'2026-11-05',1)", [avulsa, p]);
+    const paga = await nova(nutri, "2026-11-09", avulsa);
+    await q(nutri, "select app.encerrar_consulta($1)", [paga]);
+    expect(await cobrado(paga)).toEqual([]);
+    expect(await q(nutri, "select 1 from app.programa_uso where consulta_id = $1", [paga])).toHaveLength(1);
+    await expect(q(nutri, "select app.contratar_programa($1,$2,'2026-11-05',24,0.1)", [avulsa, p])).rejects.toThrow(/parcelas_invalidas/);
+    await expect(q(secretaria, "select app.contratar_programa($1,$2,'2026-11-05',1)", [avulsa, p])).rejects.toThrow(/sem_permissao/);
+    await expect(q(invasora, "select app.contratar_programa($1,$2,'2026-11-05',1)", [avulsa, p])).rejects.toThrow(/nao_encontrado/);
+  });
   it("secretária só vê e marca recebimento de paciente; estagiária não vê nada", async () => {
     await q(nutri, "insert into app.lancamento (consultorio_id, criado_por, tipo, descricao, valor, vencimento) values ($1,$2,'saida','Aluguel',2000,'2026-10-10')", [nutri.consultorioId, nutri.usuarioId]);
     const visto = await q(secretaria, "select id, tipo from app.lancamento");

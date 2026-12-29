@@ -545,3 +545,4 @@ progress { width: 100%; height: 10px; appearance: none; border: 0; border-radius
 .andamento { position: fixed; inset: 0 0 auto; z-index: 99; height: 2px; background: var(--texto); transform-origin: left; animation: andar 6s cubic-bezier(0.1, 0.8, 0.2, 1) 140ms both; }
 @keyframes andar { from { transform: scaleX(0); } to { transform: scaleX(0.92); } }
 @media (prefers-reduced-motion: reduce) { .andamento { animation: none; } }
+@media (max-width: 520px) { .linha > .acoes > strong.numero:not(:only-child) { flex-basis: 100%; } }

@@ -2,6 +2,7 @@ import "server-only";
 import { FUSO, dataISO, dataValida, somarDias, type Funcao } from "@/comum";
 import { SQL_CONSULTAS, type LinhaConsulta } from "@/componentes/Consulta";
 import type { Bloqueio, DadosAgenda, Pessoa, Visao } from "@/componentes/Agenda";
+import { SQL_AVULSOS, type Avulso } from "@/nucleo/servicos";
 import type { Consultavel } from "@/db/conexao";
 /** Tudo o que o quadro da agenda mostra no período pedido. */
 export async function agendaDe(tx: Consultavel, funcao: Funcao, pedido: { dia?: string; ver?: string }): Promise<DadosAgenda> {
@@ -15,6 +16,7 @@ export async function agendaDe(tx: Consultavel, funcao: Funcao, pedido: { dia?: 
     consultas: (await tx.query<LinhaConsulta>(`${SQL_CONSULTAS} where (c.inicio at time zone $1)::date between $2::date and $3::date order by c.inicio`, entre)).rows,
     bloqueios: (await tx.query<Bloqueio>("select id, inicio, fim, motivo from app.bloqueio_agenda where (inicio at time zone $1)::date <= $3::date and (fim at time zone $1)::date >= $2::date order by inicio", entre)).rows,
     pessoas: pode ? (await tx.query<Pessoa>("select id, nome from app.paciente where arquivado_em is null order by lower(nome)")).rows : [],
+    avulsos: pode ? (await tx.query<Avulso>(SQL_AVULSOS)).rows : [],
     pedidos: pode ? Number((await tx.query<{ n: string }>("select count(*) n from app.pedido_horario where situacao = 'novo' and inicio > now()")).rows[0]!.n) : 0,
     pagina: pagina ? { url: `${process.env.APP_URL}/p/${pagina.endereco}`, publicada: pagina.publicada, aceita: pagina.aceita_pedidos } : null,
   };

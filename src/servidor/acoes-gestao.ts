@@ -57,28 +57,40 @@ export async function pagarFixo(_: Estado, form: FormData): Promise<Estado> {
   return fazer("Pagamento marcado.", (tx, q) => alterar(tx, `insert into app.lancamento (consultorio_id, criado_por, tipo, descricao, valor, vencimento, pago_em, forma, custo_fixo_id, mes)
     select $1, $2, 'saida', c.nome, $3, least(($4::date + c.dia - 1), ($4::date + interval '1 month - 1 day')::date), $5, $6, c.id, $4::date from app.custo_fixo c where c.id = $7 returning id`, [q.consultorioId, q.usuarioId, v.valor, `${v.mes}-01`, v.dia, v.forma, v.id]));
 }
+/** Cria ou corrige um serviço. O formato não muda depois de criado, porque a agenda depende dele. */
 export async function salvarPrograma(_: Estado, form: FormData): Promise<Estado> {
   const inteiro = (a: number, b: number, n: string) => numero(a, b, n).pipe(z.number().int(`${n}: use um número inteiro.`));
-  const r = ler(z.object({ nome: descricao.max(120), descricao: z.string().trim().max(2000), consultas: inteiro(1, 60, "Consultas"), validade: inteiro(7, 730, "Validade"), intervalo: inteiro(1, 365, "Intervalo"), valor: dinheiro("Valor", 0), falta: caixa }), form);
+  const r = ler(z.object({ id: opcional(id), nome: descricao.max(120), descricao: z.string().trim().max(2000), formato: z.enum(["avulsa", "consultoria", "acompanhamento"]), modalidade: opcional(z.enum(["presencial", "online"])), consultas: inteiro(0, 60, "Consultas"),
+    validade: inteiro(1, 730, "Duração"), unidade: z.enum(["meses", "dias"]), intervalo: inteiro(1, 365, "Intervalo"), valor: dinheiro("Valor", 0), parcelas: inteiro(1, 24, "Parcelas"), falta: caixa }), form);
   if ("erro" in r) return r;
-  const v = r.valor;
-  return fazer("Programa guardado.", (tx, q) => tx.query("insert into app.programa (consultorio_id, criado_por, nome, descricao, consultas, validade_dias, intervalo_dias, valor, falta_desconta) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
-    [q.consultorioId, q.usuarioId, v.nome, v.descricao, v.consultas, v.validade, v.intervalo, v.valor, v.falta]));
+  const v = r.valor, meses = v.unidade === "meses";
+  if (meses && v.validade > 24) return { erro: "Duração: máximo 24 meses." };
+  if (!meses && v.validade < 7) return { erro: "Duração: mínimo 7 dias." };
+  const campos = [v.nome, v.descricao, v.modalidade, v.formato === "avulsa" ? 1 : v.consultas, meses ? null : v.validade, meses ? v.validade : null, v.intervalo, v.valor, v.parcelas, v.falta];
+  return fazer("Serviço guardado.", (tx, q) => v.id
+    ? alterar(tx, `update app.programa set nome = $1, descricao = $2, modalidade = $3, consultas = case when formato = 'avulsa' then 1 else $4::int end, validade_dias = $5, validade_meses = $6, intervalo_dias = $7, valor = $8, parcelas = $9, falta_desconta = $10, atualizado_em = now()
+        where id = $11 and arquivado_em is null returning id`, [...campos, v.id])
+    : tx.query("insert into app.programa (nome, descricao, modalidade, consultas, validade_dias, validade_meses, intervalo_dias, valor, parcelas, falta_desconta, formato, consultorio_id, criado_por) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)", [...campos, v.formato, q.consultorioId, q.usuarioId]));
 }
 export async function arquivarPrograma(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({ id }), form);
   if ("erro" in r) return r;
-  return fazer("Programa arquivado. Quem já contratou continua igual.", (tx) => alterar(tx, "update app.programa set arquivado_em = now() where id = $1 returning id", [r.valor.id]));
+  return fazer("Serviço arquivado. Quem já contratou continua igual.", (tx) => alterar(tx, "update app.programa set arquivado_em = now() where id = $1 returning id", [r.valor.id]));
 }
 export async function contratar(_: Estado, form: FormData): Promise<Estado> {
-  const r = ler(z.object({ programa: z.uuid("Escolha o programa."), paciente: id, inicio: data, parcelas: z.coerce.number().int().min(1).max(24) }), form);
+  const r = ler(z.object({ programa: z.uuid("Escolha o serviço."), paciente: id, inicio: data, vencimento: data, valor: dinheiro("Valor", 0), parcelas: z.coerce.number().int().min(1).max(24) }), form);
   if ("erro" in r) return r;
-  return fazer("Programa iniciado e parcelas criadas.", (tx) => tx.query("select app.contratar_programa($1,$2,$3,$4)", [r.valor.programa, r.valor.paciente, r.valor.inicio, r.valor.parcelas]));
+  const v = r.valor;
+  return fazer(v.valor > 0 ? "Serviço contratado e parcelas criadas." : "Serviço contratado, sem cobrança.", (tx) => tx.query("select app.contratar_programa($1,$2,$3,$4,$5,$6)", [v.programa, v.paciente, v.inicio, v.parcelas, v.valor, v.vencimento]));
 }
+/** O que já venceu continua devido. Só as parcelas futuras podem sair junto. */
 export async function encerrarPrograma(_: Estado, form: FormData): Promise<Estado> {
-  const r = ler(z.object({ id }), form);
+  const r = ler(z.object({ id, parcelas: caixa }), form);
   if ("erro" in r) return r;
-  return fazer("Programa encerrado. O que já foi entregue ao paciente continua disponível.", (tx) => alterar(tx, "update app.programa_paciente set encerrado_em = now() where id = $1 and encerrado_em is null returning id", [r.valor.id]));
+  return fazer(`Serviço encerrado.${r.valor.parcelas ? " As parcelas a vencer foram canceladas." : ""} O que já foi entregue ao paciente continua disponível.`, async (tx) => {
+    await alterar(tx, "update app.programa_paciente set encerrado_em = now() where id = $1 and encerrado_em is null returning id", [r.valor.id]);
+    if (r.valor.parcelas) await tx.query("update app.lancamento set cancelado_em = now() where programa_paciente_id = $1 and pago_em is null and cancelado_em is null and vencimento >= $2::date", [r.valor.id, dataISO(new Date())]);
+  });
 }
 
 const lista = (form: FormData, k: string) => form.getAll(k).map(String);

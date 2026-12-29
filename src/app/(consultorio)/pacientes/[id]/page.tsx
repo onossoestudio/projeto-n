@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MODALIDADE, SITUACAO, TIPO, dataBR, dataISO, diaCurto, diaLongo, hora, idadeTexto, iniciaisDe, maiuscula, telefoneBR } from "@/comum";
 import { BotaoAgendar, EditarConsulta } from "@/componentes/Agenda";
 import { Cabeca, Cartao, Fila, Vazia } from "@/componentes/Cabeca";
+import { SQL_AVULSOS, type Avulso } from "@/nucleo/servicos";
 import { AcoesConsulta, Consulta, SQL_CONSULTAS, type LinhaConsulta } from "@/componentes/Consulta";
 import { Cuidados, SEM_CUIDADO } from "@/componentes/Cuidados";
 import { Duvidas, LinksPaciente } from "@/componentes/PainelFicha";
@@ -19,6 +20,7 @@ export default async function Consultas({ params, searchParams }: { params: Prom
   const { id } = await params, { consulta } = await searchParams;
   const { p, funcao, nutri, clinica, pode } = await ficha(id), hoje = dataISO(new Date()), pessoa = { id, nome: p.nome };
   const d = await dados(async (tx) => ({
+    avulsos: (await tx.query<Avulso>(SQL_AVULSOS)).rows,
     consultas: (await tx.query<LinhaConsulta>(`${SQL_CONSULTAS} where c.paciente_id = $1 order by c.inicio desc limit 60`, [id])).rows,
     tarefas: (await tx.query<LinhaTarefa>(`${SQL_TAREFAS} and t.paciente_id = $1 order by t.criado_em`, [id])).rows,
     equipe: (await tx.query<{ funcao: Funcao }>("select distinct funcao from app.equipe()")).rows.map((l) => l.funcao),
@@ -30,9 +32,9 @@ export default async function Consultas({ params, searchParams }: { params: Prom
   if (!clinica) {
     const agora = new Date(), proximas = d.consultas.filter((c) => c.fim >= agora && c.situacao !== "cancelada").reverse(), antes = d.consultas.filter((c) => !proximas.includes(c));
     return <><Cabeca sobre="Pacientes" titulo={p.nome} voltar={["/pacientes", "Voltar para pacientes"]} nota={`${idadeTexto(p)}${p.arquivado_em ? ". Arquivado" : ""}`}>
-        <Link className="botao discreto" href={`/pacientes/${id}/cadastro`}>Editar cadastro</Link><Link className="botao discreto" href={`/pacientes/${id}/programa`}>Programa e pagamentos</Link>{!p.arquivado_em && <BotaoAgendar pessoa={pessoa} hoje={hoje} />}</Cabeca>
+        <Link className="botao discreto" href={`/pacientes/${id}/cadastro`}>Editar cadastro</Link><Link className="botao discreto" href={`/pacientes/${id}/programa`}>Serviços e pagamentos</Link>{!p.arquivado_em && <BotaoAgendar avulsos={d.avulsos} pessoa={pessoa} hoje={hoje} />}</Cabeca>
       <div className="com-lado"><aside className="pilha"><section className="cartela contato"><span className="iniciais grande" aria-hidden>{iniciaisDe(p.nome)}</span><dl><div><dt>Telefone</dt><dd>{p.telefone ? telefoneBR(p.telefone) : "Não informado"}</dd></div><div><dt>E-mail</dt><dd>{p.email ?? "Não informado"}</dd></div><div><dt>WhatsApp</dt><dd>{p.aceita_whatsapp ? "Autorizado" : "Não autorizado"}</dd></div></dl>{p.anotacao_administrativa && <p className="quebra">{p.anotacao_administrativa}</p>}</section></aside>
-        <div className="pilha"><section className="cartela"><h2>Próximos agendamentos</h2>{proximas.length ? <ul className="lista">{proximas.map((c) => <li key={c.id}><Consulta c={c} funcao={funcao} /><EditarConsulta c={c} funcao={funcao} botao="Remarcar ou editar" /></li>)}</ul> : <p className="vazio">Nenhum horário marcado.</p>}
+        <div className="pilha"><section className="cartela"><h2>Próximos agendamentos</h2>{proximas.length ? <ul className="lista">{proximas.map((c) => <li key={c.id}><Consulta c={c} funcao={funcao} /><EditarConsulta avulsos={d.avulsos} c={c} funcao={funcao} botao="Remarcar ou editar" /></li>)}</ul> : <p className="vazio">Nenhum horário marcado.</p>}
             {antes.length > 0 && <details><summary>Anteriores</summary><ul className="lista">{antes.map((c) => <li key={c.id}><Consulta c={c} funcao={funcao} /></li>)}</ul></details>}</section>
           {!p.arquivado_em && <LinksPaciente p={p} nutri={false} />}{tarefas}
           <section className="cartela"><h2>O que fica com a nutricionista</h2><p className="suave">Anamnese, prontuário, avaliações, exames, plano e notas não aparecem para a secretária. Se precisar de algo de lá, peça por uma tarefa.</p></section></div></div></>;
@@ -47,14 +49,14 @@ export default async function Consultas({ params, searchParams }: { params: Prom
     <>
       <Cabeca sobre="Consultas" titulo={p.nome}>{nutri && <Link className="botao discreto" href={`/pacientes/${id}/gravacoes`}><Mic size={15} aria-hidden />Gravações</Link>}</Cabeca>
       <div className="com-painel"><div className="pilha">
-        {aberta ? <><Fila rola novo={marcar && <BotaoAgendar pessoa={pessoa} hoje={hoje} classe="" botao="Nova consulta" />}>{d.consultas.map((c) => <Cartao key={c.id} href={`/pacientes/${id}?consulta=${c.id}`} atual={c.id === aberta.id} sobre={TIPO[c.tipo]} titulo={diaCurto(c.inicio)}><span className={`situacao ${c.situacao}`}>{SITUACAO[c.situacao]}</span></Cartao>)}</Fila>
-          <section className="cartela detalhe"><div className="linha titulo"><div><p className="sobre">{TIPO[aberta.tipo]}, {MODALIDADE[aberta.modalidade]!.toLowerCase()}</p><h2>{maiuscula(diaLongo(aberta.inicio))}, {hora(aberta.inicio)}</h2><span className={`situacao ${aberta.situacao}`}>{SITUACAO[aberta.situacao]}</span></div><EditarConsulta c={aberta} funcao={funcao} botao={nutri && (aberta.situacao === "agendada" || aberta.situacao === "confirmada") ? "Remarcar ou editar" : "Ver agendamento"} /></div>
+        {aberta ? <><Fila rola novo={marcar && <BotaoAgendar avulsos={d.avulsos} pessoa={pessoa} hoje={hoje} classe="" botao="Nova consulta" />}>{d.consultas.map((c) => <Cartao key={c.id} href={`/pacientes/${id}?consulta=${c.id}`} atual={c.id === aberta.id} sobre={TIPO[c.tipo]} titulo={diaCurto(c.inicio)}><span className={`situacao ${c.situacao}`}>{SITUACAO[c.situacao]}</span></Cartao>)}</Fila>
+          <section className="cartela detalhe"><div className="linha titulo"><div><p className="sobre">{TIPO[aberta.tipo]}, {MODALIDADE[aberta.modalidade]!.toLowerCase()}{aberta.servico && `. ${aberta.servico}`}</p><h2>{maiuscula(diaLongo(aberta.inicio))}, {hora(aberta.inicio)}</h2><span className={`situacao ${aberta.situacao}`}>{SITUACAO[aberta.situacao]}</span></div><EditarConsulta avulsos={d.avulsos} c={aberta} funcao={funcao} botao={nutri && (aberta.situacao === "agendada" || aberta.situacao === "confirmada") ? "Remarcar ou editar" : "Ver agendamento"} /></div>
             <AcoesConsulta c={aberta} funcao={funcao} />{aberta.observacao && <p className="quebra">{aberta.observacao}</p>}
             {pode("prontuario") && (registro ? <><div className="linha titulo sep"><h3>Registro {registro.estado === "revisado" ? "revisado" : "em rascunho"}</h3><Link className="botao discreto" href={`/pacientes/${id}/prontuario/${registro.id}`}>{registro.estado === "rascunho" && nutri ? "Continuar" : "Abrir"}</Link></div>
               <div className="duas-colunas">{PARTES.filter(([k]) => registro[k].trim()).map(([k, t]) => <div key={k}><h3>{t}</h3><p className="quebra">{registro[k]}</p></div>)}</div>{!PARTES.some(([k]) => registro[k].trim()) && <p className="vazio">O registro ainda está em branco.</p>}</>
               : <p className="vazio">Nada registrado nesta consulta.{nutri && aberta.situacao !== "cancelada" && " Use Iniciar atendimento para abrir o registro dela."}</p>)}
             {mesmoDia.length > 0 && <p className="acoes">{mesmoDia.map((m) => <Link key={m.rota} className="botao discreto" href={`/pacientes/${id}/${m.rota}`}>{m.que}</Link>)}</p>}</section></>
-          : <section className="cartela"><Vazia icone={<Stethoscope size={22} />} titulo="Nenhuma consulta ainda" acoes={marcar && <BotaoAgendar pessoa={pessoa} hoje={hoje} />}>{marcar ? "Marque a primeira, ou use Iniciar atendimento para registrar uma agora." : "As consultas marcadas aparecem aqui."}</Vazia></section>}
+          : <section className="cartela"><Vazia icone={<Stethoscope size={22} />} titulo="Nenhuma consulta ainda" acoes={marcar && <BotaoAgendar avulsos={d.avulsos} pessoa={pessoa} hoje={hoje} />}>{marcar ? "Marque a primeira, ou use Iniciar atendimento para registrar uma agora." : "As consultas marcadas aparecem aqui."}</Vazia></section>}
         {tarefas}
       </div>
       <aside className="pilha">

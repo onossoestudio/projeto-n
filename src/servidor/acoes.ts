@@ -188,6 +188,7 @@ const Marcacao = z.object({
   dia: data, de: Horario, ate: Horario,
   link: opcional(z.url({ protocol: /^https$/, error: "O link precisa começar com https://" }).max(500)),
   observacao: opcional(z.string().trim().max(500, "Observação longa demais.")),
+  servico: opcional(id),
 });
 const minutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
 const duracaoErrada = (de: string, ate: string) => { const d = minutos(ate) - minutos(de); return d <= 0 ? "O fim precisa ser depois do início." : d < 10 || d > 240 ? "A consulta precisa ter de 10 minutos a 4 horas." : null; };
@@ -198,9 +199,9 @@ export async function marcarConsulta(_: Estado, form: FormData): Promise<Estado>
   if (erro) return { erro };
   try {
     await dados((tx, quem) => tx.query(
-      `insert into app.consulta (consultorio_id, criado_por, paciente_id, tipo, modalidade, inicio, fim, link_chamada, observacao)
-       values ($1, $2, $3, $4, $5, ($6::text)::timestamp at time zone $8::text, ($7::text)::timestamp at time zone $8::text, $9, $10)`,
-      [quem.consultorioId, quem.usuarioId, c.paciente, c.tipo, c.modalidade, `${c.dia} ${c.de}`, `${c.dia} ${c.ate}`, FUSO, c.modalidade === "online" ? c.link : null, c.observacao]));
+      `insert into app.consulta (consultorio_id, criado_por, paciente_id, tipo, modalidade, inicio, fim, link_chamada, observacao, servico_id)
+       values ($1, $2, $3, $4, $5, ($6::text)::timestamp at time zone $8::text, ($7::text)::timestamp at time zone $8::text, $9, $10, $11)`,
+      [quem.consultorioId, quem.usuarioId, c.paciente, c.tipo, c.modalidade, `${c.dia} ${c.de}`, `${c.dia} ${c.ate}`, FUSO, c.modalidade === "online" ? c.link : null, c.observacao, c.servico]));
   } catch (e) { return traduzir(e); }
   revalidatePath("/", "layout");
   return { ok: `Consulta marcada para ${dataBR(c.dia)}, às ${c.de}.` };
@@ -212,11 +213,11 @@ export async function editarConsulta(_: Estado, form: FormData): Promise<Estado>
   const c = r.valor, erro = duracaoErrada(c.de, c.ate);
   if (erro) return { erro };
   try {
-    await dados((tx) => alterar(tx, `update app.consulta set tipo = $2, modalidade = $3, link_chamada = $4, observacao = $5, inicio = x.i, fim = x.f,
+    await dados((tx) => alterar(tx, `update app.consulta set tipo = $2, modalidade = $3, link_chamada = $4, observacao = $5, servico_id = $9, inicio = x.i, fim = x.f,
         situacao = case when situacao = 'confirmada' and inicio <> x.i then 'agendada' else situacao end
       from (select ($6::text)::timestamp at time zone $8::text i, ($7::text)::timestamp at time zone $8::text f) x
       where id = $1 and situacao in ('agendada', 'confirmada') returning id`,
-      [c.id, c.tipo, c.modalidade, c.modalidade === "online" ? c.link : null, c.observacao, `${c.dia} ${c.de}`, `${c.dia} ${c.ate}`, FUSO]));
+      [c.id, c.tipo, c.modalidade, c.modalidade === "online" ? c.link : null, c.observacao, `${c.dia} ${c.de}`, `${c.dia} ${c.ate}`, FUSO, c.servico]));
   } catch (e) { return traduzir(e); }
   revalidatePath("/", "layout");
   return { ok: "Consulta atualizada." };

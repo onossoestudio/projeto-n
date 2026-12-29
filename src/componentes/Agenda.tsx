@@ -6,6 +6,7 @@ import { useState } from "react";
 import { MODALIDADE, SITUACAO, TIPO, dataISO, diaLongo, hora, maiuscula, somarDias, type Funcao } from "@/comum";
 import { bloquearHorario, editarConsulta, liberarHorario, marcarConsulta } from "@/servidor/acoes";
 import { pausarPedidos } from "@/servidor/acoes-conexoes";
+import type { Avulso } from "@/nucleo/servicos";
 import { AcoesConsulta, type LinhaConsulta } from "./Consulta";
 import { Formulario } from "./Formulario";
 import { Janela, Suspenso, avisar } from "./Janela";
@@ -14,7 +15,7 @@ export type Visao = "dia" | "semana" | "mes";
 export type Bloqueio = { id: string; inicio: Date; fim: Date; motivo: string | null };
 export type Pessoa = { id: string; nome: string };
 export type PaginaPublica = { url: string; publicada: boolean; aceita: boolean } | null;
-export type DadosAgenda = { dia: string; hoje: string; visao: Visao; dias: string[]; consultas: LinhaConsulta[]; bloqueios: Bloqueio[]; pessoas: Pessoa[]; funcao: Funcao; pagina: PaginaPublica; pedidos: number };
+export type DadosAgenda = { dia: string; hoje: string; visao: Visao; dias: string[]; consultas: LinhaConsulta[]; bloqueios: Bloqueio[]; pessoas: Pessoa[]; avulsos: Avulso[]; funcao: Funcao; pagina: PaginaPublica; pedidos: number };
 export type Abrir = { dia?: string; de?: string; paciente?: string; aba?: "consulta" | "bloquear" } | null;
 
 const quarto = (d: Date) => { const [h, m] = hora(d).split(":").map(Number) as [number, number]; return h * 4 + Math.floor(m / 15); };
@@ -52,8 +53,8 @@ export function Agenda({ a, base, completa, abrir = null }: { a: DadosAgenda; ba
   </section>;
   return <>
     {completa ? <div className="com-lado"><aside className="lado"><Calendario dia={a.dia} hoje={a.hoje} ir={ir} /><Situacoes consultas={a.consultas} filtro={filtro} mudar={setFiltro} visao={a.visao} /></aside>{quadro}</div> : quadro}
-    {novo && pode && <NovoAtendimento pessoas={a.pessoas} hoje={a.hoje} inicio={novo} fechar={fecharNovo} />}
-    {consulta && <Detalhe c={consulta} funcao={a.funcao} fechar={() => setAberta(null)} />}
+    {novo && pode && <NovoAtendimento pessoas={a.pessoas} avulsos={a.avulsos} hoje={a.hoje} inicio={novo} fechar={fecharNovo} />}
+    {consulta && <Detalhe c={consulta} avulsos={a.avulsos} funcao={a.funcao} fechar={() => setAberta(null)} />}
     {bloqueio && <Janela titulo={bloqueio.motivo || "Horário bloqueado"} sobre="Bloqueio" icone={<Ban size={18} />} fechar={() => setBloqueio(null)}><p>{maiuscula(diaLongo(bloqueio.inicio))}, das {hora(bloqueio.inicio)} às {hora(bloqueio.fim)}.</p>{pode && <Formulario acao={liberarHorario} botao="Liberar horário"><input type="hidden" name="id" value={bloqueio.id} /></Formulario>}</Janela>}
   </>;
 }
@@ -122,31 +123,36 @@ function Modalidade({ inicial, link }: { inicial: string; link?: string | null }
     {m === "online" && <label className="campo">Link da videochamada<input name="link" type="url" placeholder="https://" maxLength={500} defaultValue={link ?? ""} /><small>Em branco, a chamada acontece aqui no app. O botão aparece depois do termo de teleconsulta.</small></label>}</>;
 }
 const Tipo = ({ inicial }: { inicial: string }) => <label className="campo">Tipo<select name="tipo" defaultValue={inicial}>{Object.entries(TIPO).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>;
+/** Sem escolha, o app desconta do que a pessoa contratou ou usa o preço por tipo. */
+function Cobranca({ avulsos, id, nome }: { avulsos: Avulso[]; id?: string | null; nome?: string | null }) {
+  const lista = id && !avulsos.some((s) => s.id === id) ? [...avulsos, { id, nome: nome ?? "Serviço arquivado" }] : avulsos;
+  return lista.length ? <label className="campo">Serviço<select name="servico" defaultValue={id ?? ""}><option value="">O que a pessoa contratou</option>{lista.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select><small>Ao encerrar, a consulta avulsa entra em Pagamentos. Se já estiver paga, desconta do saldo.</small></label> : null;
+}
 const Observacao = ({ inicial }: { inicial?: string | null }) => <label className="campo">Observação<textarea name="observacao" rows={2} maxLength={500} defaultValue={inicial ?? ""} /><small>Toda a equipe lê. Não escreva dado de saúde.</small></label>;
 
-export function NovoAtendimento({ pessoas, hoje, inicio, fechar }: { pessoas: Pessoa[]; hoje: string; inicio: NonNullable<Abrir>; fechar: () => void }) {
+export function NovoAtendimento({ pessoas, avulsos, hoje, inicio, fechar }: { pessoas: Pessoa[]; avulsos: Avulso[]; hoje: string; inicio: NonNullable<Abrir>; fechar: () => void }) {
   const [aba, setAba] = useState(inicio.aba ?? "consulta"), dia = inicio.dia ?? hoje, de = inicio.de ?? "09:00";
   return <Janela titulo={aba === "consulta" ? "Novo atendimento" : "Bloquear horário"} sobre="Agenda" icone={aba === "consulta" ? <CalendarPlus size={18} /> : <Ban size={18} />} fechar={fechar}>
     <div className="alternar largo" role="group" aria-label="O que marcar">{(["consulta", "bloquear"] as const).map((x) => <button type="button" key={x} aria-pressed={aba === x} onClick={() => setAba(x)}>{x === "consulta" ? "Consulta" : "Bloquear horário"}</button>)}</div>
-    {aba === "consulta" ? <Formulario key="c" acao={marcarConsulta} botao="Agendar" className="campos"><EscolherPessoa pessoas={pessoas} inicial={inicio.paciente} /><Tipo inicial="retorno" /><Quando dia={dia} de={de} ate={somarMin(de, 60)} /><Modalidade inicial="presencial" /><Observacao /></Formulario>
+    {aba === "consulta" ? <Formulario key="c" acao={marcarConsulta} botao="Agendar" className="campos"><EscolherPessoa pessoas={pessoas} inicial={inicio.paciente} /><Tipo inicial="retorno" /><Cobranca avulsos={avulsos} /><Quando dia={dia} de={de} ate={somarMin(de, 60)} /><Modalidade inicial="presencial" /><Observacao /></Formulario>
       : <Formulario key="b" acao={bloquearHorario} botao="Bloquear" className="campos"><Quando dia={dia} de={de} ate={somarMin(de, 60)} /><label className="campo">Motivo<input name="motivo" maxLength={120} /><small>Opcional. A equipe consegue ver.</small></label></Formulario>}
   </Janela>;
 }
-export function Detalhe({ c, funcao, fechar }: { c: LinhaConsulta; funcao: Funcao; fechar: () => void }) {
+export function Detalhe({ c, avulsos, funcao, fechar }: { c: LinhaConsulta; avulsos: Avulso[]; funcao: Funcao; fechar: () => void }) {
   const aberta = c.situacao === "agendada" || c.situacao === "confirmada", muda = aberta && funcao !== "estagiaria";
   return <Janela titulo={c.nome} sobre="Agendamento" icone={<CalendarDays size={18} />} fechar={fechar}>
     <div className="linha"><span className={`situacao ${c.situacao}`}>{SITUACAO[c.situacao]}</span><Link href={`/pacientes/${c.paciente_id}`}>Abrir ficha</Link></div>
     <AcoesConsulta c={c} funcao={funcao} />
-    {muda ? <Formulario acao={editarConsulta} botao="Salvar" className="campos"><input type="hidden" name="id" value={c.id} /><Tipo inicial={c.tipo} /><Quando dia={dataISO(c.inicio)} de={hora(c.inicio)} ate={hora(c.fim)} /><Modalidade inicial={c.modalidade} link={c.link_chamada} /><Observacao inicial={c.observacao} /></Formulario>
-      : <dl><div><dt>Quando</dt><dd>{maiuscula(diaLongo(c.inicio))}, {hora(c.inicio)} a {hora(c.fim)}</dd></div><div><dt>Tipo</dt><dd>{TIPO[c.tipo]}, {MODALIDADE[c.modalidade]!.toLowerCase()}</dd></div>{c.observacao && <div><dt>Observação</dt><dd>{c.observacao}</dd></div>}</dl>}
+    {muda ? <Formulario acao={editarConsulta} botao="Salvar" className="campos"><input type="hidden" name="id" value={c.id} /><Tipo inicial={c.tipo} /><Cobranca avulsos={avulsos} id={c.servico_id} nome={c.servico} /><Quando dia={dataISO(c.inicio)} de={hora(c.inicio)} ate={hora(c.fim)} /><Modalidade inicial={c.modalidade} link={c.link_chamada} /><Observacao inicial={c.observacao} /></Formulario>
+      : <dl><div><dt>Quando</dt><dd>{maiuscula(diaLongo(c.inicio))}, {hora(c.inicio)} a {hora(c.fim)}</dd></div><div><dt>Tipo</dt><dd>{TIPO[c.tipo]}, {MODALIDADE[c.modalidade]!.toLowerCase()}</dd></div>{c.servico && <div><dt>Serviço</dt><dd>{c.servico}</dd></div>}{c.observacao && <div><dt>Observação</dt><dd>{c.observacao}</dd></div>}</dl>}
   </Janela>;
 }
 /** Botão que abre o agendamento já com a pessoa escolhida. */
-export function BotaoAgendar({ pessoa, hoje, botao = "Marcar consulta", classe = "botao" }: { pessoa: Pessoa; hoje: string; botao?: string; classe?: string }) {
+export function BotaoAgendar({ pessoa, avulsos, hoje, botao = "Marcar consulta", classe = "botao" }: { pessoa: Pessoa; avulsos: Avulso[]; hoje: string; botao?: string; classe?: string }) {
   const [aberto, setAberto] = useState(false);
-  return <><button type="button" className={classe} onClick={() => setAberto(true)}><CalendarPlus size={16} aria-hidden />{botao}</button>{aberto && <NovoAtendimento pessoas={[pessoa]} hoje={hoje} inicio={{ paciente: pessoa.id }} fechar={() => setAberto(false)} />}</>;
+  return <><button type="button" className={classe} onClick={() => setAberto(true)}><CalendarPlus size={16} aria-hidden />{botao}</button>{aberto && <NovoAtendimento pessoas={[pessoa]} avulsos={avulsos} hoje={hoje} inicio={{ paciente: pessoa.id }} fechar={() => setAberto(false)} />}</>;
 }
-export function EditarConsulta({ c, funcao, botao = "Editar" }: { c: LinhaConsulta; funcao: Funcao; botao?: string }) {
+export function EditarConsulta({ c, avulsos, funcao, botao = "Editar" }: { c: LinhaConsulta; avulsos: Avulso[]; funcao: Funcao; botao?: string }) {
   const [aberto, setAberto] = useState(false);
-  return <><button type="button" className="botao discreto" onClick={() => setAberto(true)}>{botao}</button>{aberto && <Detalhe c={c} funcao={funcao} fechar={() => setAberto(false)} />}</>;
+  return <><button type="button" className="botao discreto" onClick={() => setAberto(true)}>{botao}</button>{aberto && <Detalhe c={c} avulsos={avulsos} funcao={funcao} fechar={() => setAberto(false)} />}</>;
 }
