@@ -15,6 +15,14 @@ export const boasVindas = (nome: string, v: Voz) => [`Olá, ${nome}! ${doce(v) ?
 export const primeiraSemana = (nome: string, v: Voz) => fechar([`Olá, ${nome}!`, doce(v) ? "Como foram esses primeiros dias? Me conta o que deu certo e o que ficou difícil. Se algo não encaixou na rotina, a gente ajusta." : "Como foram os primeiros dias? O que funcionou e o que precisa de ajuste?"], v);
 export const chamarRetorno = (nome: string, v: Voz) => fechar([`Olá, ${nome}!`, doce(v) ? "Vamos marcar seu próximo horário? Me diga os dias e turnos que funcionam para você." : "Vamos marcar seu próximo horário? Quais dias e turnos funcionam?"], v);
 
+/** Cobrança com valor, dia e link. "de" traz o nome do paciente quando quem paga é o responsável. */
+export function cobranca(c: { nome: string; descricao: string; de: string | null; valor: string; vencimento: string; quando: "antes" | "hoje" | "atraso"; link: string | null }, v: Voz) {
+  const oque = `${c.descricao}${c.de ? `, de ${c.de}` : ""}`, dia = c.quando === "hoje" ? "vence hoje" : `vence em ${c.vencimento}`;
+  return [`Olá, ${c.nome}!${doce(v) ? " Tudo bem?" : ""}`,
+    c.quando === "atraso" ? `O pagamento de ${c.valor} (${oque}) venceu em ${c.vencimento} e ainda está em aberto por aqui. Se já pagou, desconsidere e me envie o comprovante.` : `${doce(v) ? "Passando para lembrar do" : "Segue o"} pagamento de ${c.valor} (${oque}), que ${dia}.`,
+    c.link && `Para pagar, use este link: ${c.link}`, doce(v) ? "Qualquer dúvida, é só me chamar." : "Qualquer dúvida, escreva por aqui.", v.assinatura].filter(Boolean).join("\n\n");
+}
+
 const PLURAL: [RegExp, string][] = [[/ão$/, "ões"], [/[rz]$/, "$&es"], [/m$/, "ns"], [/[aeiouáéíóúãõ]$/, "$&s"]];
 /** "colher de sopa" vira "2 colheres de sopa". */
 function contar(q: number, medida: string) {

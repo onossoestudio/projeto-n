@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
-import { reais } from "@/comum";
+import { dataBR, reais } from "@/comum";
 import { contratar, salvarPrograma } from "@/servidor/acoes-gestao";
+import { montarParcelas, type Parcela } from "@/nucleo/cobranca";
 import { resumoServico, type Servico } from "@/nucleo/servicos";
 import { Formulario } from "./Formulario";
 
@@ -36,13 +37,26 @@ export function FormServico({ s }: { s?: Servico }) {
 
 export function FormContratar({ paciente, servicos, inicio, inicial }: { paciente: string; servicos: Servico[]; inicio: string; inicial?: string }) {
   const [id, setId] = useState(servicos.some((s) => s.id === inicial) ? inicial! : servicos[0]!.id), s = servicos.find((x) => x.id === id)!;
-  const [quando, setQuando] = useState(inicio), [valor, setValor] = useState(comVirgula(s.valor)), [parcelas, setParcelas] = useState(String(s.parcelas));
-  const trocar = (novo: string) => { const x = servicos.find((y) => y.id === novo)!; setId(novo); setValor(comVirgula(x.valor)); setParcelas(String(x.parcelas)); };
-  const total = Number(valor.trim().replace(",", ".")), n = Number(parcelas);
+  const [quando, setQuando] = useState(inicio), [primeiro, setPrimeiro] = useState(inicio), [entrada, setEntrada] = useState(""), [ajuste, setAjuste] = useState<{ valor: string; vencimento: string; entrada?: boolean }[] | null>(null), [valor, setValor] = useState(comVirgula(s.valor)), [parcelas, setParcelas] = useState(String(s.parcelas));
+  const trocar = (novo: string) => { const x = servicos.find((y) => y.id === novo)!; setId(novo); setAjuste(null); setValor(comVirgula(x.valor)); setParcelas(String(x.parcelas)); };
+  const lido = (t: string) => Number(t.trim().replace(",", ".")), total = lido(valor), n = Number(parcelas), sinal = lido(entrada);
+  const iguais = montarParcelas(total, n, primeiro, sinal), lista: Parcela[] = ajuste ? ajuste.map((p) => ({ ...p, valor: lido(p.valor) })) : iguais;
+  // Mexer no valor, na entrada ou nas datas refaz a conta. O ajuste de uma parcela vale até lá.
+  const mudar = (f: (v: string) => void) => (e: { target: { value: string } }) => { f(e.target.value); setAjuste(null); };
+  const dif = Math.round(total * 100) - lista.reduce((s, p) => s + Math.round(p.valor * 100), 0), resto = lista.filter((p) => !p.entrada).length;
+  const nome = (i: number) => { const p = lista[i]!; return p.entrada ? "Entrada" : resto === 1 ? (lista.length > 1 ? "Restante" : "Pagamento") : `Parcela ${i + 1 - (lista.length - resto)} de ${resto}`; };
+  const trocarParcela = (i: number, k: "valor" | "vencimento", v: string) => setAjuste((a) => a!.map((p, j) => (j === i ? { ...p, [k]: v } : p)));
   return <Formulario acao={contratar} botao="Contratar" className="campos"><input type="hidden" name="paciente" value={paciente} />
     <label className="campo">Serviço<select name="programa" required value={id} onChange={(e) => trocar(e.target.value)}>{servicos.map((x) => <option key={x.id} value={x.id}>{x.nome}, {reais(x.valor)}</option>)}</select><small>{resumoServico(s)}</small></label>
-    <div className="par"><label className="campo">Valor combinado<input name="valor" inputMode="decimal" required value={valor} onChange={(e) => setValor(e.target.value)} /></label><label className="campo">Parcelas<input name="parcelas" type="number" min={1} max={24} required value={parcelas} onChange={(e) => setParcelas(e.target.value)} /></label></div>
-    {total > 0 && n > 1 && n <= 24 && <p className="suave" aria-live="polite">{n} parcelas de cerca de {reais(total / n)}, uma por mês.</p>}
-    <div className="par"><label className="campo">Início<input name="inicio" type="date" required value={quando} onChange={(e) => setQuando(e.target.value)} /></label><label className="campo">Primeiro vencimento<input key={quando} name="vencimento" type="date" required defaultValue={quando} /></label></div>
+    <div className="par"><label className="campo">Valor combinado<input name="valor" inputMode="decimal" required value={valor} onChange={mudar(setValor)} /></label><label className="campo">Parcelas<input name="parcelas" type="number" min={1} max={24} required value={parcelas} onChange={mudar(setParcelas)} /></label></div>
+    <div className="par"><label className="campo">Início<input name="inicio" type="date" required value={quando} onChange={(e) => { setQuando(e.target.value); setPrimeiro(e.target.value); setAjuste(null); }} /></label><label className="campo">Primeiro vencimento<input name="vencimento" type="date" required value={primeiro} onChange={mudar(setPrimeiro)} /></label></div>
+    <label className="campo">Entrada em reais<input inputMode="decimal" value={entrada} onChange={mudar(setEntrada)} placeholder="Sem entrada" /><small>Se preencher, ela vence no primeiro vencimento e as parcelas dividem o restante.</small></label>
+    <input type="hidden" name="lista" value={JSON.stringify(lista)} />
+    {total > 0 && (lista.length > 0 ? <fieldset className="limpo"><legend className="rotulo">Como fica</legend>
+      <ul className="lista parcelas">{lista.map((p, i) => <li key={i} className="linha">{ajuste ? <div className="par"><label className="campo">{nome(i)}<input inputMode="decimal" required aria-label={`Valor, ${nome(i)}`} value={ajuste[i]!.valor} onChange={(e) => trocarParcela(i, "valor", e.target.value)} /></label><label className="campo">Vencimento<input type="date" required aria-label={`Vencimento, ${nome(i)}`} value={p.vencimento} onChange={(e) => trocarParcela(i, "vencimento", e.target.value)} /></label></div>
+        : <><span>{nome(i)}<span className="suave">, {dataBR(p.vencimento)}</span></span><span className="numero">{reais(p.valor)}</span></>}</li>)}</ul>
+      {ajuste ? <p className={dif ? "aviso erro" : "suave"} aria-live="polite">{Number.isNaN(dif) ? "Confira os valores." : dif > 0 ? `Faltam ${reais(dif / 100)} para chegar ao valor combinado.` : dif < 0 ? `Passou ${reais(-dif / 100)} do valor combinado.` : "A soma confere com o valor combinado."}</p> : <p className="suave">Vencimento em sábado ou domingo passa para segunda. O primeiro fica no dia que você escolheu.</p>}
+      <button type="button" className="botao discreto" onClick={() => setAjuste(ajuste ? null : iguais.map((p) => ({ ...p, valor: comVirgula(p.valor) })))}>{ajuste ? "Voltar às parcelas iguais" : "Ajustar uma a uma"}</button></fieldset>
+      : <p className="suave" aria-live="polite">Confira o valor, as parcelas, a data e a entrada, que precisa ser menor que o valor combinado.</p>)}
   </Formulario>;
 }

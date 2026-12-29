@@ -13,7 +13,7 @@ const NOME: Record<string, string> = { anexo: "Anexo", exame: "Exame", laudo: "L
 export default async function P({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params, { p, clinica, nutri } = await ficha(id);
   if (!clinica) notFound();
-  const l = await dados(async (tx) => (await tx.query<L>("select a.id, a.nome, a.mime, a.categoria, a.criado_em, a.tamanho from app.arquivo a where a.paciente_id = $1 and a.categoria not in ('audio', 'rotulo', 'documento_assinado') and not exists (select 1 from app.registro_diario r where r.arquivo_id = a.id) order by criado_em desc", [id])).rows);
+  const l = await dados(async (tx) => (await tx.query<L>("select a.id, a.nome, a.mime, a.categoria, a.criado_em, a.tamanho from app.arquivo a where a.paciente_id = $1 and a.categoria not in ('audio', 'rotulo', 'documento_assinado', 'comprovante') and not exists (select 1 from app.registro_diario r where r.arquivo_id = a.id) order by criado_em desc", [id])).rows);
   const fotos = l.filter((a) => a.categoria === "foto_avaliacao"), resto = l.filter((a) => a.categoria !== "foto_avaliacao");
   const Apagar = ({ a }: { a: L }) => nutri && <Formulario acao={apagarArquivo} botao="Apagar" tipo="discreto" confirmar="Apagar de vez"><input type="hidden" name="id" value={a.id} /></Formulario>;
   return (

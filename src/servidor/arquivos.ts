@@ -95,7 +95,7 @@ const DOC = /^(image\/|application\/pdf)/, IMG = /^image\//;
 export const LIMITES: Record<string, { mb: number; tipos: RegExp }> = {
   anexo: { mb: 15, tipos: DOC }, exame: { mb: 15, tipos: DOC }, laudo: { mb: 15, tipos: DOC }, material: { mb: 15, tipos: DOC },
   foto_avaliacao: { mb: 10, tipos: IMG }, foto_refeicao: { mb: 10, tipos: IMG }, rotulo: { mb: 10, tipos: IMG }, marca: { mb: 2, tipos: /^image\/(png|jpeg)/ },
-  audio: { mb: 40, tipos: /^audio\// }, documento_assinado: { mb: 15, tipos: /^application\/pdf$/ },
+  audio: { mb: 40, tipos: /^audio\// }, documento_assinado: { mb: 15, tipos: /^application\/pdf$/ }, comprovante: { mb: 15, tipos: DOC },
 };
 export const nomeLimpo = (n: string) => n.replace(/[\p{C}/\\]/gu, " ").trim().slice(0, 160) || "arquivo";
 export type Ficha = { categoria: string; paciente: string | null; avaliacao: string | null; nome: string };

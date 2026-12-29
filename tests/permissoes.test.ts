@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
+import { SQL_A_COBRAR } from "../src/nucleo/cobranca";
 import { abrirLocal, comoPublico, comoUsuario, type Banco, type Quem } from "../src/db/conexao";
 
 let banco: Banco;
@@ -376,6 +377,52 @@ describe("gestão", () => {
     await expect(q(secretaria, "select app.marcar_pagamento($1, '2026-10-05', 'pix')", [aluguel!.id])).rejects.toThrow(/nao_encontrado/);
     for (const t of ["lancamento", "custo_fixo", "programa", "programa_paciente", "programa_uso", "lista_espera", "interessado"]) expect(await q(estagiaria, `select 1 from app.${t}`), t).toHaveLength(0);
     expect(await q(secretaria, "select 1 from app.custo_fixo")).toHaveLength(0);
+  });
+  it("contratação aceita entrada e parcelas diferentes, só quando a soma fecha", async () => {
+    const p = await criarPaciente(nutri, "Pessoa da Entrada");
+    const [g] = await q(nutri, "insert into app.programa (consultorio_id, criado_por, nome, consultas, validade_dias, valor) values ($1,$2,'Raiz',3,90,1000) returning id", [nutri.consultorioId, nutri.usuarioId]);
+    const contratar = (l: unknown) => q(nutri, "select app.contratar_programa($1,$2,'2026-12-01',3,1000,'2026-12-01',$3)", [g!.id, p, JSON.stringify(l)]);
+    const boa = [{ valor: 300, vencimento: "2026-12-01", entrada: true }, { valor: 400.5, vencimento: "2027-01-04" }, { valor: 299.5, vencimento: "2027-02-01" }];
+    await expect(contratar([{ ...boa[0]!, valor: 299 }, boa[1], boa[2]])).rejects.toThrow(/soma_das_parcelas/);
+    for (const ruim of [[], {}, [{ valor: 1000 }], [{ valor: 1001, vencimento: "2026-12-01" }, { valor: -1, vencimento: "2026-12-02" }], [boa[0], { ...boa[1]!, valor: 700, entrada: true }]]) await expect(contratar(ruim)).rejects.toThrow(/parcelas_invalidas/);
+    expect(await q(nutri, "select 1 from app.programa_paciente where paciente_id = $1", [p])).toHaveLength(0);
+    await contratar(boa);
+    expect((await q(nutri, "select descricao, valor::float v from app.lancamento where paciente_id = $1 order by vencimento", [p])).map((l) => [l.descricao, l.v])).toEqual([["Raiz, entrada", 300], ["Raiz, parcela 1 de 2", 400.5], ["Raiz, parcela 2 de 2", 299.5]]);
+  });
+  it("cobrança e comprovante: secretária usa, estagiária e outro consultório não", async () => {
+    const p = await criarPaciente(nutri, "Pessoa do Comprovante"), outra = await criarPaciente(nutri, "Outra Pessoa");
+    const [l] = await q(nutri, "insert into app.lancamento (consultorio_id, criado_por, tipo, descricao, valor, vencimento, paciente_id) values ($1,$2,'entrada','Consulta',250,'2026-10-10',$3) returning id", [nutri.consultorioId, nutri.usuarioId, p]);
+    const [despesa] = await q(nutri, "insert into app.lancamento (consultorio_id, criado_por, tipo, descricao, valor, vencimento, categoria) values ($1,$2,'saida','Sala',900,'2026-10-10','Aluguel') returning id", [nutri.consultorioId, nutri.usuarioId]);
+    for (const x of [estagiaria, invasora]) await expect(q(x, "select app.marcar_cobranca($1)", [l!.id])).rejects.toThrow(/sem_permissao|nao_encontrado/);
+    await expect(q(secretaria, "select app.marcar_cobranca($1)", [despesa!.id])).rejects.toThrow(/nao_encontrado/);
+    await q(secretaria, "select app.marcar_cobranca($1)", [l!.id]);
+    expect((await q(secretaria, "select cobrado_em is not null c from app.lancamento where id = $1", [l!.id]))[0]!.c).toBe(true);
+    const arquivo = async (x: Quem, categoria: string, pac: string | null) => (await q(x, "insert into app.arquivo (consultorio_id, criado_por, paciente_id, categoria, nome, mime, tamanho, chave) values ($1,$2,$3,$4,'a.pdf','application/pdf',10,gen_random_uuid()::text) returning id, chave", [x.consultorioId, x.usuarioId, pac, categoria]))[0]!;
+    await expect(arquivo(estagiaria, "comprovante", p)).rejects.toThrow(/row-level security/);
+    for (const [c, pac] of [["exame", p], ["comprovante", null]] as const) await expect(arquivo(secretaria, c, pac)).rejects.toThrow(/row-level security/);
+    const exame = await arquivo(nutri, "exame", p), um = await arquivo(secretaria, "comprovante", p), dois = await arquivo(secretaria, "comprovante", p), alheio = await arquivo(nutri, "comprovante", outra);
+    const guardar = (x: Quem, lanc: unknown, a: unknown) => q(x, "select app.guardar_comprovante($1,$2) c", [lanc, a]);
+    for (const a of [exame, alheio]) await expect(guardar(secretaria, l!.id, a.id)).rejects.toThrow(/nao_encontrado/);
+    for (const x of [estagiaria, invasora]) await expect(guardar(x, l!.id, um.id)).rejects.toThrow(/sem_permissao|nao_encontrado/);
+    await expect(guardar(secretaria, despesa!.id, null)).rejects.toThrow(/nao_encontrado/);
+    expect((await guardar(secretaria, l!.id, um.id))[0]!.c).toBeNull();
+    expect((await guardar(secretaria, l!.id, dois.id))[0]!.c).toBe(um.chave);
+    expect((await q(secretaria, "select id from app.arquivo")).map((a) => a.id).sort()).toEqual([dois.id, alheio.id].sort());
+    expect(await q(estagiaria, "select 1 from app.arquivo where categoria = 'comprovante'")).toHaveLength(0);
+    const [m] = await q(nutri, "select id from app.membro where usuario_id = 'sol'");
+    await q(nutri, "select app.definir_restricoes($1, array['recebimentos'])", [m!.id]);
+    expect(await q(secretaria, "select 1 from app.arquivo")).toHaveLength(0);
+    await expect(arquivo(secretaria, "comprovante", p)).rejects.toThrow(/row-level security/);
+    for (const s of ["select app.marcar_cobranca($1)", "select app.guardar_comprovante($1, null)"]) await expect(q(secretaria, s, [l!.id])).rejects.toThrow(/nao_encontrado/);
+    await q(nutri, "select app.definir_restricoes($1, '{}')", [m!.id]);
+    await expect(q(nutri, "update app.lancamento set categoria = 'Aluguel' where id = $1", [l!.id])).rejects.toThrow(/categoria/);
+  });
+  it("aviso de cobrança: antes de vencer, no atraso e de novo depois de uma semana", async () => {
+    const p = await criarPaciente(nutri, "Pessoa do Aviso");
+    const caso = async (vence: number, cobrado: number | null) => { const [l] = await q(nutri, "insert into app.lancamento (consultorio_id, criado_por, tipo, descricao, valor, vencimento, paciente_id, cobrado_em) values ($1,$2,'entrada','Teste',10,$3,$4,$5) returning id", [nutri.consultorioId, nutri.usuarioId, daqui(vence), p, cobrado === null ? null : daqui(cobrado)]);
+      return (await q(secretaria, `select 1 from app.lancamento l join app.paciente p on p.id = l.paciente_id where ${SQL_A_COBRAR} and l.id = $2`, [daqui(0), l!.id])).length === 1; };
+    expect(await Promise.all([[5, null], [4, null], [0, null], [-3, null]].map(([a, b]) => caso(a!, b!)))).toEqual([false, true, true, true]);
+    expect(await Promise.all([[2, -1], [0, -3], [-1, -4], [-1, -1], [-5, -3], [-20, -7]].map(([a, b]) => caso(a!, b!)))).toEqual([false, false, true, true, false, true]);
   });
   it("a vaga vai para uma pessoa por vez, tem prazo e entra na agenda ao aceitar", async () => {
     const esperar = async (nome: string) => { const p = await criarPaciente(secretaria, nome); return (await q(secretaria, "insert into app.lista_espera (consultorio_id, criado_por, paciente_id, tipo) values ($1,$2,$3,'retorno') returning id", [secretaria.consultorioId, secretaria.usuarioId, p]))[0]!.id as string; };

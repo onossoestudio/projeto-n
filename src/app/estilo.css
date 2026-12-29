@@ -192,6 +192,7 @@ ul { list-style: none; padding: 0; }
 .lista > li { border-top: 1px solid var(--linha); padding: 13px 0; }
 .lista > li:last-child { border-bottom: 1px solid var(--linha); }
 .linha { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+.linha > div:first-child > .acoes { margin-top: 8px; } .linha > div:first-child > .acoes:empty { display: none; }
 .linha > div:first-child { min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; }
 .nome { font-weight: 550; text-decoration: none; }
 a.nome:hover { text-decoration: underline; }
@@ -332,6 +333,12 @@ input.nomeado { font-weight: 600; }
 .grafico .fina { stroke: var(--campo); }
 .grafico .tracejada { stroke: var(--campo); stroke-dasharray: 4 4; }
 .grafico .ponta { fill: var(--texto); }
+:is(.ano, .categorias) .solida { fill: var(--texto); } .ano .vazada { fill: none; stroke: var(--texto); stroke-width: 1.5; } .categorias .trilha { fill: var(--toque); }
+.ano .alvo { fill: transparent; } .ano .alvo.aqui { fill: var(--toque); } .ano g[tabindex] { outline: none; } .ano g[tabindex]:focus-visible .alvo { stroke: var(--texto); stroke-width: 1.5; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--texto-2); margin-bottom: 10px; } .legenda > span:not(.leitura) { display: inline-flex; align-items: center; gap: 6px; } .legenda svg { width: 12px; height: 12px; } .legenda .leitura { flex: 1 1 240px; text-align: right; }
+.categorias svg { display: block; width: 100%; height: 5px; margin-top: 8px; border-radius: 3px; }
+.parcelas ~ .botao { margin-top: 10px; } .parcelas { max-height: 320px; overflow-y: auto; margin-bottom: 10px; } .parcelas > li { padding: 9px 0; } .parcelas > li > .par { flex: 1; }
+@media (max-width: 520px) { .grafico.ano text { font-size: 17px; } .legenda .leitura { text-align: left; } }
 h1 a { text-decoration: none; }
 .painel th:nth-child(n+2), .painel td:nth-child(n+2) { text-align: right; padding-right: 0; }
 .item .par { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr); gap: 12px; align-items: end; margin-top: 10px; }

@@ -1,13 +1,16 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { FUSO, dataISO, somarDias } from "@/comum";
+import { FUSO, dataBR, dataISO, primeiroNome, reais, somarDias } from "@/comum";
 import type { Consultavel } from "@/db/conexao";
 import { lerICS } from "@/nucleo/agenda";
 import { UFS } from "@/nucleo/lugares";
 import { chavePix } from "@/nucleo/pix";
+import { cobranca } from "@/nucleo/voz";
 import { alterar, Aviso, caixa, id, ler, opcional, traduzir, type Estado } from "./acao";
 import { acesso, dados } from "./contexto";
+import { vozDe } from "./cuidados";
+import { pagamentoLigado } from "./pagamento";
 import { novoCodigo, resumo } from "./publico";
 import { enviarWhatsapps, textoLembrete } from "./rotinas";
 import { whatsappLigado } from "./whatsapp";
@@ -32,6 +35,31 @@ export async function criarLink(_: Estado, form: FormData): Promise<Estado> {
     const h = horas ?? Math.min(720, Math.max(24, Math.ceil(((await tx.query<{ fim: Date }>("select fim from app.consulta where id = $1", [alvo])).rows[0]?.fim.getTime() ?? 0) - Date.now()) / 36e5 + 24));
     await tx.query("select app.criar_link($1,$2,$3,$4,$5)", [paciente, tipo, alvo, resumo(codigo), Math.ceil(h)]);
   }, { link: `${process.env.APP_URL}/${CAMINHO[tipo]}#${codigo}` });
+}
+export type Cobranca = { erro?: string; texto?: string; telefone?: string | null; evitar?: string; nota?: string; /** Já existe um link valendo, que não foi trocado. */ temLink?: boolean };
+/** Mensagem pronta para cobrar. Um link novo cancela o anterior, e por isso só nasce sozinho quando não há outro valendo. */
+export async function prepararCobranca(lancamento: string, novo: boolean): Promise<Cobranca> {
+  const r = z.object({ lancamento: id, novo: z.boolean() }).safeParse({ lancamento, novo });
+  if (!r.success) return { erro: "Item inválido." };
+  type C = { paciente_id: string; descricao: string; valor: string; vencimento: string; nome: string; como_chamar: string | null; telefone: string | null; aceita_whatsapp: boolean; arquivado: boolean; r_nome: string | null; r_chamar: string | null; r_telefone: string | null; r_aceita: boolean | null; recebe: boolean; tem_link: boolean };
+  try {
+    return await dados(async (tx) => {
+      // Quem paga é o responsável, quando a família foi ligada assim na ficha.
+      const c = (await tx.query<C>(`select l.paciente_id, l.descricao, l.valor, l.vencimento::text, p.nome, p.como_chamar, p.telefone, p.aceita_whatsapp, p.arquivado_em is not null arquivado,
+          f.nome r_nome, f.como_chamar r_chamar, f.telefone r_telefone, f.aceita_whatsapp r_aceita, coalesce((select jsonb_typeof(regras -> 'pix') = 'object' from app.consultorio), false) recebe,
+          exists (select 1 from app.link_publico k where k.tipo = 'pagamento' and k.alvo_id = l.id and k.usado_em is null and k.cancelado_em is null and k.expira_em > now()) tem_link
+        from app.lancamento l join app.paciente p on p.id = l.paciente_id
+        left join lateral (select q.* from app.vinculo_familiar v join app.paciente q on q.id = v.responsavel_id where v.dependente_id = p.id and v.paga order by v.id limit 1) f on true
+        where l.id = $1 and l.tipo = 'entrada' and l.pago_em is null and l.cancelado_em is null`, [lancamento])).rows[0];
+      if (!c) return { erro: "Este pagamento já foi recebido ou cancelado. Atualize a página." };
+      const voz = await vozDe(tx), hoje = dataISO(new Date()), recebe = (c.recebe || pagamentoLigado()) && !c.arquivado, faz = recebe && (novo || !c.tem_link), codigo = novoCodigo();
+      if (faz) await tx.query("select app.criar_link($1,'pagamento',$2,$3,$4)", [c.paciente_id, lancamento, resumo(codigo), HORAS.pagamento]);
+      const quem = c.r_nome ? { nome: c.r_nome, como_chamar: c.r_chamar } : c, tel = c.r_nome ? c.r_telefone : c.telefone, aceita = c.r_nome ? c.r_aceita : c.aceita_whatsapp;
+      return { evitar: voz.evitar, telefone: aceita ? tel : null, temLink: recebe && !faz,
+        texto: cobranca({ nome: primeiroNome(quem), descricao: c.descricao, de: c.r_nome ? primeiroNome(c) : null, valor: reais(c.valor), vencimento: dataBR(c.vencimento), quando: c.vencimento < hoje ? "atraso" : c.vencimento === hoje ? "hoje" : "antes", link: faz ? `${process.env.APP_URL}/${CAMINHO.pagamento}#${codigo}` : null }, voz),
+        nota: [c.r_nome && `Quem paga é ${c.r_nome}.`, !tel ? "Falta o telefone no cadastro." : !aceita && "Não autorizou contato por WhatsApp.", !recebe && !c.arquivado && "Para a mensagem levar um link de pagamento, cadastre a chave Pix em Ajustes."].filter(Boolean).join(" ") };
+    });
+  } catch (e) { return { erro: traduzir(e).erro }; }
 }
 export async function cancelarLink(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({ id }), form);

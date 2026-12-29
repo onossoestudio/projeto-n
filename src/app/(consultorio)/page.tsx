@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Agenda } from "@/componentes/Agenda";
 import { Carteira, type NaCarteira, type PreConsulta } from "@/componentes/Carteira";
 import { NovaTarefa, SQL_TAREFAS, Tarefas, type LinhaTarefa } from "@/componentes/Tarefas";
+import { ListaCobrancas, cobrancasDe } from "@/componentes/ListaCobrancas";
 import { feed } from "@/servidor/espaco";
 import { abrirPelo, agendaDe } from "@/servidor/agenda";
 import { dados, type Funcao } from "@/servidor/contexto";
@@ -10,7 +11,7 @@ export const metadata = { title: "Início" };
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ dia?: string; ver?: string; novo?: string }> }) {
   const p = await searchParams;
-  const { funcao: f, diario, agenda, lista, pre, tarefas, equipe } = await dados(async (tx, quem) => ({
+  const { funcao: f, diario, agenda, lista, pre, cobrancas, tarefas, equipe } = await dados(async (tx, quem) => ({
     funcao: quem.funcao, diario: quem.funcao === "secretaria" ? [] : await feed(tx, { limite: 6 }),
     agenda: await agendaDe(tx, quem.funcao, p),
     lista: (await tx.query<NaCarteira>(`select * from (select p.id, p.nome, extract(year from age(p.nascimento))::int idade, p.tags, p.arquivado_em is not null arquivado,
@@ -22,6 +23,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       // Respostas são dado clínico: a secretária não recebe nem a lista.
       ...(quem.funcao !== "nutricionista" ? [] : (await tx.query<{ id: string; paciente_id: string; nome: string; criado_em: Date }>("select f.id, f.paciente_id, p.nome, f.criado_em from app.formulario f join app.paciente p on p.id = f.paciente_id where f.tipo = 'pre_consulta' and f.arquivado_em is null and p.arquivado_em is null and f.criado_em > now() - interval '30 days' order by f.criado_em desc")).rows.map((x): PreConsulta => ({ chave: x.id, nome: x.nome, nota: `Respondeu em ${diaCurto(x.criado_em)}`, href: `/pacientes/${x.paciente_id}/questionarios/${x.id}` }))),
     ],
+    cobrancas: quem.funcao === "estagiaria" ? [] : await cobrancasDe(tx),
     tarefas: (await tx.query<LinhaTarefa>(`${SQL_TAREFAS} order by t.prazo nulls last, t.criado_em limit 100`)).rows,
     equipe: (await tx.query<{ funcao: Funcao }>("select distinct funcao from app.equipe()")).rows.map((l) => l.funcao),
   }));
@@ -34,6 +36,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         <section className="cartela" id="tarefas"><div className="linha titulo"><h2>Tarefas</h2><NovaTarefa funcoes={equipe} /></div>
           <Tarefas lista={minhas} vazio="Nenhuma tarefa aberta." />
           {f === "nutricionista" && daEquipe.length > 0 && <><p className="sobre">Com a equipe</p><Tarefas lista={daEquipe} vazio="" mostrarFuncao /></>}</section>
+        {cobrancas.length > 0 && <section className="cartela" id="cobrancas"><div className="linha titulo"><h2>Cobranças</h2><Link href="/gestao/cobrancas">Ver tudo</Link></div><ListaCobrancas lista={cobrancas.slice(0, 5)} /></section>}
         {diario.length > 0 && <section className="cartela"><div className="linha titulo"><h2>Diário</h2><Link href="/diario">Ver tudo</Link></div><ul className="mosaico">{diario.map((r) => <li key={r.id}><Link href={`/pacientes/${r.paciente_id}/diario`} title={r.nome}>{r.arquivo_id ? <img src={`/api/arquivos/${r.arquivo_id}`} alt={`Registro de ${r.nome}`} loading="lazy" /> : <span className="sem-foto">{r.comentario}</span>}</Link></li>)}</ul></section>}
       </div>
       <Agenda a={agenda} base="/" abrir={f === "estagiaria" ? null : abrirPelo(p)} />

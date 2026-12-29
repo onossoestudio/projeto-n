@@ -9,7 +9,7 @@ const ICONE: Record<string, LucideIcon> = {
   gestacao: Baby, avaliacoes: Scale, calculo: Calculator, exames: FlaskConical, planos: Utensils, suplementacao: Pill, orientacoes: Lightbulb, documentos: FileText, arquivos: Paperclip,
   diario: Camera, monitoramento: ListChecks, aplicativo: Smartphone,
   perfil: Building2, regras: Receipt, voz: MessageSquare, pagina: Globe, google: CalendarDays, ia: Bot, claude: Sparkles, dados: Database, historico: ShieldCheck,
-  retornos: RotateCcw, espera: CalendarClock, contatos: Phone, mensagens: MessageSquare, mes: Wallet, servicos: Plug, programas: Layers, relatorio: FileText, modelos: BookOpen, alimentos: Salad, receitas: Utensils, equivalentes: Layers,
+  cobrancas: Receipt, retornos: RotateCcw, espera: CalendarClock, contatos: Phone, mensagens: MessageSquare, mes: Wallet, servicos: Plug, programas: Layers, relatorio: FileText, modelos: BookOpen, alimentos: Salad, receitas: Utensils, equivalentes: Layers,
 };
 export type ItemMenu = [parte: string, texto: string, icone?: string];
 const EDITOR = /\/(planos|avaliacoes|calculo|anamnese|questionarios|prontuario|documentos|conduta|exames|gravacoes)\/[0-9a-f-]{36}/;
