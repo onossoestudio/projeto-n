@@ -1,9 +1,7 @@
-/** Tipografias que a nutricionista pode escolher. "original" é a do próprio aparelho. */
+/** Tipografias que a nutricionista pode escolher. */
 export const FONTES = [
-  { id: "original", nome: "Original", nota: "A letra do próprio aparelho." },
-  { id: "classica", nome: "Clássica", nota: "Títulos com serifa, texto neutro." },
-  { id: "suave", nome: "Suave", nota: "Cantos arredondados, tom acolhedor." },
-  { id: "geometrica", nome: "Geométrica", nota: "Formas simples, ar moderno." },
+  { id: "original", nome: "Original", nota: "Inter em tudo." },
+  { id: "classica", nome: "Clássica", nota: "Times New Roman nos títulos, Montserrat nos textos." },
 ] as const;
 export type Fonte = (typeof FONTES)[number]["id"];
 export const IDS_FONTE = FONTES.map((f) => f.id) as [Fonte, ...Fonte[]];

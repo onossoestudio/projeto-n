@@ -458,8 +458,8 @@ describe("identidade do consultório", () => {
     expect(await q(secretaria, "select id from app.arquivo where categoria = 'marca'")).toEqual([{ id: logo }]);
     expect(await q(secretaria, "select fonte from app.consultorio")).toEqual([{ fonte: "classica" }]);
     expect(await q(invasora, "select id from app.arquivo where id = $1", [logo])).toHaveLength(0);
-    expect(await q(secretaria, "update app.consultorio set fonte = 'suave' returning id")).toHaveLength(0);
-    await expect(q(nutri, "update app.consultorio set fonte = 'outra'")).rejects.toThrow(/check/);
+    expect(await q(secretaria, "update app.consultorio set fonte = 'original' returning id")).toHaveLength(0);
+    await expect(q(nutri, "update app.consultorio set fonte = 'suave'")).rejects.toThrow(/check/);
     await q(nutri, "update app.consultorio set logo_id = null, assinatura_id = null, fonte = 'original'");
     expect(await q(secretaria, "select id from app.arquivo where categoria = 'marca'")).toHaveLength(0);
   });

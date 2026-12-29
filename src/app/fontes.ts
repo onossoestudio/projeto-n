@@ -1,7 +1,7 @@
-import { Lora, Nunito, Outfit, Source_Sans_3 } from "next/font/google";
-// Vão junto com o app na publicação. O aparelho só baixa a que o consultório usa.
-const lora = Lora({ subsets: ["latin"], variable: "--f-lora", preload: false, display: "swap" });
-const source = Source_Sans_3({ subsets: ["latin"], variable: "--f-source", preload: false, display: "swap" });
-const nunito = Nunito({ subsets: ["latin"], variable: "--f-nunito", preload: false, display: "swap" });
-const outfit = Outfit({ subsets: ["latin"], variable: "--f-outfit", preload: false, display: "swap" });
-export const FAMILIAS = [lora, source, nunito, outfit].map((f) => f.variable).join(" ");
+import { Inter, Montserrat, Tinos } from "next/font/google";
+/** Os arquivos entram no próprio app na hora de montar: o navegador não busca nada no Google. A Inter é a letra padrão e já vem com a página; as outras só quando a clássica está em uso. */
+const inter = Inter({ subsets: ["latin"], variable: "--f-inter", display: "swap" });
+const montserrat = Montserrat({ subsets: ["latin"], variable: "--f-montserrat", preload: false, display: "swap" });
+// A Times New Roman é do aparelho e não pode ser distribuída. Onde ela não existe, como no Android, entra a Tinos, livre e com as mesmas medidas.
+const tinos = Tinos({ subsets: ["latin"], weight: ["400", "700"], variable: "--f-tinos", preload: false, display: "swap" });
+export const FAMILIAS = `${inter.variable} ${montserrat.variable} ${tinos.variable}`;
