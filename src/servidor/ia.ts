@@ -49,7 +49,7 @@ export async function pedir<T extends z.ZodType>(p: Pedido<T>): Promise<{ valor:
     // Trava dos termos do Google e da OpenAI: sem contrato para dados de saúde, nada de paciente real.
     if (uso && MOTORES[uso.motor].soDemo && p.paciente && !(await tx.query<{ d: boolean }>("select demonstracao d from app.paciente where id = $1", [p.paciente])).rows[0]?.d) throw new Aviso(`A IA em uso é o ${uso.motor}, que só aceita pacientes de demonstração. Para este paciente, escolha o Claude em Ajustes, Inteligência artificial.`);
     const g = await gastoDoMes(tx);
-    if (uso && g.gasto >= g.limite) throw new Aviso("O limite de gasto com IA deste mês acabou. Mude em Ajustes, Inteligência artificial.");
+    if (uso && g.gasto >= g.limite) throw new Aviso("O limite de gasto com IA deste mês acabou. A IA volta quando o mês virar.");
     if (!uso) return null;
     if (!uso.cifrada) return { motor: uso.motor, chave: chaveDoApp(uso.motor)! };
     try { return { motor: uso.motor, chave: abrirSegredo(process.env.BETTER_AUTH_SECRET ?? "", lugarDaChave(q.consultorioId, uso.motor), uso.cifrada) }; }

@@ -13,7 +13,7 @@ export default async function P({ searchParams }: { searchParams: Promise<{ tipo
   const l = d.l.slice(0, POR), base = tipo ? `tipo=${tipo}&` : "";
   return <><header className="linha pac-ola"><h1>Diário</h1><NovoRegistro refeicoes={d.refeicoes} /></header>
     <div className="alternar largo rola" role="group" aria-label="Filtrar"><Link href="/app/diario" aria-current={!tipo ? "true" : undefined}>Tudo</Link>{(Object.keys(CATEGORIA) as Categoria[]).map((k) => <Link key={k} href={`/app/diario?tipo=${k}`} aria-current={tipo === k ? "true" : undefined}>{CATEGORIA[k]}</Link>)}</div>
-    {l.length ? <ul className="pilha">{l.map((r) => <Registro key={r.id} r={r} profissional={i.profissional} />)}</ul> : <section className="cartela"><Vazia icone={<Camera size={22} />} titulo="Nada por aqui ainda">Registre refeições, exercícios ou como você está. {i.profissional} vê e responde por aqui.</Vazia></section>}
+    {l.length ? <ul className="pilha">{l.map((r) => <Registro key={r.id} r={r} profissional={i.profissional} />)}</ul> : <section className="cartela"><Vazia icone={<Camera size={24} />} titulo="Nada por aqui ainda">Registre refeições, exercícios ou como você está. {i.profissional} vê e responde por aqui.</Vazia></section>}
     {d.l.length > POR && <p><Link className="botao discreto" href={`/app/diario?${base}antes=${encodeURIComponent(l.at(-1)!.quando.toISOString())}`}>Ver mais antigos</Link></p>}
     <p className="suave pequeno">O diário não é canal de urgência. Se estiver passando mal, procure atendimento.</p></>;
 }

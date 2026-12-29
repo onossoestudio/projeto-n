@@ -9,5 +9,5 @@ export default async function P() {
   if (!l) notFound();
   const novo = <AcaoItem tipo="principal" botao="Nova receita" fazer={{ que: "criar", tabela: "receita", paciente: null, ir: "/biblioteca/receitas", campos: { nome: "Nova receita", rendimento: 1, porcao: null, preparo: "", tags: [], ingredientes: [] } }} />;
   return l.length ? <Fila novo={novo}>{l.map((r) => <Cartao key={r.id} href={`/biblioteca/receitas/${r.id}`} titulo={r.nome} acao={<AcaoItem fazer={{ que: "arquivar", tabela: "receita", id: r.id }} botao="Arquivar" confirmar="Confirmar" />} />)}</Fila>
-    : <section className="cartela"><Vazia icone={<Utensils size={22} />} titulo="Nenhuma receita ainda" acoes={novo}>Monte uma vez e use em qualquer plano. Os nutrientes saem dos ingredientes.</Vazia></section>;
+    : <section className="cartela"><Vazia icone={<Utensils size={24} />} titulo="Nenhuma receita ainda" acoes={novo}>Monte uma vez e use em qualquer plano. Os nutrientes saem dos ingredientes.</Vazia></section>;
 }

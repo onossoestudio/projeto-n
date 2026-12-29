@@ -17,6 +17,6 @@ export default async function P({ params, searchParams }: { params: Promise<{ id
   const l = d.l.slice(0, POR);
   return <><Cabeca sobre="Diário" titulo={p.nome} />
     {d.agua.length > 0 && <section className="cartela"><h2>Água, últimos 7 dias</h2><ul className="agua-dias">{d.agua.map((a) => <li key={a.dia}><span className="suave">{a.dia}</span><progress max={d.meta ?? Math.max(2000, ...d.agua.map((x) => x.ml))} value={a.ml} aria-label={`Água em ${a.dia}`} /><span className="numero">{num(a.ml, 0)} ml</span></li>)}</ul>{d.meta && <p className="suave pequeno">Meta de {num(d.meta, 0)} ml por dia.</p>}</section>}
-    {l.length ? <Mural lista={l} nutri={nutri} /> : <section className="cartela"><Vazia icone={<Camera size={22} />} titulo="Nenhum registro ainda" acoes={nutri && <Link className="botao" href={`/pacientes/${id}/aplicativo`}>Ver acesso ao aplicativo</Link>}>O diário é preenchido pelo paciente no aplicativo.</Vazia></section>}
+    {l.length ? <Mural lista={l} nutri={nutri} /> : <section className="cartela"><Vazia icone={<Camera size={24} />} titulo="Nenhum registro ainda" acoes={nutri && <Link className="botao" href={`/pacientes/${id}/aplicativo`}>Ver acesso ao aplicativo</Link>}>O diário é preenchido pelo paciente no aplicativo.</Vazia></section>}
     {d.l.length > POR && <p><Link className="botao discreto" href={`?antes=${encodeURIComponent(l.at(-1)!.quando.toISOString())}`}>Ver mais antigos</Link></p>}</>;
 }

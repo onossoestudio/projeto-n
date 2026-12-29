@@ -19,9 +19,9 @@ export default async function P({ params, searchParams }: { params: Promise<{ id
     modelos: (await tx.query<{ id: string; nome: string }>("select id, nome from app.modelo where tipo in ('documento','pedido_exames') and arquivado_em is null order by nome")).rows,
   }));
   const filtro = Object.hasOwn(CATEGORIAS, categoria) ? categoria : "";
-  const novo = (classe: string) => <BotaoJanela key={classe} botao={<>{Mais}Novo documento</>} classe={classe} sobre="Documentos" titulo="Novo documento" icone={<FileText size={18} />}><Formulario acao={novoDocumento} botao="Criar documento" className="campos"><input type="hidden" name="paciente" value={id} />
+  const novo = (classe: string) => <BotaoJanela key={classe} botao={<>{Mais}Novo documento</>} classe={classe} sobre="Documentos" titulo="Novo documento" icone={<FileText size={20} />}><Formulario acao={novoDocumento} botao="Criar documento" className="campos"><input type="hidden" name="paciente" value={id} />
     <fieldset className="limpo"><legend className="rotulo">Categoria</legend><div className="cartoes-escolha">{Object.entries(CATEGORIAS).map(([k, n]) => <label key={k}><input type="radio" name="comeco" value={k} defaultChecked={k === (filtro || "atestado")} /><span>{n}</span></label>)}{d.modelos.map((m) => <label key={m.id}><input type="radio" name="comeco" value={m.id} /><span>{m.nome}<small>Seu modelo</small></span></label>)}</div></fieldset></Formulario></BotaoJanela>;
   return <><Cabeca sobre="Documentos" titulo={p.nome} />
     {d.docs.length ? <ListaDocumentos base={`/pacientes/${id}/documentos`} inicial={filtro} categorias={CATEGORIAS} novo={novo("")} docs={d.docs.map((x) => ({ id: x.id, titulo: x.titulo, categoria: x.categoria, nota: `${ESTADO[x.estado]} em ${diaCurto(x.emitido_em ?? x.criado_em)}` }))} />
-      : <section className="cartela"><Vazia icone={<FileText size={22} />} titulo="Nenhum documento ainda" acoes={novo("botao")}>Atestado, relatório, encaminhamento, pedido de exames, recibo e contrato. Você revisa antes de emitir.</Vazia></section>}</>;
+      : <section className="cartela"><Vazia icone={<FileText size={24} />} titulo="Nenhum documento ainda" acoes={novo("botao")}>Atestado, relatório, encaminhamento, pedido de exames, recibo e contrato. Você revisa antes de emitir.</Vazia></section>}</>;
 }

@@ -31,7 +31,7 @@ export function Tarefas({ lista, vazio, mostrarFuncao }: { lista: LinhaTarefa[];
 }
 export function NovaTarefa({ paciente, funcoes }: { paciente?: string; funcoes: Funcao[] }) {
   return (
-    <BotaoJanela botao={<><ListPlus size={16} aria-hidden />Nova tarefa</>} classe="botao discreto" titulo="Nova tarefa" sobre="Equipe" icone={<ListPlus size={18} />}>
+    <BotaoJanela botao={<><ListPlus size={16} aria-hidden />Nova tarefa</>} classe="botao discreto" titulo="Nova tarefa" sobre="Equipe" icone={<ListPlus size={20} />}>
       <Formulario acao={criarTarefa} botao="Criar tarefa" className="campos">
         {paciente && <input type="hidden" name="paciente" value={paciente} />}
         <label className="campo">O que precisa ser feito<input name="titulo" required maxLength={160} autoFocus /><small>A secretária também pode ler. Não escreva dado clínico aqui.</small></label>

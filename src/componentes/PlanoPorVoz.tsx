@@ -47,11 +47,11 @@ export function PlanoPorVoz({ plano, alergias, vagas, vazio, usar, fechar }: { p
     }) }));
     usar({ refeicoes, comidas: [...comidas.values()], agua: previa.agua, observacoes: previa.observacoes, trocar }); fechar();
   }
-  return <Janela titulo={passo === "falar" ? "Montar por voz" : "Conferir antes de usar"} sobre="Plano alimentar" icone={<Mic size={18} />} fechar={fechar} larga>
+  return <Janela titulo={passo === "falar" ? "Montar por voz" : "Conferir antes de usar"} sobre="Plano alimentar" icone={<Mic size={20} />} fechar={fechar} larga>
     {passo === "falar" ? <>
       <p className="suave">Diga a refeição, o horário, os alimentos e as quantidades. Exemplo: “Almoço ao meio-dia e meia, 120 gramas de arroz integral, uma concha de feijão e 100 gramas de frango grelhado”.</p>
       <div className="controles">{g.estado === "parado" ? <button type="button" className="botao discreto" disabled={!!indo} onClick={() => void ouvir()}><Mic size={16} aria-hidden />{texto ? "Ditar mais" : "Ditar"}</button>
-        : <><p role="status"><strong>Ouvindo</strong> <span className="cronometro">{relogio(g.segundos)}</span></p><button type="button" className="botao" onClick={g.parar}><Square size={14} aria-hidden />Parar</button></>}</div>
+        : <><p role="status"><strong>Ouvindo</strong> <span className="cronometro">{relogio(g.segundos)}</span></p><button type="button" className="botao" onClick={g.parar}><Square size={16} aria-hidden />Parar</button></>}</div>
       <label className="campo">Texto do plano<textarea rows={8} maxLength={12000} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="O que você ditar aparece aqui. Também dá para escrever ou colar." /><small>O áudio não fica guardado. Não diga o nome da pessoa.</small></label>
       {g.mudo && <p className="aviso" role="alert">{SEM_SOM}</p>}{indo && <p className="aviso" role="status">{indo}</p>}{erro && <p className="aviso erro" role="alert">{erro}</p>}
       <span className="acoes pe"><button type="button" className="botao" disabled={!!indo || g.estado !== "parado" || texto.trim().length < 10} onClick={() => void organizar()}>Organizar refeições</button></span>

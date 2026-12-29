@@ -21,7 +21,7 @@ export default async function P({ params }: { params: Promise<{ id: string }> })
   const antigas = todas.filter((x) => x.encerrada_em);
   const n = (v: string | null) => (v === null ? null : Number(v));
   if (!g) return (
-    <><Cabeca sobre="Gestação" titulo={p.nome} /><section className="cartela"><Vazia icone={<Baby size={22} />} titulo="Nenhum acompanhamento aberto" acoes={<AcaoItem fazer={{ que: "criar", tabela: "gestacao", paciente: id, campos: { base: "dum", data_base: hoje, semanas: null, dias: null, peso_anterior: null, altura: pesos.at(-1)?.altura ? Number(pesos.at(-1)!.altura) : null, gemelar: false, encerrada_em: null } }} botao="Abrir acompanhamento" tipo="principal" />}>Ao abrir, o app calcula a idade gestacional e acompanha o ganho de peso.</Vazia>
+    <><Cabeca sobre="Gestação" titulo={p.nome} /><section className="cartela"><Vazia icone={<Baby size={24} />} titulo="Nenhum acompanhamento aberto" acoes={<AcaoItem fazer={{ que: "criar", tabela: "gestacao", paciente: id, campos: { base: "dum", data_base: hoje, semanas: null, dias: null, peso_anterior: null, altura: pesos.at(-1)?.altura ? Number(pesos.at(-1)!.altura) : null, gemelar: false, encerrada_em: null } }} botao="Abrir acompanhamento" tipo="principal" />}>Ao abrir, o app calcula a idade gestacional e acompanha o ganho de peso.</Vazia>
       {antigas.length > 0 && <ul className="lista">{antigas.map((a) => <li key={a.id}>Encerrada em {dataBR(a.encerrada_em!)}</li>)}</ul>}</section></>
   );
   const ig = idadeGestacional(g, hoje), peso0 = n(g.peso_anterior), alt = n(g.altura), imc0 = peso0 && alt ? peso0 / (alt / 100) ** 2 : null;

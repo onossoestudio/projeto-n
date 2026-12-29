@@ -51,7 +51,7 @@ export function EditorRegistro({ id, inicial, versao, estado, nutri, consultas, 
             : <AcaoItem fazer={{ que: "estado", tabela: "registro_clinico", id, estado: "rascunho" }} botao="Abrir nova versão" confirmar="Abrir e guardar a atual" />)}
         </aside>
       </div>
-      {fim && <Janela titulo={ligada?.aberta ? "Finalizar consulta?" : "Marcar como revisado?"} sobre="Atendimento" icone={<CheckCheck size={18} />} fechar={() => setFim(false)}>
+      {fim && <Janela titulo={ligada?.aberta ? "Finalizar consulta?" : "Marcar como revisado?"} sobre="Atendimento" icone={<CheckCheck size={20} />} fechar={() => setFim(false)}>
         <p>O registro passa a valer como revisado por você. Para mudar depois, abra uma nova versão.</p>{ligada?.futura && <p className="aviso">O horário marcado ainda não chegou. A consulta continua agendada, e você a encerra depois pela agenda.</p>}{ligada?.aberta && <p>A consulta de {ligada.texto} fica como realizada, e entra a tarefa de montar o plano.</p>}
         {gravando && <p className="aviso">A gravação ainda está aberta. Pare e guarde antes de finalizar, para não perder o áudio.</p>}{erro && <p className="aviso erro" role="alert">{erro}</p>}
         <span className="acoes pe"><button type="button" className="botao discreto" onClick={() => setFim(false)}>Voltar</button><button type="button" className="botao" disabled={indo || gravando} onClick={() => void finalizar()}>{indo ? "Um instante…" : "Revisei e confirmo"}</button></span></Janela>}

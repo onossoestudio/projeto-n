@@ -15,7 +15,7 @@ export function Orbe({ motor }: { motor: Motor | null }) {
   return <>
     {(aberto || usado) && <aside className="bolha" hidden={!aberto} aria-label="Assistente" onKeyDown={(e) => { if (e.key === "Escape") setAberto(false); }}>
       <header><b>Assistente</b>
-        <span className="acoes"><Link className="icone" aria-label="Ver todas as conversas" title="Conversas" href="/assistente" onClick={() => setAberto(false)}><MessagesSquare size={17} aria-hidden /></Link><button type="button" className="icone" aria-label="Fechar assistente" onClick={() => setAberto(false)}><X size={17} aria-hidden /></button></span></header>
+        <span className="acoes"><Link className="icone" aria-label="Ver todas as conversas" title="Conversas" href="/assistente" onClick={() => setAberto(false)}><MessagesSquare size={16} aria-hidden /></Link><button type="button" className="icone" aria-label="Fechar assistente" onClick={() => setAberto(false)}><X size={16} aria-hidden /></button></span></header>
       {motor && MOTORES[motor].soDemo && <p className="aviso pequeno">Pelo {motor}: só pacientes de demonstração.</p>}{!motor && <p className="aviso pequeno">Sem chave de IA. As respostas são de teste.</p>}
       <Assistente paciente={paciente} conversa={null} inicial={[]} /></aside>}
     {paciente && !aberto && <button type="button" className="orbe" aria-label="Abrir assistente" title="Assistente" onClick={() => setAberto(true)}><Sparkles size={20} aria-hidden /></button>}

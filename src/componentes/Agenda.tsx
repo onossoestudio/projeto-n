@@ -34,15 +34,15 @@ export function Agenda({ a, base, completa, abrir = null }: { a: DadosAgenda; ba
   // Cancelada libera o horário, então só aparece quando alguém filtra por ela.
   const visiveis = a.consultas.filter((c) => (filtro === "todos" ? c.situacao !== "cancelada" : c.situacao === filtro) && (!termo || c.nome.toLowerCase().includes(termo.toLowerCase())));
   const visoes = (["dia", "semana", "mes"] as const).map((v) => [v, { dia: "Dia", semana: "Semana", mes: "Mês" }[v], { dia: RectangleVertical, semana: Columns3, mes: Grid3x3 }[v]] as const);
-  const setas = <span className="setas"><Link className="icone" scroll={false} aria-label="Anterior" href={ir(vizinho(a.dia, a.visao, -1))}><ChevronLeft size={17} aria-hidden /></Link><Link className="botao discreto" scroll={false} href={ir(a.hoje)}>Hoje</Link><Link className="icone" scroll={false} aria-label="Próximo" href={ir(vizinho(a.dia, a.visao, 1))}><ChevronRight size={17} aria-hidden /></Link></span>;
+  const setas = <span className="setas"><Link className="icone" scroll={false} aria-label="Anterior" href={ir(vizinho(a.dia, a.visao, -1))}><ChevronLeft size={16} aria-hidden /></Link><Link className="botao discreto" scroll={false} href={ir(a.hoje)}>Hoje</Link><Link className="icone" scroll={false} aria-label="Próximo" href={ir(vizinho(a.dia, a.visao, 1))}><ChevronRight size={16} aria-hidden /></Link></span>;
   const alternar = <span className="alternar" role="group" aria-label="Visão">{visoes.map(([v, n, Icone]) => <Link key={v} scroll={false} href={ir(a.dia, v)} aria-current={v === a.visao ? "true" : undefined} title={n} aria-label={n}>{completa ? <Icone size={16} aria-hidden /> : n}</Link>)}</span>;
   const quadro = <section className="cartela agenda" aria-label="Agenda">
     <div className="ferramentas">
       {completa ? <>{setas}<h2>{titulo(a)}</h2></> : <>{alternar}{setas}</>}
       <span className="empurra" />
-      {completa && (buscando ? <input type="search" autoFocus className="curta" placeholder="Buscar paciente" aria-label="Buscar paciente na agenda" value={termo} onChange={(e) => setTermo(e.target.value)} onBlur={() => !termo && setBuscando(false)} /> : <button type="button" className="icone" aria-label="Buscar na agenda" title="Buscar" onClick={() => setBuscando(true)}><Search size={17} aria-hidden /></button>)}
-      {completa && <button type="button" className="icone" aria-label="Imprimir" title="Imprimir" onClick={() => window.print()}><Printer size={17} aria-hidden /></button>}
-      {completa && a.funcao === "nutricionista" && <Link className="icone" href="/ajustes/agenda" aria-label="Google Agenda" title="Google Agenda"><CalendarDays size={17} aria-hidden /></Link>}
+      {completa && (buscando ? <input type="search" autoFocus className="curta" placeholder="Buscar paciente" aria-label="Buscar paciente na agenda" value={termo} onChange={(e) => setTermo(e.target.value)} onBlur={() => !termo && setBuscando(false)} /> : <button type="button" className="icone" aria-label="Buscar na agenda" title="Buscar" onClick={() => setBuscando(true)}><Search size={16} aria-hidden /></button>)}
+      {completa && <button type="button" className="icone" aria-label="Imprimir" title="Imprimir" onClick={() => window.print()}><Printer size={16} aria-hidden /></button>}
+      {completa && a.funcao === "nutricionista" && <Link className="icone" href="/ajustes/agenda" aria-label="Google Agenda" title="Google Agenda"><CalendarDays size={16} aria-hidden /></Link>}
       {pode && <MenuLink pagina={a.pagina} nutri={a.funcao === "nutricionista"} />}
       {completa && alternar}
       {pode && <button type="button" className="botao" onClick={() => setNovo({ dia: a.dia })}><Plus size={16} aria-hidden />{completa ? "Novo agendamento" : "Agendar"}</button>}
@@ -55,7 +55,7 @@ export function Agenda({ a, base, completa, abrir = null }: { a: DadosAgenda; ba
     {completa ? <div className="com-lado"><aside className="lado"><Calendario dia={a.dia} hoje={a.hoje} ir={ir} /><Situacoes consultas={a.consultas} filtro={filtro} mudar={setFiltro} visao={a.visao} /></aside>{quadro}</div> : quadro}
     {novo && pode && <NovoAtendimento pessoas={a.pessoas} avulsos={a.avulsos} hoje={a.hoje} inicio={novo} fechar={fecharNovo} />}
     {consulta && <Detalhe c={consulta} avulsos={a.avulsos} funcao={a.funcao} fechar={() => setAberta(null)} />}
-    {bloqueio && <Janela titulo={bloqueio.motivo || "Horário bloqueado"} sobre="Bloqueio" icone={<Ban size={18} />} fechar={() => setBloqueio(null)}><p>{maiuscula(diaLongo(bloqueio.inicio))}, das {hora(bloqueio.inicio)} às {hora(bloqueio.fim)}.</p>{pode && <Formulario acao={liberarHorario} botao="Liberar horário"><input type="hidden" name="id" value={bloqueio.id} /></Formulario>}</Janela>}
+    {bloqueio && <Janela titulo={bloqueio.motivo || "Horário bloqueado"} sobre="Bloqueio" icone={<Ban size={20} />} fechar={() => setBloqueio(null)}><p>{maiuscula(diaLongo(bloqueio.inicio))}, das {hora(bloqueio.inicio)} às {hora(bloqueio.fim)}.</p>{pode && <Formulario acao={liberarHorario} botao="Liberar horário"><input type="hidden" name="id" value={bloqueio.id} /></Formulario>}</Janela>}
   </>;
 }
 
@@ -66,7 +66,7 @@ function Grade({ a, consultas, ir, abrir, abrirBloqueio, marcar }: { a: DadosAge
   const agora = new Date(), qa = quarto(agora) - de * 4;
   const lugar = (ini: number, fim: number) => { const i = Math.max(0, ini - de * 4); return `q${i} t${Math.max(1, Math.min(n * 4, fim - de * 4) - i)}`; };
   const doDia = (dia: string, x: { inicio: Date; fim: Date }) => { const i = dataISO(x.inicio), f = dataISO(x.fim); return i > dia || f < dia ? null : lugar(i < dia ? 0 : quarto(x.inicio), f > dia ? 96 : Math.ceil((Number(hora(x.fim).slice(0, 2)) * 60 + Number(hora(x.fim).slice(3))) / 15)); };
-  return <div className="rolagem quadro" ref={(e) => { if (e && de < 7 && !e.dataset.aberto) { e.dataset.aberto = "sim"; e.scrollTop = (7 - de) * 48; } }}><div className={`grade n${a.dias.length} h${n}`}>
+  return <div className="rolagem quadro" ref={(e) => { if (e && de < 7 && !e.dataset.aberto) { e.dataset.aberto = "sim"; e.scrollTop = (7 - de) * 64; } }}><div className={`grade n${a.dias.length} h${n}`}>
     <div className="canto" />
     {a.dias.map((d) => <Link key={d} scroll={false} className="cab-dia" href={ir(d, "dia")} aria-current={d === a.hoje ? "date" : undefined}><small>{semanaTexto(d)}</small><b>{d.slice(8)}</b></Link>)}
     <div className="horas" aria-hidden>{Array.from({ length: n }, (_, i) => <span key={i}>{String(de + i).padStart(2, "0")}</span>)}</div>
@@ -100,9 +100,9 @@ function MenuLink({ pagina, nutri }: { pagina: PaginaPublica; nutri: boolean }) 
   const no_ar = pagina?.publicada && pagina.aceita;
   return <Suspenso rotulo="Link de agendamento" classe="botao discreto" botao={<><Link2 size={16} aria-hidden /><span className="so-largo">Link</span></>}>
     <p className="sobre">Link de agendamento</p><p className="suave pequeno">{no_ar ? "No ar. Cada pedido espera sua confirmação." : pagina ? "Pausado: ninguém consegue pedir horário." : "Ainda não configurado."}</p>
-    <div className="menu">{pagina && <button type="button" data-fecha onClick={() => void navigator.clipboard.writeText(pagina.url).then(() => avisar("Link copiado."))}><Copy size={15} aria-hidden />Copiar link</button>}
-      {nutri && pagina && <button type="button" data-fecha onClick={() => void pausarPedidos(!pagina.aceita).then((r) => avisar(r.erro ?? r.ok ?? ""))}>{pagina.aceita ? <Pause size={15} aria-hidden /> : <Play size={15} aria-hidden />}{pagina.aceita ? "Pausar pedidos" : "Voltar a receber"}</button>}
-      {nutri && <Link href="/ajustes/pagina"><Settings size={15} aria-hidden />Configurar</Link>}{nutri && <Link href="/personalizacao"><Palette size={15} aria-hidden />Identidade visual</Link>}</div></Suspenso>;
+    <div className="menu">{pagina && <button type="button" data-fecha onClick={() => void navigator.clipboard.writeText(pagina.url).then(() => avisar("Link copiado."))}><Copy size={16} aria-hidden />Copiar link</button>}
+      {nutri && pagina && <button type="button" data-fecha onClick={() => void pausarPedidos(!pagina.aceita).then((r) => avisar(r.erro ?? r.ok ?? ""))}>{pagina.aceita ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}{pagina.aceita ? "Pausar pedidos" : "Voltar a receber"}</button>}
+      {nutri && <Link href="/ajustes/pagina"><Settings size={16} aria-hidden />Configurar</Link>}{nutri && <Link href="/personalizacao"><Palette size={16} aria-hidden />Identidade visual</Link>}</div></Suspenso>;
 }
 
 export function EscolherPessoa({ pessoas, inicial }: { pessoas: Pessoa[]; inicial?: string }) {
@@ -132,7 +132,7 @@ const Observacao = ({ inicial }: { inicial?: string | null }) => <label classNam
 
 export function NovoAtendimento({ pessoas, avulsos, hoje, inicio, fechar }: { pessoas: Pessoa[]; avulsos: Avulso[]; hoje: string; inicio: NonNullable<Abrir>; fechar: () => void }) {
   const [aba, setAba] = useState(inicio.aba ?? "consulta"), dia = inicio.dia ?? hoje, de = inicio.de ?? "09:00";
-  return <Janela titulo={aba === "consulta" ? "Novo atendimento" : "Bloquear horário"} sobre="Agenda" icone={aba === "consulta" ? <CalendarPlus size={18} /> : <Ban size={18} />} fechar={fechar}>
+  return <Janela titulo={aba === "consulta" ? "Novo atendimento" : "Bloquear horário"} sobre="Agenda" icone={aba === "consulta" ? <CalendarPlus size={20} /> : <Ban size={20} />} fechar={fechar}>
     <div className="alternar largo" role="group" aria-label="O que marcar">{(["consulta", "bloquear"] as const).map((x) => <button type="button" key={x} aria-pressed={aba === x} onClick={() => setAba(x)}>{x === "consulta" ? "Consulta" : "Bloquear horário"}</button>)}</div>
     {aba === "consulta" ? <Formulario key="c" acao={marcarConsulta} botao="Agendar" className="campos"><EscolherPessoa pessoas={pessoas} inicial={inicio.paciente} /><Tipo inicial="retorno" /><Cobranca avulsos={avulsos} /><Quando dia={dia} de={de} ate={somarMin(de, 60)} /><Modalidade inicial="presencial" /><Observacao /></Formulario>
       : <Formulario key="b" acao={bloquearHorario} botao="Bloquear" className="campos"><Quando dia={dia} de={de} ate={somarMin(de, 60)} /><label className="campo">Motivo<input name="motivo" maxLength={120} /><small>Opcional. A equipe consegue ver.</small></label></Formulario>}
@@ -140,7 +140,7 @@ export function NovoAtendimento({ pessoas, avulsos, hoje, inicio, fechar }: { pe
 }
 export function Detalhe({ c, avulsos, funcao, fechar }: { c: LinhaConsulta; avulsos: Avulso[]; funcao: Funcao; fechar: () => void }) {
   const aberta = c.situacao === "agendada" || c.situacao === "confirmada", muda = aberta && funcao !== "estagiaria";
-  return <Janela titulo={c.nome} sobre="Agendamento" icone={<CalendarDays size={18} />} fechar={fechar}>
+  return <Janela titulo={c.nome} sobre="Agendamento" icone={<CalendarDays size={20} />} fechar={fechar}>
     <div className="linha"><span className={`situacao ${c.situacao}`}>{SITUACAO[c.situacao]}</span><Link href={`/pacientes/${c.paciente_id}`}>Abrir ficha</Link></div>
     <AcoesConsulta c={c} funcao={funcao} />
     {muda ? <Formulario acao={editarConsulta} botao="Salvar" className="campos"><input type="hidden" name="id" value={c.id} /><Tipo inicial={c.tipo} /><Cobranca avulsos={avulsos} id={c.servico_id} nome={c.servico} /><Quando dia={dataISO(c.inicio)} de={hora(c.inicio)} ate={hora(c.fim)} /><Modalidade inicial={c.modalidade} link={c.link_chamada} /><Observacao inicial={c.observacao} /></Formulario>

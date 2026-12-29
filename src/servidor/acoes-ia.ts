@@ -7,7 +7,7 @@ import { citados, semNome } from "@/nucleo/citado";
 import { MARCADORES, type Resultado } from "@/nucleo/exames";
 import { CAMPOS, gordura, type Medidas, type Metodo } from "@/nucleo/medidas";
 import { CHAVES, NUTRIENTES } from "@/nucleo/nutrientes";
-import { alterar, Aviso, id, ler, numero, traduzir, type Estado } from "./acao";
+import { alterar, Aviso, id, ler, traduzir, type Estado } from "./acao";
 import { deposito } from "./arquivos";
 import { dados } from "./contexto";
 import { historiaDe, rotinaDe } from "./historia";
@@ -266,11 +266,4 @@ export async function respostaParaProntuario(conversa: string, indice: number): 
     if (!c?.paciente_id || m?.de !== "ia") throw new Error("nao_encontrado");
     return { paciente: c.paciente_id, id: (await tx.query<{ id: string }>("insert into app.registro_clinico (consultorio_id, criado_por, paciente_id, data, titulo, hipotese, origem) values ($1,$2,$3,$4,'Nota do assistente',$5,'ia') returning id", [q.consultorioId, q.usuarioId, c.paciente_id, hoje(), m.texto.slice(0, 20000)])).rows[0]!.id };
   }));
-}
-export async function salvarLimiteIA(_: Estado, form: FormData): Promise<Estado> {
-  const r = ler(z.object({ limite: numero(0, 1000, "Limite") }), form);
-  if ("erro" in r) return r;
-  try { await dados((tx) => alterar(tx, "update app.consultorio set regras = regras || jsonb_build_object('ia_limite', $1::numeric) returning id", [r.valor.limite])); } catch (e) { return traduzir(e); }
-  revalidatePath("/", "layout");
-  return { ok: "Limite salvo." };
 }

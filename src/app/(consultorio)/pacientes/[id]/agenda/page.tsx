@@ -16,5 +16,5 @@ export default async function P({ params }: { params: Promise<{ id: string }> })
   const lista = (cs: LinhaConsulta[], edita: boolean) => <ul className="lista">{cs.map((c) => <li key={c.id}><Consulta c={c} funcao={funcao} />{edita && nutri && <EditarConsulta avulsos={avulsos} c={c} funcao={funcao} botao="Remarcar ou editar" />}</li>)}</ul>;
   return <><Cabeca sobre="Agenda" titulo={p.nome}>{l.length > 0 && marcar}</Cabeca>
     {l.length ? <div className="pilha"><section className="cartela"><h2>Próximas</h2>{proximas.length ? lista(proximas, true) : <p className="vazio">Nenhum horário marcado.</p>}</section>{antes.length > 0 && <section className="cartela"><h2>Anteriores</h2>{lista(antes, false)}</section>}</div>
-      : <section className="cartela"><Vazia icone={<CalendarDays size={22} />} titulo="Nenhum horário marcado" acoes={marcar}>Os horários desta pessoa aparecem aqui e na agenda.</Vazia></section>}</>;
+      : <section className="cartela"><Vazia icone={<CalendarDays size={24} />} titulo="Nenhum horário marcado" acoes={marcar}>Os horários desta pessoa aparecem aqui e na agenda.</Vazia></section>}</>;
 }

@@ -24,24 +24,24 @@ function ativo(itens: Item[], rota: string) {
 export type Pendencia = { href: string; texto: string };
 export function Topo({ funcao, consultorio, logo, nome, pendencias }: { funcao: Funcao; consultorio: string; logo: string | null; nome: string; pendencias: Pendencia[] }) {
   const rota = usePathname(), itens = ITENS[funcao], aqui = ativo(itens, rota), nutri = funcao === "nutricionista";
-  const elo = ([href, texto, Icone]: Item) => <Link key={href} href={href} aria-current={href === aqui ? "page" : undefined} title={texto} aria-label={texto}><Icone size={17} aria-hidden /><span>{texto}</span></Link>;
+  const elo = ([href, texto, Icone]: Item) => <Link key={href} href={href} aria-current={href === aqui ? "page" : undefined} title={texto} aria-label={texto}><Icone size={16} aria-hidden /><span>{texto}</span></Link>;
   return <>
     <header className="cabine">
       <Link href="/" className="marca">{logo ? <img src={`/api/arquivos/${logo}`} alt={consultorio} /> : consultorio}</Link>
       <nav className={nutri ? "trilho" : "trilho nomes"} aria-label="Principal">{itens.map(elo)}</nav>
       <div className="lado-direito">
         <SeloGravacao />
-        {nutri && <Link className="botao so-largo" href="/ajustes/dados"><Download size={15} aria-hidden />Meus dados</Link>}
+        {nutri && <Link className="botao so-largo" href="/ajustes/dados"><Download size={16} aria-hidden />Meus dados</Link>}
         {nutri && <button type="button" className="icone orbe-mini" aria-label="Abrir assistente" title="Assistente" onClick={abrirAssistente}><Sparkles size={16} aria-hidden /></button>}
-        <button type="button" className="icone" aria-label="Esconder nomes e valores" title="Modo privacidade" onClick={esconder}><Eye size={18} aria-hidden className="visto" /><EyeOff size={18} aria-hidden className="oculto" /></button>
-        <Suspenso rotulo={pendencias.length ? `Pendências: ${pendencias.length}` : "Pendências"} botao={<><Bell size={18} aria-hidden />{pendencias.length > 0 && <span className="conta-sino">{pendencias.length}</span>}</>}>
+        <button type="button" className="icone" aria-label="Esconder nomes e valores" title="Modo privacidade" onClick={esconder}><Eye size={20} aria-hidden className="visto" /><EyeOff size={20} aria-hidden className="oculto" /></button>
+        <Suspenso rotulo={pendencias.length ? `Pendências: ${pendencias.length}` : "Pendências"} botao={<><Bell size={20} aria-hidden />{pendencias.length > 0 && <span className="conta-sino">{pendencias.length}</span>}</>}>
           <p className="sobre">Pendências</p>{pendencias.length ? <div className="menu">{pendencias.map((p) => <Link key={p.href + p.texto} href={p.href}>{p.texto}</Link>)}</div> : <p className="suave pequeno">Nada esperando por você.</p>}</Suspenso>
         <Suspenso rotulo="Conta" classe="cracha" botao={<><span className="iniciais" aria-hidden>{iniciaisDe(nome)}</span><span className="so-largo"><b>{nome.split(" ")[0]}</b><small>{NOME_FUNCAO[funcao]}</small></span></>}><MenuConta nutri={nutri} /></Suspenso>
       </div>
     </header>
     {/* No celular cabem cinco embaixo: o resto fica em Mais. */}
     <nav className="menu principal" aria-label="Principal, celular">{itens.slice(0, itens.length > 5 ? 4 : 5).map(elo)}
-      {itens.length > 5 && <Suspenso rotulo="Mais" classe={itens.slice(4).some(([h]) => h === aqui) ? "mais atual" : "mais"} botao={<><Ellipsis size={17} aria-hidden /><span>Mais</span></>}><div className="menu">{itens.slice(4).map(elo)}</div></Suspenso>}</nav>
+      {itens.length > 5 && <Suspenso rotulo="Mais" classe={itens.slice(4).some(([h]) => h === aqui) ? "mais atual" : "mais"} botao={<><Ellipsis size={16} aria-hidden /><span>Mais</span></>}><div className="menu">{itens.slice(4).map(elo)}</div></Suspenso>}</nav>
   </>;
 }
 function trocarTema() {
@@ -59,7 +59,7 @@ async function sair() { await conta.signOut(); window.location.assign("/entrar")
 function MenuConta({ nutri }: { nutri: boolean }) {
   return <div className="menu">
     {nutri && <Link href="/ajustes"><UserRound size={16} aria-hidden />Perfil</Link>}
-    {nutri && <Link href="/ajustes/ia"><Plug size={16} aria-hidden />Conexões de IA</Link>}
+    {nutri && <Link href="/ajustes/ia"><Plug size={16} aria-hidden />Inteligência artificial</Link>}
     <Link href="/equipe"><Users size={16} aria-hidden />Equipe</Link>
     {nutri && <Link href="/ajustes/regras"><Settings size={16} aria-hidden />Ajustes</Link>}
     <button type="button" onClick={trocarTema}><Sun size={16} aria-hidden className="sol" /><Moon size={16} aria-hidden className="lua" />Claro ou escuro</button>

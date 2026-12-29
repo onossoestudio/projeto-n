@@ -60,7 +60,7 @@ export default async function Cadastro({ params }: { params: Promise<{ id: strin
         <section className="cartela"><h2>{p.arquivado_em ? "Paciente arquivado" : "Arquivar"}</h2><p className="suave">{p.arquivado_em ? "Reative para voltar à lista." : "Sai da lista de ativos. Nada é apagado."}</p>
           <div className="acoes"><Formulario acao={arquivarPaciente} botao={p.arquivado_em ? "Reativar paciente" : "Arquivar paciente"} tipo="discreto" confirmar={p.arquivado_em ? undefined : "Confirmar arquivamento"}><input type="hidden" name="id" value={id} /><input type="hidden" name="arquivar" value={p.arquivado_em ? "nao" : "sim"} /></Formulario>
             {nutri && <form method="post" action="/api/exportar"><input type="hidden" name="paciente" value={id} /><button className="botao discreto">Baixar ficha completa</button></form>}</div>
-          {nutri && <p className="suave pequeno">A ficha completa leva os dados e os anexos para entregar à pessoa, quando ela pedir. Fica no histórico.</p>}</section>
+          {nutri && <p className="suave pequeno">A ficha completa leva os dados e os anexos para entregar à pessoa, quando ela pedir.</p>}</section>
       </aside></div>
     </>
   );

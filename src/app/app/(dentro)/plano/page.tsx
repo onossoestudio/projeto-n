@@ -10,7 +10,7 @@ export const metadata = { title: "Plano" };
 export default async function P({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
   const { ver } = await searchParams, i = await inicio();
   const d = await doPaciente(async (tx) => { const l = await planosDe(tx), qual = [...l.atuais, ...l.antigos].find((p) => p.id === ver) ?? l.hoje ?? l.atuais[0] ?? l.antigos[0]; return { ...l, qual, c: qual && (await entregue(tx, qual.id)) }; });
-  if (!d.qual || !d.c?.folha) return <><h1>Plano</h1><section className="cartela"><Vazia icone={<Utensils size={22} />} titulo="Seu plano ainda não chegou">Ele aparece aqui quando {i.profissional} liberar.</Vazia></section></>;
+  if (!d.qual || !d.c?.folha) return <><h1>Plano</h1><section className="cartela"><Vazia icone={<Utensils size={24} />} titulo="Seu plano ainda não chegou">Ele aparece aqui quando {i.profissional} liberar.</Vazia></section></>;
   const p = partesDoPlano(d.c.folha.blocos, d.c.refeicoes, i.calorias), antigo = !d.atuais.some((x) => x.id === d.qual!.id), r = !antigo && d.qual.id === d.hoje?.id ? proxima(p.refeicoes, agora().hora) : null;
   return <><header className="pac-ola"><h1>{d.qual.titulo}</h1><p className="suave">{antigo ? "Plano anterior, liberado" : "Liberado"} em {diaCurto(d.qual.criado_em)}</p></header>
     {d.atuais.length > 1 && <div className="alternar largo rola" role="group" aria-label="Qual plano">{d.atuais.map((x) => <Link key={x.id} href={`/app/plano?ver=${x.id}`} aria-current={x.id === d.qual!.id ? "true" : undefined}>{x.titulo}</Link>)}</div>}

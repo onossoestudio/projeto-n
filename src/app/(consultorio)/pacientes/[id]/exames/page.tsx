@@ -31,7 +31,7 @@ export default async function P({ params, searchParams }: { params: Promise<{ id
     <>
       <Cabeca sobre="Exames" titulo={p.nome}>{l.length > 0 && <>{ler}{nova}</>}</Cabeca>
       {nutri && <div className="abas"><span aria-current="page">Resultados</span><Link href={`/pacientes/${id}/documentos?categoria=pedido_exames`}>Pedidos</Link></div>}
-      {!c ? <section className="cartela"><Vazia icone={<FlaskConical size={22} />} titulo="Nenhum exame ainda" acoes={<>{nova}{ler}</>}>Digite os resultados ou leia de um laudo. A faixa é sempre a do laboratório.</Vazia></section> : <>
+      {!c ? <section className="cartela"><Vazia icone={<FlaskConical size={24} />} titulo="Nenhum exame ainda" acoes={<>{nova}{ler}</>}>Digite os resultados ou leia de um laudo. A faixa é sempre a do laboratório.</Vazia></section> : <>
         <nav className="pilulas" aria-label="Coletas">{l.map((x) => <Link key={x.id} scroll={false} href={`?coleta=${x.id}`} aria-current={x.id === c.id ? "true" : undefined}>{dataBR(x.data)}</Link>)}</nav>
         <section className="cartela"><div className="linha titulo"><div><p className="sobre">{c.laboratorio ?? "Coleta"}. {c.estado === "revisado" ? "Revisada" : "Rascunho"}{c.origem === "documento" && ", lida de documento"}</p><h2>{c.resultados.length} {c.resultados.length === 1 ? "marcador" : "marcadores"}{fora > 0 && `, ${fora} fora da faixa`}</h2></div>
           <span className="acoes"><Imprimir /><Link className="botao discreto" href={`/pacientes/${id}/exames/${c.id}`}>{c.estado === "revisado" ? "Abrir coleta" : "Editar e revisar"}</Link>{c.estado === "rascunho" && <AcaoItem fazer={{ que: "arquivar", tabela: "coleta", id: c.id }} botao="Arquivar" confirmar="Confirmar" />}</span></div>

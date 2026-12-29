@@ -20,7 +20,7 @@ export function Janela({ fechar, titulo, sobre, icone, larga, children }: Cara &
       onMouseDown={(e) => { if (e.target === caixa.current) sair(); }} onClick={(e) => { const a = (e.target as Element).closest("a[href]"); if (a && !a.hasAttribute("target")) fechar(); }}>
       <div className="janela-corpo">
         <header>{icone && <span className="selo" aria-hidden>{icone}</span>}<div>{sobre && <p className="sobre">{sobre}</p>}<h2 id={nome}>{titulo}</h2></div>
-          <button type="button" className="icone" aria-label="Fechar" onClick={sair}><X size={18} aria-hidden /></button></header>
+          <button type="button" className="icone" aria-label="Fechar" onClick={sair}><X size={20} aria-hidden /></button></header>
         <Fechar.Provider value={fechar}>{children}</Fechar.Provider>
       </div>
     </dialog>
@@ -38,7 +38,7 @@ export function Avisos() {
     window.addEventListener("aviso", ouvir);
     return () => { window.removeEventListener("aviso", ouvir); clearTimeout(t); };
   }, []);
-  return <div className="avisos" role="status">{texto && <p className="pilula">{texto}<button type="button" className="icone" aria-label="Fechar aviso" onClick={() => setTexto("")}><X size={15} aria-hidden /></button></p>}</div>;
+  return <div className="avisos" role="status">{texto && <p className="pilula">{texto}<button type="button" className="icone" aria-label="Fechar aviso" onClick={() => setTexto("")}><X size={16} aria-hidden /></button></p>}</div>;
 }
 /** Botão que abre uma lista logo abaixo. Fecha ao clicar fora, em um link ou com Esc. */
 export function Suspenso({ botao, rotulo, classe = "icone", lado = "direita", children }: { botao: ReactNode; rotulo: string; classe?: string; lado?: "direita" | "esquerda"; children: ReactNode }) {

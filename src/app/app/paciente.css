@@ -1,30 +1,30 @@
 /* Espaço do paciente: celular primeiro, uma coluna, navegação embaixo. */
-.pac { min-height: 100dvh; padding: 0 14px calc(92px + env(safe-area-inset-bottom)); }
-.pac > main { max-width: 640px; margin: 0 auto; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
-.pac-topo { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 6px; padding: calc(10px + env(safe-area-inset-top)) 0 10px; }
+.pac { min-height: 100dvh; padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
+.pac > main { max-width: 640px; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.pac-topo { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 0 8px; }
 .pac-topo .iniciais { text-decoration: none; }
-.pac-ola { padding: 4px 2px; }
+.pac-ola { padding: 4px 4px; }
 .pac .topo { margin-bottom: 0; }
-.pac-nav { position: fixed; z-index: 20; inset: auto 0 0; display: flex; justify-content: center; background: var(--vidro-denso); -webkit-backdrop-filter: var(--fosco); backdrop-filter: var(--fosco); border-top: 1px solid var(--linha); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
-.pac-nav a { flex: 1; max-width: 128px; min-height: 50px; display: grid; place-items: center; align-content: center; gap: 3px; border-radius: 12px; font-size: 12px; text-decoration: none; color: var(--texto-2); }
+.pac-nav { position: fixed; z-index: 20; inset: auto 0 0; display: flex; justify-content: center; background: var(--vidro-denso); -webkit-backdrop-filter: var(--fosco); backdrop-filter: var(--fosco); border-top: 1px solid var(--linha); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+.pac-nav a { flex: 1; max-width: 128px; min-height: 48px; display: grid; place-items: center; align-content: center; gap: 4px; border-radius: 8px; font-size: 14px; line-height: 20px; text-decoration: none; color: var(--texto-2); }
 .pac-nav a[aria-current] { color: var(--texto); font-weight: 650; background: var(--toque); }
-.pac .avisos { bottom: calc(84px + env(safe-area-inset-bottom)); }
-.pac .botao { min-height: 44px; }
+.pac .avisos { bottom: calc(88px + env(safe-area-inset-bottom)); }
+.pac .botao { min-height: 48px; }
 .pac .cartela:has(> .vazia) { min-height: 0; }
 .pac .alternar.largo { margin: 0; } .pac .alternar.rola { overflow-x: auto; } .pac .alternar :is(a, button) { min-height: 40px; white-space: nowrap; }
-.faixa { display: flex; align-items: center; gap: 14px; text-decoration: none; } .faixa > svg { flex: none; } .faixa > span:not(.acoes) { display: grid; gap: 2px; min-width: 0; }
+.faixa { display: flex; align-items: center; gap: 16px; text-decoration: none; } .faixa > svg { flex: none; } .faixa > span:not(.acoes) { display: grid; gap: 4px; min-width: 0; }
 section.faixa { justify-content: space-between; flex-wrap: wrap; }
-.copos { display: flex; gap: 8px; align-items: center; margin-top: 12px; } .copos .botao { flex: 1; padding: 0 4px; gap: 5px; white-space: nowrap; }
-.folha-tela { display: grid; gap: 10px; } .folha-tela img { width: 100%; border-radius: 12px; } .folha-tela .itens li { padding: 9px 0; border-top: 1px solid var(--linha); } .folha-tela .itens li:first-child { border-top: 0; }
-.linha-item { display: flex; justify-content: space-between; gap: 14px; } .linha-item b { font-weight: 550; } .linha-item > span { text-align: right; color: var(--texto-2); }
-.trocas { margin-top: 4px; } .trocas summary { font-size: 13px; color: var(--texto-2); padding: 4px 0; } .trocas[open] > summary { margin-bottom: 4px; } .trocas ul { padding-left: 14px; font-size: 14px; }
-.folha-tela + .acoes { margin-top: 14px; }
-.registro { display: grid; gap: 12px; } .registro > img { width: 100%; max-height: 460px; object-fit: cover; border-radius: 12px; } .registro details { margin: 0; } .registro details form + form { margin-top: 14px; }
-.conversa-diario { display: grid; gap: 8px; } .conversa-diario li { padding: 9px 12px; border: 1px solid var(--linha); border-radius: 12px; font-size: 14px; } .conversa-diario .equipe { background: var(--lateral); }
-.foto-nova { display: grid; place-items: center; gap: 8px; min-height: 150px; border: 1px dashed var(--campo); border-radius: 14px; cursor: pointer; overflow: hidden; position: relative; } .foto-nova img { width: 100%; max-height: 300px; object-fit: contain; } .foto-nova input { position: absolute; inset: 0; opacity: 0; height: 100%; cursor: pointer; } .foto-nova:focus-within { outline: 2px solid var(--texto); outline-offset: 2px; }
-.compras li { border-top: 1px solid var(--linha); } .compras li:first-child { border-top: 0; } .compras .marcar { align-items: center; min-height: 44px; } .compras .marcar span:nth-child(2) { flex: 1; } .compras :checked ~ span { text-decoration: line-through; color: var(--texto-2); }
-.pac-lista a { display: flex; align-items: center; gap: 14px; min-height: 54px; margin: -13px 0; text-decoration: none; }
-ol.passos { display: grid; gap: 8px; padding-left: 20px; margin: 8px 0 0; }
-.pac-lista > li:first-child { border-top: 0; } .pac-lista > li:last-child { border-bottom: 0; } .pac-lista { padding-block: 6px; }
-.conta .cartela form { margin-top: 14px; }
-.comparar .par { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; } .comparar :is(th, td) { padding-inline: 0 8px; font-variant-numeric: tabular-nums; } .comparar :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; } .comparar :is(th, td):last-child { padding-right: 0; }
+.copos { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .copos .botao { flex: 1; padding: 0 4px; gap: 4px; white-space: nowrap; }
+.folha-tela { display: grid; gap: 8px; } .folha-tela img { width: 100%; border-radius: 8px; } .folha-tela .itens li { padding: 8px 0; border-top: 1px solid var(--linha); } .folha-tela .itens li:first-child { border-top: 0; }
+.linha-item { display: flex; justify-content: space-between; gap: 16px; } .linha-item b { font-weight: 550; } .linha-item > span { text-align: right; color: var(--texto-2); }
+.trocas { margin-top: 4px; } .trocas summary { font-size: 14px; line-height: 20px; color: var(--texto-2); padding: 4px 0; } .trocas[open] > summary { margin-bottom: 4px; } .trocas ul { padding-left: 16px; font-size: 16px; line-height: 24px; }
+.folha-tela + .acoes { margin-top: 16px; }
+.registro { display: grid; gap: 16px; } .registro > img { width: 100%; max-height: 464px; object-fit: cover; border-radius: 8px; } .registro details { margin: 0; } .registro details form + form { margin-top: 16px; }
+.conversa-diario { display: grid; gap: 8px; } .conversa-diario li { padding: 8px 16px; border: 1px solid var(--linha); border-radius: 8px; font-size: 16px; line-height: 24px; } .conversa-diario .equipe { background: var(--lateral); }
+.foto-nova { display: grid; place-items: center; gap: 8px; min-height: 152px; border: 1px dashed var(--campo); border-radius: 16px; cursor: pointer; overflow: hidden; position: relative; } .foto-nova img { width: 100%; max-height: 304px; object-fit: contain; } .foto-nova input { position: absolute; inset: 0; opacity: 0; height: 100%; cursor: pointer; } .foto-nova:focus-within { outline: 2px solid var(--texto); outline-offset: 2px; }
+.compras li { border-top: 1px solid var(--linha); } .compras li:first-child { border-top: 0; } .compras .marcar { align-items: center; min-height: 48px; } .compras .marcar span:nth-child(2) { flex: 1; } .compras :checked ~ span { text-decoration: line-through; color: var(--texto-2); }
+.pac-lista a { display: flex; align-items: center; gap: 16px; min-height: 56px; margin: -16px 0; text-decoration: none; }
+ol.passos { display: grid; gap: 8px; padding-left: 24px; margin: 8px 0 0; }
+.pac-lista > li:first-child { border-top: 0; } .pac-lista > li:last-child { border-bottom: 0; } .pac-lista { padding-block: 8px; }
+.conta .cartela form { margin-top: 16px; }
+.comparar .par { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; } .comparar :is(th, td) { padding-inline: 0 8px; font-variant-numeric: tabular-nums; } .comparar :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; } .comparar :is(th, td):last-child { padding-right: 0; }

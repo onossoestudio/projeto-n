@@ -24,7 +24,7 @@ export default async function P({ params }: { params: Promise<{ id: string }> })
   }));
   const i = d.av && imc(d.av.medidas), ultima = d.itens.find((x) => x.conduta.trim()), novo = nutri && <Novo paciente={id} que="prontuario" botao="Adicionar registro" icone={<Plus size={16} aria-hidden />} />;
   return (
-    <><Cabeca sobre="Prontuário" titulo={p.nome}>{d.itens.length > 0 && <><Imprimir />{nutri && <Formulario acao={resumirHistorico} botao="Resumir histórico" icone={<Sparkles size={15} aria-hidden />} tipo="discreto" confirmar="Criar rascunho com IA"><input type="hidden" name="paciente" value={id} /></Formulario>}{novo}</>}</Cabeca>
+    <><Cabeca sobre="Prontuário" titulo={p.nome}>{d.itens.length > 0 && <><Imprimir />{nutri && <Formulario acao={resumirHistorico} botao="Resumir histórico" icone={<Sparkles size={16} aria-hidden />} tipo="discreto" confirmar="Criar rascunho com IA"><input type="hidden" name="paciente" value={id} /></Formulario>}{novo}</>}</Cabeca>
       {d.itens.length ? <div className="com-painel"><ol className="registros">{d.itens.map((r) => <li key={r.id} className="cartela"><div className="linha titulo"><div><p className="sobre">{dataBR(r.data)}</p><h2><Link href={`/pacientes/${id}/prontuario/${r.id}`}>{r.titulo}</Link></h2></div><span className={r.estado === "revisado" ? "selo-estado" : "selo-estado cheio"}>{r.estado === "revisado" ? "Revisado" : "Rascunho"}</span></div>
           {PARTES.filter(([k]) => r[k].trim()).map(([k, t]) => <div key={k} className="parte"><h3>{t}</h3><p className="quebra">{r[k]}{r[k].length === 1500 && "…"}</p></div>)}
           {!PARTES.some(([k]) => r[k].trim()) && <p className="vazio">Em branco.</p>}{(r.origem === "ia" || r.versao > 1) && <p className="suave pequeno">{[r.origem === "ia" && "Feito com apoio de IA", r.versao > 1 && `Versão ${r.versao}`].filter(Boolean).join(". ")}</p>}</li>)}</ol>
@@ -32,6 +32,6 @@ export default async function P({ params }: { params: Promise<{ id: string }> })
           <div><dt>Última avaliação</dt><dd>{d.av ? dataBR(d.av.data) : "Nenhuma"}</dd></div>{d.av?.medidas.peso && <div><dt>Peso</dt><dd>{num(d.av.medidas.peso)} kg</dd></div>}{i && <div><dt>IMC</dt><dd>{num(i)}</dd></div>}
           <div><dt>Plano em uso</dt><dd>{d.plano ? <Link href={`/pacientes/${id}/planos/${d.plano.id}`}>{d.plano.nome}</Link> : "Nenhum liberado"}</dd></div><div><dt>Registros</dt><dd>{d.itens.length}</dd></div></dl>
           {ultima && <><h3>Última conduta</h3><p className="quebra pequeno">{ultima.conduta.slice(0, 600)}</p></>}</aside></div>
-        : <section className="cartela"><Vazia icone={<ClipboardList size={22} />} titulo="Nenhum registro ainda" acoes={novo}>Cada evolução separa o que foi dito, o que foi medido e o que é hipótese.</Vazia></section>}</>
+        : <section className="cartela"><Vazia icone={<ClipboardList size={24} />} titulo="Nenhum registro ainda" acoes={novo}>Cada evolução separa o que foi dito, o que foi medido e o que é hipótese.</Vazia></section>}</>
   );
 }

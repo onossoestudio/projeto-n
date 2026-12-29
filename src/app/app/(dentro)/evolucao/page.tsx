@@ -23,5 +23,5 @@ export default async function P() {
         {l.length < 2 && <p className="suave">O gráfico e a comparação aparecem a partir da segunda avaliação.</p>}</section>
       {quadro && <Comparar quadro={quadro} />}
       <ul className="pilha">{l.map(({ id, c }) => <li key={id}><Link href={`/app/entrega/${id}`} className="cartela faixa"><span><b>{dataBR(c.data!)}</b><span className="suave">{[!i.sem_peso && c.medidas?.peso && `${num(c.medidas.peso)} kg`, c.medidas?.c_cintura && `cintura ${num(c.medidas.c_cintura)} cm`, c.gordura && `${num(c.gordura)}% de gordura por ${METODOS[c.metodo as Metodo].toLowerCase()}`].filter(Boolean).join(", ") || `Liberada em ${diaCurto(new Date(c.criado_em))}`}</span></span></Link></li>)}</ul></>
-      : <section className="cartela"><Vazia icone={<Scale size={22} />} titulo="Nenhuma avaliação liberada">Quando {i.profissional} liberar uma avaliação, ela aparece aqui.</Vazia></section>}</>;
+      : <section className="cartela"><Vazia icone={<Scale size={24} />} titulo="Nenhuma avaliação liberada">Quando {i.profissional} liberar uma avaliação, ela aparece aqui.</Vazia></section>}</>;
 }

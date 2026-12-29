@@ -20,5 +20,5 @@ export default async function P({ params }: { params: Promise<{ id: string }> })
   const l = await dados(async (tx) => (await tx.query<L>(`select * from (${partes.join(" union all ")}) x order by data desc limit 300`, [id])).rows);
   const meses = [...new Set(l.map((x) => x.data.slice(0, 7)))], nome = (m: string) => maiuscula(new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${m}-15T12:00:00Z`)));
   return <><Cabeca sobre="Linha do tempo" titulo={p.nome} /><section className="cartela">{l.length ? meses.map((m) => <div key={m} className="mes-linha"><h2>{nome(m)}</h2><ol className="linha-tempo">{l.filter((x) => x.data.startsWith(m)).map((x) => <li key={x.que + x.rota}><span className="suave numero">{dataBR(x.data).slice(0, 5)}</span><div><Link className="nome" href={`/pacientes/${id}${x.rota}`}>{x.que === "Consulta" ? TIPO[x.titulo] : x.titulo}</Link><p className="suave pequeno">{x.que}</p></div></li>)}</ol></div>)
-    : <Vazia icone={<History size={22} />} titulo="A história começa aqui">Consultas, avaliações, exames e planos liberados entram nesta linha, do mais novo ao mais antigo.</Vazia>}</section></>;
+    : <Vazia icone={<History size={24} />} titulo="A história começa aqui">Consultas, avaliações, exames e planos liberados entram nesta linha, do mais novo ao mais antigo.</Vazia>}</section></>;
 }

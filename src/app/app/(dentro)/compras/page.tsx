@@ -10,5 +10,5 @@ export default async function P() {
     return { chave: atuais.map((p) => p.id.slice(0, 8)).join("-"), grupos: [...m].map(([grupo, i]): Compra => ({ grupo, itens: [...i].map(([nome, gramas]) => ({ nome, gramas })) })) };
   });
   return <><Cabeca titulo="Compras" voltar={["/app/plano", "Voltar para o plano"]} />
-    {grupos.length ? <><Compras chave={chave} grupos={grupos} /><p className="suave pequeno">Peso pronto para consumo, pela primeira opção de cada refeição. Alimento cru ou com casca pede compra maior.</p></> : <section className="cartela"><Vazia icone={<ShoppingBasket size={22} />} titulo="Nenhuma lista ainda">A lista vem junto com o próximo plano liberado.</Vazia></section>}</>;
+    {grupos.length ? <><Compras chave={chave} grupos={grupos} /><p className="suave pequeno">Peso pronto para consumo, pela primeira opção de cada refeição. Alimento cru ou com casca pede compra maior.</p></> : <section className="cartela"><Vazia icone={<ShoppingBasket size={24} />} titulo="Nenhuma lista ainda">A lista vem junto com o próximo plano liberado.</Vazia></section>}</>;
 }
