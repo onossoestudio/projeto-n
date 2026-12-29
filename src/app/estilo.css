@@ -152,7 +152,7 @@ h1, h2, h3, .marca, [data-amostra] :is(b, strong) { font-family: var(--titulo); 
 .coluna-dia > * { grid-column: 1; }
 .vaga { border: 0; border-bottom: 1px solid transparent; background: none; padding: 0; cursor: pointer; } .vaga:nth-child(even) { border-bottom-color: var(--linha); } .vaga:disabled { cursor: default; } .vaga:not(:disabled):hover { background: var(--toque); }
 .compromisso, .bloqueio { z-index: 1; margin: 1px 4px 1px 4px; padding: 0 8px; overflow: hidden; border-radius: 8px; border: 1px solid var(--texto); background: var(--fundo); color: var(--texto); font: inherit; font-size: 14px; line-height: 16px; text-align: left; cursor: pointer; display: flex; flex-direction: column; min-height: 0; }
-.compromisso b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; flex: none; } .compromisso small { font-size: 12px; line-height: 16px; opacity: 0.75; white-space: nowrap; }
+.compromisso:not(.t1, .t2, .t3) { padding-block: 4px; } .compromisso b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; flex: none; } .compromisso small { font-size: 12px; line-height: 16px; opacity: 0.75; white-space: nowrap; }
 .compromisso.confirmada { border-left-width: 5px; } .compromisso.realizada { background: var(--texto); color: var(--fundo); }
 .compromisso:is(.cancelada, .faltou) { border-style: dashed; border-color: var(--campo); color: var(--texto-2); margin-left: 45%; } .compromisso.cancelada b { text-decoration: line-through; }
 .compromisso.t1, .compromisso.t2 { flex-direction: row; gap: 8px; padding-block: 0; font-size: 12px; } .compromisso.t1 { line-height: 12px; }
