@@ -23,7 +23,7 @@ const MENSAGENS: [RegExp, string][] = [
   [/paciente_arquivado/, "Este paciente está arquivado. Reative a ficha para continuar."],
   [/consulta_futura/, "Este paciente tem consulta marcada. Cancele a consulta antes de arquivar."],
   [/plano_sem_aprovacao/, "Aprove o plano antes de liberar."],
-  [/sem_consulta/, "O plano só pode ser liberado depois de uma consulta realizada."],
+  [/sem_consulta/, "O plano só pode ser liberado depois de uma consulta. Encerre a consulta na agenda ou, se atendeu sem agendamento, escreva e revise o registro no Prontuário."],
   [/documento_emitido/, "Documento emitido não muda. Anule e faça outro."],
   [/documento_com_lacuna/, "O documento ainda tem lacuna entre colchetes ou está vazio."],
   [/vaga_ja_oferecida/, "Esse horário já está oferecido a outra pessoa. Espere a resposta ou cancele a oferta."],

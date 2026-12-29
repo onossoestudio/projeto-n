@@ -154,6 +154,7 @@ ul { list-style: none; padding: 0; }
 
 /* janelas e avisos */
 .janela { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 1px solid var(--linha); border-radius: 22px; background: var(--vidro-denso); -webkit-backdrop-filter: var(--fosco); backdrop-filter: var(--fosco); color: var(--texto); overflow: hidden auto; box-shadow: var(--gelo), var(--sombra-alta); overscroll-behavior: contain; }
+.janela { text-align: left; }
 .janela.larga { width: min(820px, calc(100vw - 24px)); }
 .janela::backdrop { background: rgb(0 0 0 / 34%); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .janela-corpo { padding: 22px 24px; display: grid; gap: 16px; min-width: 0; }
@@ -168,9 +169,9 @@ ul { list-style: none; padding: 0; }
 
 /* telas vazias, fileiras de cartões, assistente */
 .vazia { display: grid; justify-items: center; gap: 10px; text-align: center; padding: clamp(28px, 8vh, 84px) 20px; }
-.vazia h2 { font-size: 26px; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; } .vazia > p { max-width: 52ch; color: var(--texto-2); text-wrap: pretty; }
-.vazia .selo { width: 54px; height: 54px; } .vazia-acoes { display: grid; gap: 10px; margin-top: 14px; width: min(300px, 100%); } .vazia-acoes .botao, .vazia-acoes form { width: 100%; } .vazia-acoes form .acoes { display: flex; } .vazia-acoes form .botao { flex: 1; }
-.vazia.pequena { padding: 34px 12px; } .vazia.pequena .acoes { justify-content: center; }
+.vazia > h2 { font-size: 26px; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; } .vazia > p { max-width: 52ch; color: var(--texto-2); text-wrap: pretty; }
+.vazia > .selo { width: 54px; height: 54px; } .vazia-acoes { display: grid; gap: 10px; margin-top: 14px; width: min(300px, 100%); } :is(.vazia-acoes .botao, .vazia-acoes form):not(.janela *) { width: 100%; } .vazia-acoes form .acoes:not(.janela *) { display: flex; } .vazia-acoes form .botao:not(.janela *) { flex: 1; }
+.vazia.pequena { padding: 34px 12px; } .vazia.pequena .acoes:not(.janela *) { justify-content: center; }
 .fila { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 16px; }
 .fila > li { flex: 0 0 200px; } .cartao { position: relative; border: 1px solid var(--linha); border-left: 4px solid var(--campo); border-radius: 13px; background: var(--vidro); box-shadow: var(--gelo); display: grid; align-content: space-between; } .cartao[aria-current] { border-color: var(--texto); }
 .cartao > a { display: grid; gap: 3px; padding: 13px 14px; text-decoration: none; align-content: start; } .cartao:hover { background: var(--vidro-denso); } .cartao-mais { position: absolute; top: 6px; right: 6px; } .cartao-mais .icone { width: 32px; height: 32px; } .cartao:has(.cartao-mais) > a { padding-right: 42px; } .cartao:has(.cortina) { z-index: 8; } .cartao-mais .cortina { display: grid; gap: 6px; min-width: 170px; } .cartao-mais .cortina > .acoes { display: grid; }  .cartao-mais .cortina .botao { width: 100%; border: 0; justify-content: flex-start; }

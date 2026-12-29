@@ -240,6 +240,20 @@ describe("ficha clínica, plano e documentos", () => {
     expect(await q(nutri, "select conteudo from app.entrega where origem_id = $1", [p])).toEqual([{ conteudo: { v: 1 } }]);
     await expect(q(nutri, "update app.entrega set conteudo = '{}' where origem_id = $1", [p])).rejects.toThrow(/permission denied/);
   });
+  it("atendimento sem agendamento: só o registro escrito e revisado libera o plano", async () => {
+    const novo = await criarPaciente(nutri, "Paciente Avulso"), p = await criarPlano(nutri, novo);
+    await q(nutri, "select app.mover_plano($1, 'aprovado', null)", [p]);
+    const liberar = async () => q(nutri, "select app.liberar_plano($1, (select atualizado_em from app.plano where id = $1), '{}', 'Primeira')", [p]);
+    const registrar = async (origem: string, relatado: string) => (await q(nutri, "insert into app.registro_clinico (consultorio_id, criado_por, paciente_id, data, titulo, origem, relatado) values ($1,$2,$3,'2026-12-02','Consulta',$4,$5) returning id", [nutri.consultorioId, nutri.usuarioId, novo, origem, relatado]))[0]!.id;
+    const revisar = (r: unknown) => q(nutri, "update app.registro_clinico set estado = 'revisado' where id = $1", [r]);
+    await revisar(await registrar("manual", " "));
+    await revisar(await registrar("documento", "Laudo antigo"));
+    const r = await registrar("manual", "Relatou pouca fome cedo.");
+    await expect(liberar()).rejects.toThrow(/sem_consulta/);
+    await revisar(r);
+    await liberar();
+    expect(await q(nutri, "select 1 from app.entrega where origem_id = $1", [p])).toHaveLength(1);
+  });
   it("alergias: secretária não lê, estagiária só lê, outro consultório não alcança", async () => {
     const criar = (quem: Quem, pac: string) => q(quem, "insert into app.cuidado (consultorio_id, criado_por, paciente_id, alergias) values ($1,$2,$3,'[{\"id\":\"leite\",\"nome\":\"Leite\"}]') returning id", [quem.consultorioId, quem.usuarioId, pac]);
     for (const x of [secretaria, estagiaria]) await expect(criar(x, paciente)).rejects.toThrow(/row-level security/);
