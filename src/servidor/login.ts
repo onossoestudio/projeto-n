@@ -22,7 +22,7 @@ async function montar() {
     : drizzlePg(cliente.pool, { schema: tabelas });
 
   return betterAuth({
-    appName: "Projeto N",
+    appName: "Nutri App",
     baseURL: url,
     secret: segredo,
     trustedOrigins: [url],
@@ -60,12 +60,13 @@ async function montar() {
     },
     advanced: {
       useSecureCookies: seguro,
+      // Nome antigo do app, mantido para não derrubar quem já está dentro.
       cookiePrefix: "projeton",
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: seguro },
       ipAddress: { ipAddressHeaders: [process.env.VERCEL ? "x-vercel-forwarded-for" : "x-forwarded-for"] },
     },
     plugins: [
-      twoFactor({ issuer: "Projeto N" }),
+      twoFactor({ issuer: "Nutri App" }),
       ...(process.env.VERCEL ? [haveIBeenPwned({ customPasswordCompromisedMessage: "Essa senha apareceu em vazamentos. Escolha outra." })] : []),
     ],
   });

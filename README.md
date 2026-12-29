@@ -1,4 +1,4 @@
-# Projeto N
+# Nutri App
 
 App de consultório para nutricionista que atende sozinha: ficha, agenda, prontuário, avaliação, exames, plano alimentar, documentos, financeiro enxuto e espaço do paciente no navegador. Projeto em teste, só com dados fictícios. Nada aqui substitui avaliação profissional.
 

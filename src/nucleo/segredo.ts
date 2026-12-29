@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
 /** Cifra um texto curto com chave derivada do segredo do servidor. O lugar entra na conta: copiada para outro consultório ou outra IA, a chave não abre. */
+// "projeto-n" é o nome antigo do app e não pode mudar: ele entra na conta da chave, e as chaves de IA já guardadas deixariam de abrir.
 const chave = (segredo: string) => { if (segredo.length < 32) throw new Error("segredo ausente ou curto"); return Buffer.from(hkdfSync("sha256", segredo, "projeto-n", "chave-de-ia-v1", 32)); };
 export function guardarSegredo(segredo: string, lugar: string, texto: string) {
   const iv = randomBytes(12), c = createCipheriv("aes-256-gcm", chave(segredo), iv).setAAD(Buffer.from(lugar)), corpo = Buffer.concat([c.update(texto, "utf8"), c.final()]);

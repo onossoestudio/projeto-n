@@ -6,7 +6,7 @@ import { FAMILIAS } from "./fontes";
 import "./estilo.css";
 import "./quadro.css";
 
-export const metadata: Metadata = { title: { default: "Projeto N", template: "%s | Projeto N" }, icons: { icon: "/icone.svg", apple: "/icone-180.png" }, manifest: "/manifest.webmanifest", appleWebApp: { capable: true, title: "Projeto N", statusBarStyle: "default" }, robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: { default: "Nutri App", template: "%s | Nutri App" }, icons: { icon: "/icone.svg", apple: "/icone-180.png" }, manifest: "/manifest.webmanifest", appleWebApp: { capable: true, title: "Nutri App", statusBarStyle: "default" }, robots: { index: false, follow: false } };
 export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#ececec" }, { media: "(prefers-color-scheme: dark)", color: "#060606" }], viewportFit: "cover" };
 export const dynamic = "force-dynamic";
 

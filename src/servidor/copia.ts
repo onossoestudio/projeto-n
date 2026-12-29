@@ -7,7 +7,7 @@ import { banco } from "./banco";
 /** Cópia semanal no Google Drive, cifrada antes de sair. O Google guarda, mas não consegue ler. */
 const VARIAVEIS = ["COPIA_CHAVE", "GOOGLE_CLIENTE_ID", "GOOGLE_CLIENTE_SEGREDO", "GOOGLE_RENOVACAO"] as const;
 export const copiaLigada = () => VARIAVEIS.every((v) => process.env[v]);
-const PASTA = "Projeto N, cópia de segurança", GUARDAR = 8;
+const PASTA = "Nutri App, cópia de segurança", GUARDAR = 8;
 /** A hospedagem corta em 5 minutos. O que não couber vai na semana seguinte, e a volta conta como falha. */
 const PRAZO = 220_000;
 const rotina = async <T>(t: (tx: Consultavel) => Promise<T>) => comoRotina(await banco(), t);

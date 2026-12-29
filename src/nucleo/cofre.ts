@@ -14,7 +14,7 @@ export function fechar(chave: Buffer, conteudo: Uint8Array) {
 }
 export function abrirCofre(chave: Buffer, b: Uint8Array) {
   const f = Buffer.from(b);
-  if (!f.subarray(0, 4).equals(MARCA)) throw new Error("Este arquivo não é uma cópia do Projeto N.");
+  if (!f.subarray(0, 4).equals(MARCA)) throw new Error("Este arquivo não é uma cópia do Nutri App.");
   const d = createDecipheriv("aes-256-gcm", chave, f.subarray(4, 16), { authTagLength: 16 }).setAAD(MARCA).setAuthTag(f.subarray(16, 32));
   return gunzipSync(Buffer.concat([d.update(f.subarray(32)), d.final()]));
 }

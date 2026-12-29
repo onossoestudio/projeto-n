@@ -20,7 +20,8 @@ export function horariosLivres(turnos: Turno[], duracao: number, ocupado: Period
 const utc = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
 const texto = (t: string) => t.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/[,;]/g, (c) => `\\${c}`);
 export function paraICS(nome: string, itens: { id: string; inicio: Date; fim: Date; titulo: string; situacao: string; atualizado: Date }[]) {
-  const l = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Projeto N//Agenda//PT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${texto(nome)}`];
+  const l = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nutri App//Agenda//PT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${texto(nome)}`];
+  // O final do UID guarda o nome antigo de propósito: se mudasse, as agendas que já assinam o endereço mostrariam cada consulta duas vezes.
   for (const i of itens) l.push("BEGIN:VEVENT", `UID:${i.id}@projeto-n`, `DTSTAMP:${utc(i.atualizado)}`, `DTSTART:${utc(i.inicio)}`, `DTEND:${utc(i.fim)}`, `SUMMARY:${texto(i.titulo)}`, `STATUS:${i.situacao === "agendada" ? "TENTATIVE" : "CONFIRMED"}`, "END:VEVENT");
   // Linhas longas são quebradas, como pede o formato.
   return [...l, "END:VCALENDAR", ""].map((x) => x.replace(/(.{60})(?=.)/gu, "$1\r\n ")).join("\r\n");
