@@ -17,7 +17,7 @@ export default async function Relatorio({ searchParams }: { searchParams: Promis
       (select count(*)::int from app.consulta c join app.paciente p on p.id = c.paciente_id where not p.demonstracao and c.situacao = 'realizada' and date_trunc('month', c.inicio at time zone 'America/Sao_Paulo') = m) realizadas,
       (select count(*)::int from app.consulta c join app.paciente p on p.id = c.paciente_id where not p.demonstracao and c.situacao = 'faltou' and date_trunc('month', c.inicio at time zone 'America/Sao_Paulo') = m) faltas,
       (select count(*)::int from app.consulta c join app.paciente p on p.id = c.paciente_id where not p.demonstracao and c.situacao = 'cancelada' and date_trunc('month', c.inicio at time zone 'America/Sao_Paulo') = m) canceladas,
-      (select count(*)::int from app.paciente p where not p.demonstracao and date_trunc('month', p.criado_em at time zone 'America/Sao_Paulo') = m) novos
+      (select count(*)::int from app.paciente p where not p.demonstracao and p.excluido_em is null and date_trunc('month', p.criado_em at time zone 'America/Sao_Paulo') = m) novos
     from generate_series(date_trunc('month', now() at time zone 'America/Sao_Paulo') - interval '11 months', date_trunc('month', now() at time zone 'America/Sao_Paulo'), interval '1 month') m order by m desc`)).rows,
   }));
   const soma = (tipo: string, m?: number) => doAno.filter((x) => x.tipo === tipo && (!m || x.m === m)).reduce((s, x) => s + Math.round(Number(x.total) * 100), 0) / 100;

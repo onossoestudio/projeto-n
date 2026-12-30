@@ -15,7 +15,7 @@ type Item = [href: string, nome: string, Icone: LucideIcon];
 const INICIO: Item = ["/", "Início", Home], AGENDA: Item = ["/agenda", "Agenda", CalendarDays], PACIENTES: Item = ["/pacientes", "Pacientes", UserRound], BIBLIOTECA: Item = ["/biblioteca", "Biblioteca", BookOpen], GESTAO: Item = ["/gestao", "Gestão", Wallet];
 const DIARIO: Item = ["/diario", "Diário", Camera], MONITOR: Item = ["/monitoramentos", "Monitoramentos", ListChecks], ASSISTENTE: Item = ["/assistente", "Assistente", MessageSquare];
 const ITENS: Record<Funcao, Item[]> = {
-  nutricionista: [INICIO, AGENDA, ["/pre-consulta", "Pré-consulta", ClipboardPen], ["/conversas", "Chat", MessagesSquare], DIARIO, MONITOR, BIBLIOTECA, ["/aplicativo", "Aplicativo", Smartphone], ["/personalizacao", "Personalização", Palette], ["/pacientes/importar", "Importar dados", Upload], GESTAO, ASSISTENTE],
+  nutricionista: [INICIO, AGENDA, PACIENTES, ["/pre-consulta", "Pré-consulta", ClipboardPen], ["/conversas", "Chat", MessagesSquare], DIARIO, MONITOR, BIBLIOTECA, ["/aplicativo", "Aplicativo", Smartphone], ["/personalizacao", "Personalização", Palette], ["/pacientes/importar", "Importar dados", Upload], GESTAO, ASSISTENTE],
   secretaria: [INICIO, AGENDA, PACIENTES, DIARIO, MONITOR, GESTAO, ASSISTENTE],
   estagiaria: [INICIO, AGENDA, PACIENTES, DIARIO, MONITOR, BIBLIOTECA, GESTAO, ASSISTENTE],
 };
@@ -36,7 +36,7 @@ export function Topo({ funcao, restricoes, liberacoes, consultorio, logo, nome, 
       <div className="lado-direito">
         <SeloGravacao />
         <button type="button" className="icone" aria-label="Buscar" title="Buscar, Ctrl K ou Command K" onClick={abrirBusca}><Search size={20} aria-hidden /></button>
-        {nutri && <Link className="botao so-largo" href="/ajustes/dados"><Download size={16} aria-hidden />Meus dados</Link>}
+        {nutri && <Link className="botao so-largo so-folga" href="/ajustes/dados"><Download size={16} aria-hidden />Meus dados</Link>}
         {permite(quem, "assistente") && <button type="button" className="icone orbe-mini" aria-label="Abrir assistente" title="Assistente" onClick={abrirAssistente}><Sparkles size={16} aria-hidden /></button>}
         <button type="button" className="icone" aria-label="Esconder nomes e valores" title="Modo privacidade" onClick={esconder}><Eye size={20} aria-hidden className="visto" /><EyeOff size={20} aria-hidden className="oculto" /></button>
         <Suspenso rotulo={pendencias.length ? `Pendências: ${pendencias.length}` : "Pendências"} botao={<><Bell size={20} aria-hidden />{pendencias.length > 0 && <span className="conta-sino">{pendencias.length}</span>}</>}>

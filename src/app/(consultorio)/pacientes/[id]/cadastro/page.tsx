@@ -5,7 +5,7 @@ import { Formulario } from "@/componentes/Formulario";
 import { BotaoJanela } from "@/componentes/Janela";
 import { LinhaCampo } from "@/componentes/LinhaCampo";
 import { LinksPaciente, Notas } from "@/componentes/PainelFicha";
-import { arquivarPaciente, registrarTermo, revogarTermo, salvarPermissoes } from "@/servidor/acoes";
+import { arquivarPaciente, excluirPaciente, registrarTermo, revogarTermo, salvarPermissoes } from "@/servidor/acoes";
 import { salvarTags } from "@/servidor/acoes-gestao";
 import { dados } from "@/servidor/contexto";
 import { ficha } from "@/servidor/ficha";
@@ -59,6 +59,7 @@ export default async function Cadastro({ params }: { params: Promise<{ id: strin
         {clinica && !p.arquivado_em && <LinksPaciente p={p} nutri={nutri} pre />}
         <section className="cartela"><h2>{p.arquivado_em ? "Paciente arquivado" : "Arquivar"}</h2><p className="suave">{p.arquivado_em ? "Reative para voltar à lista." : "Sai da lista de ativos. Nada é apagado."}</p>
           <div className="acoes"><Formulario acao={arquivarPaciente} botao={p.arquivado_em ? "Reativar paciente" : "Arquivar paciente"} tipo="discreto" confirmar={p.arquivado_em ? undefined : "Confirmar arquivamento"}><input type="hidden" name="id" value={id} /><input type="hidden" name="arquivar" value={p.arquivado_em ? "nao" : "sim"} /></Formulario>
+            {nutri && !p.excluido_em && <Formulario acao={excluirPaciente} botao="Excluir paciente" tipo="discreto" confirmar="Confirmar: vai para a Lixeira"><input type="hidden" name="id" value={id} /></Formulario>}
             {nutri && <form method="post" action="/api/exportar"><input type="hidden" name="paciente" value={id} /><button className="botao discreto">Baixar ficha completa</button></form>}</div>
           {nutri && <p className="suave pequeno">A ficha completa leva os dados e os anexos para entregar à pessoa, quando ela pedir.</p>}</section>
       </aside></div>

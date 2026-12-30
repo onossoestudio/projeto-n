@@ -35,8 +35,8 @@ export default async function LayoutFicha({ params, children }: { params: Promis
   return (
     <div className="ficha" data-ficha>
       <MenuFicha base={`/pacientes/${id}`} grupos={grupos.filter(([, l]) => l.length)}
-        quem={{ iniciais: iniciaisDe(p.nome), nome: p.nome, nota: `${idadeTexto(p)}${p.arquivado_em ? ", arquivado" : ""}${p.demonstracao ? ", demonstração" : ""}` }}
-        antes={<><Link className="voltar-lista" title="Voltar para os pacientes" href={funcao === "nutricionista" ? "/" : "/pacientes"}><ArrowLeft size={16} aria-hidden /><span>Pacientes</span></Link>{nutri && !p.arquivado_em && <Iniciar paciente={{ id, nome: p.nome }} hoje={d.hoje} podeGravar={d.grava} temAnamnese={d.anamnese} />}</>} />
+        quem={{ iniciais: iniciaisDe(p.nome), nome: p.nome, nota: `${idadeTexto(p)}${p.excluido_em ? ", na Lixeira" : p.arquivado_em ? ", arquivado" : ""}${p.demonstracao ? ", demonstração" : ""}` }}
+        antes={<><Link className="voltar-lista" title="Voltar para os pacientes" href="/pacientes"><ArrowLeft size={16} aria-hidden /><span>Pacientes</span></Link>{nutri && !p.arquivado_em && <Iniciar paciente={{ id, nome: p.nome }} hoje={d.hoje} podeGravar={d.grava} temAnamnese={d.anamnese} />}</>} />
       <div className="conteudo">
         {alergias.length > 0 && <p className="faixa-alergia"><TriangleAlert size={16} aria-hidden /><span><b>Alergias:</b> {alergias.map((a) => a.nome).join(", ")}</span><Link href={`/pacientes/${id}#cuidados`}>Ver cuidados</Link></p>}
         {children}

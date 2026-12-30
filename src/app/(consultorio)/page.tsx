@@ -23,7 +23,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     lista: (await tx.query<NaCarteira>(`select * from (select p.id, p.nome, extract(year from age(p.nascimento))::int idade, p.tags, p.arquivado_em is not null arquivado,
         (select max((c.inicio at time zone $1)::date)::text from app.consulta c where c.paciente_id = p.id and c.situacao = 'realizada') ultima,
         (select min((c.inicio at time zone $1)::date)::text from app.consulta c where c.paciente_id = p.id and c.situacao in ('agendada','confirmada') and c.inicio > now()) proxima,
-        row_number() over (partition by p.arquivado_em is not null order by lower(p.nome)) n from app.paciente p) x where n <= 300 order by lower(nome)`, [FUSO])).rows,
+        row_number() over (partition by p.arquivado_em is not null order by lower(p.nome)) n from app.paciente p where p.excluido_em is null) x where n <= 300 order by lower(nome)`, [FUSO])).rows,
     pre: !permite(quem, "agenda") ? [] : [
       ...(await tx.query<{ id: string; nome: string; criado_em: Date }>("select id, nome, criado_em from app.pedido_horario where situacao = 'novo' and inicio > now() order by criado_em")).rows.map((x): PreConsulta => ({ chave: x.id, nome: x.nome, nota: `Pediu horário em ${diaCurto(x.criado_em)}`, href: "/agenda/pedidos" })),
       // Respostas são dado clínico: sem a chave, a secretária não recebe nem a lista.

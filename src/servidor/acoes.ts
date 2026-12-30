@@ -112,7 +112,7 @@ export async function salvarPaciente(_: Estado, form: FormData): Promise<Estado>
     });
   } catch (e) { return traduzir(e); }
   if (!p.id) redirect(`/pacientes/${destino}`);
-  revalidatePath(`/pacientes/${destino}`);
+  revalidatePath("/", "layout");
   return { ok: "Dados salvos." };
 }
 const UmCampo = Paciente.omit({ aceita_whatsapp: true, recusa_estagiaria: true }).extend({
@@ -145,8 +145,16 @@ export async function arquivarPaciente(_: Estado, form: FormData): Promise<Estad
       if (!rows[0]) throw new Error("sem_permissao");
     });
   } catch (e) { return traduzir(e); }
-  revalidatePath("/pacientes", "layout");
+  revalidatePath("/", "layout");
   return { ok: r.valor.arquivar === "sim" ? "Paciente arquivado." : "Paciente reativado." };
+}
+/** Leva a ficha para a Lixeira. O banco só deixa a nutricionista e encerra o acesso ao aplicativo na mesma hora. */
+export async function excluirPaciente(_: Estado, form: FormData): Promise<Estado> {
+  const r = ler(z.object({ id }), form);
+  if ("erro" in r) return r;
+  try { await dados((tx) => alterar(tx, "update app.paciente set arquivado_em = coalesce(arquivado_em, now()), excluido_em = now() where id = $1 and excluido_em is null returning id", [r.valor.id])); } catch (e) { return traduzir(e); }
+  revalidatePath("/", "layout");
+  return { ok: "Paciente na Lixeira. Dá para restaurar por lá." };
 }
 /** Muda vários pacientes de uma vez. Quem tem consulta marcada não é arquivado, e a resposta diz quantos ficaram de fora. */
 export async function mudarVarios(_: Estado, form: FormData): Promise<Estado> {
@@ -158,7 +166,7 @@ export async function mudarVarios(_: Estado, form: FormData): Promise<Estado> {
   if ((que === "por" || que === "tirar") && !etiqueta) return { erro: "Escreva a etiqueta." };
   const SQL = {
     arquivar: "update app.paciente p set arquivado_em = now() where id = any($1) and arquivado_em is null and not exists (select 1 from app.consulta c where c.paciente_id = p.id and c.situacao in ('agendada', 'confirmada') and c.fim > now()) returning id",
-    reativar: "update app.paciente set arquivado_em = null where id = any($1) and arquivado_em is not null returning id",
+    reativar: "update app.paciente set arquivado_em = null where id = any($1) and arquivado_em is not null and excluido_em is null returning id",
     por: "update app.paciente set tags = case when $2::text = any(tags) then tags else tags || $2::text end where id = any($1) and (cardinality(tags) < 12 or $2::text = any(tags)) returning id",
     tirar: "update app.paciente set tags = array_remove(tags, $2::text) where id = any($1) returning id",
   }[que];
@@ -187,7 +195,7 @@ export async function importarPacientes(_: Estado, form: FormData): Promise<Esta
       `insert into app.paciente (consultorio_id, criado_por, nome, email, telefone, nascimento)
        select $1::uuid, $2::text, l.nome, l.email, l.telefone, l.nascimento
          from jsonb_to_recordset($3::text::jsonb) as l(nome text, email text, telefone text, nascimento date)
-        where not exists (select 1 from app.paciente p where lower(p.nome) = lower(l.nome)
+        where not exists (select 1 from app.paciente p where p.excluido_em is null and lower(p.nome) = lower(l.nome)
           and p.nascimento is not distinct from l.nascimento and p.telefone is not distinct from l.telefone)
        returning id`, [quem.consultorioId, quem.usuarioId, JSON.stringify(validas)])).rows.length);
   } catch (e) { return traduzir(e); }

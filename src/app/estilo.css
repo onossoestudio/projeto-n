@@ -127,6 +127,12 @@ h1, h2, h3, .marca, [data-amostra] :is(b, strong) { font-family: var(--titulo); 
 .abas button[aria-pressed="true"] { color: var(--texto); border-color: var(--texto); font-weight: 550; }
 .conta-aba { min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--texto); color: var(--fundo); font-size: 12px; line-height: 16px; text-align: center; }
 .cartoes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 16px; }
+.fichas .limpo { display: grid; gap: 8px; margin-top: 16px; } .fichas li { display: flex; align-items: center; border: 1px solid var(--linha); border-radius: 16px; background: var(--vidro); }
+.fichas li:hover { background: var(--toque); } .fichas li > a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-radius: 16px; text-decoration: none; }
+.fichas li > a > span:nth-child(2) { flex: 1; min-width: 0; } .fichas li b { display: block; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fichas li small { color: var(--texto-2); font-size: 13px; line-height: 20px; }
+.fichas li > a > small { flex: 0 1 160px; } .ficha-acoes { flex: none; display: flex; gap: 4px; padding-right: 8px; } .fichas .ferramentas > .botao { flex: none; }
+@media (max-width: 860px) { .fichas .some { display: none; } }
+@media (max-width: 640px) { .fichas .ferramentas { flex-wrap: wrap; } .fichas .ferramentas > .lupa { flex: 1 1 100%; } .fichas .ferramentas > .botao { flex: 1 1 auto; } .fichas li { flex-wrap: wrap; } .fichas li > a { flex-basis: 100%; } .ficha-acoes { width: 100%; justify-content: flex-end; padding: 0 8px 8px; } }
 .carteira .cartoes { max-height: max(304px, calc(100dvh - 432px)); overflow-y: auto; margin-right: -8px; padding-right: 8px; }
 .cartoes a { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border: 1px solid var(--linha); border-radius: 16px; text-decoration: none; background: var(--vidro); }
 .cartoes a:hover { background: var(--toque); }
@@ -543,10 +549,11 @@ input.nomeado { border-color: transparent; background: none; padding-left: 0; } 
 .escolha-dia { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 24px; } .grade-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; justify-items: center; } .grade-dias small { color: var(--texto-2); font-size: 13px; line-height: 20px; } .grade-dias button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--toque); color: var(--texto); font: inherit; font-size: 14px; line-height: 24px; font-weight: 600; cursor: pointer; } .grade-dias button:disabled { background: none; color: var(--campo); font-weight: 400; cursor: default; } .grade-dias button[aria-pressed="true"] { background: var(--texto); color: var(--fundo); } .mes-pedido { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .mais { display: contents; }
 
-@media (max-width: 1240px) { .so-largo { display: none; } .tres:not(.par) { grid-template-columns: 192px minmax(0, 1fr); } .tres > .painel { grid-column: 1 / -1; position: static; max-height: none; } .corpo-plano, .corpo-plano.fechado { grid-template-columns: minmax(0, 1fr); } .lateral-plano { position: static; max-height: none; } .fechado .abas-icone { display: flex; } }
+@media (max-width: 1440px) { .cabine .so-folga { display: none; } }
+@media (max-width: 1240px) { .so-largo { display: none; } .cabine .trilho:not(.nomes) a[aria-current] > span { max-width: 0; margin: 0; opacity: 0; } .tres:not(.par) { grid-template-columns: 192px minmax(0, 1fr); } .tres > .painel { grid-column: 1 / -1; position: static; max-height: none; } .corpo-plano, .corpo-plano.fechado { grid-template-columns: minmax(0, 1fr); } .lateral-plano { position: static; max-height: none; } .fechado .abas-icone { display: flex; } }
 @media (max-width: 1080px) {
   .dois, .com-painel, .inicio, .metades, .com-direita { grid-template-columns: minmax(0, 1fr); } .painel, .fixo, .mesa-folha { position: static; max-height: none; }
-  .cabine .trilho:not(.nomes) a[aria-current] > span { max-width: 0; margin: 0; opacity: 0; } .cabine .trilho.nomes a > span { display: none; } .cabine .trilho a[aria-current] { padding: 0 16px; }
+  .cabine .trilho:not(.nomes) { gap: 0; } .cabine .trilho:not(.nomes) a { padding: 0 8px; } .cabine .trilho.nomes a > span { display: none; } .cabine .trilho a[aria-current] { padding: 0 16px; }
 }
 @media (max-width: 860px) {
   .casca { padding: 8px 8px calc(80px + env(safe-area-inset-bottom)); }
