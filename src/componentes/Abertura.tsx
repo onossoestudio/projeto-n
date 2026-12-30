@@ -1,7 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PALAVRAS, pecasDe, type DadosAbertura } from "@/nucleo/abertura";
+import { PALAVRAS, abreHoje, diaDaAbertura, pecasDe, type DadosAbertura } from "@/nucleo/abertura";
 
 /** `silhueta`: a marca vira uma cor só, para aparecer no fundo claro ou escuro. `placa`: imagem sem transparência. */
 type Marca = { src: string; razao: number; silhueta: boolean; placa: boolean };
@@ -26,10 +26,13 @@ async function lerMarca(logo: string | null): Promise<Marca> {
   } catch { return SIMBOLO; }
 }
 
-/** Chamada pela tela de entrar, já com a sessão aberta. Volta quando a abertura já cobre a tela: só então dá para trocar o que está atrás. */
+/** Guarda o pedido que chegar antes de a abertura estar pronta para ouvir. */
+let pendente: (DadosAbertura & { marca: Marca }) | null = null;
+/** Chamada ao entrar e na primeira vez do dia. Volta quando a abertura já cobre a tela: só então dá para trocar o que está atrás. */
 export async function abrirSistema(d: DadosAbertura) {
-  const marca = await lerMarca(d.logo);
-  window.dispatchEvent(new CustomEvent("abertura", { detail: { ...d, marca } }));
+  document.cookie = `abertura=${diaDaAbertura(new Date())}; path=/; max-age=172800; samesite=lax`;
+  pendente = { ...d, marca: await lerMarca(d.logo) };
+  window.dispatchEvent(new Event("abertura"));
   await new Promise((r) => setTimeout(r, 480));
 }
 
@@ -51,8 +54,8 @@ export function Abertura() {
   const [cena, setCena] = useState<(DadosAbertura & { marca: Marca }) | null>(null), [saindo, setSaindo] = useState(false), [pressa, setPressa] = useState(false);
   const chegou = !usePathname().startsWith("/entrar"), inicio = useRef(0), tags = useRef<HTMLUListElement>(null);
   useEffect(() => {
-    const ouvir = (e: Event) => { inicio.current = performance.now(); document.documentElement.dataset.abrindo = "sim"; setSaindo(false); setPressa(false); setCena((e as CustomEvent).detail); };
-    window.addEventListener("abertura", ouvir);
+    const ouvir = () => { const p = pendente; if (!p) return; pendente = null; inicio.current = performance.now(); document.documentElement.dataset.abrindo = "sim"; setSaindo(false); setPressa(false); setCena(p); };
+    window.addEventListener("abertura", ouvir); ouvir();
     return () => window.removeEventListener("abertura", ouvir);
   }, []);
   // As palavras surgem em onda, das mais próximas da marca para as mais distantes. Depois flutuam juntas, da esquerda para a direita.
@@ -109,4 +112,21 @@ export function Abertura() {
       <ul className="abertura-tags" ref={tags} aria-hidden>{PALAVRAS[cena.funcao].map((p) => <li key={p}>{p}</li>)}</ul>
     </div>
   );
+}
+
+/** Abertura do dia, para quem já estava com a sessão aberta. O servidor manda a capa pronta, e o Início não pisca antes dela. */
+export function AberturaDoDia({ vence, ...d }: DadosAbertura & { vence: boolean }) {
+  // Só vale o que veio ao abrir a página: atualizar dados no meio do trabalho não dispara nada.
+  const [capa, setCapa] = useState(vence), dados = useRef(d), tocou = useRef(false);
+  useEffect(() => { if (!capa || tocou.current) return; tocou.current = true; void abrirSistema(dados.current).finally(() => setCapa(false)); }, [capa]);
+  // Aba que passou a noite aberta: toca quando a pessoa volta ao Início, sem nada aberto por cima.
+  useEffect(() => {
+    const voltou = () => {
+      if (document.visibilityState !== "visible" || location.pathname !== "/" || document.querySelector("dialog[open], .abertura")) return;
+      if (abreHoje(new Date(), /(?:^|; )abertura=([\d-]+)/.exec(document.cookie)?.[1])) void abrirSistema(dados.current);
+    };
+    document.addEventListener("visibilitychange", voltou);
+    return () => document.removeEventListener("visibilitychange", voltou);
+  }, []);
+  return capa ? <div className="abertura capa" aria-hidden /> : null;
 }

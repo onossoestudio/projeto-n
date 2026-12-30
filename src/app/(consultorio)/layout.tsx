@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
+import { cookies } from "next/headers";
+import { AberturaDoDia } from "@/componentes/Abertura";
 import { Dicas } from "@/componentes/Dicas";
 import { Gravacao } from "@/componentes/Gravacao";
 import { Avisos } from "@/componentes/Janela";
 import { Topo } from "@/componentes/Menu";
 import { Suporte } from "@/componentes/Suporte";
 import { Orbe } from "@/componentes/Orbe";
+import { abreHoje } from "@/nucleo/abertura";
 import type { Fonte } from "@/nucleo/identidade";
 import { acesso, dados } from "@/servidor/contexto";
 import { nomeDoMotor } from "@/servidor/ia";
@@ -23,6 +26,7 @@ export default async function Consultorio({ children }: { children: ReactNode })
       {a.funcao === "nutricionista" && <Orbe motor={motor} voz={!!transcricaoLigada()} />}
       <Suporte />
       <Avisos />
+      <AberturaDoDia vence={abreHoje(new Date(), (await cookies()).get("abertura")?.value)} funcao={a.funcao} consultorio={a.consultorio} logo={marca.logo} fonte={marca.fonte} />
     </Gravacao>
   );
 }

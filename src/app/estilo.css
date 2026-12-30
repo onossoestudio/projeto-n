@@ -607,8 +607,10 @@ main li.linha:nth-child(-n + 24) { animation: surgir .32s ease-out; }
 
 /* Abertura: depois de entrar, a marca vem do fundo para a frente, em volume, e as palavras chegam em onda ao redor dela.
    O desfoque fica sempre fora do que tem volume: filtro no mesmo elemento achataria o 3D. */
-html[data-abrindo] { overflow: hidden; } html[data-abrindo] main > *, html[data-abrindo] .conteudo > * { animation-play-state: paused !important; }
+html[data-abrindo] { overflow: hidden; } html:is([data-abrindo], :has(> body .capa)) :is(main, .conteudo) > * { animation-play-state: paused !important; }
 .abertura { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 48px; padding: 32px 24px; overflow: hidden; background: radial-gradient(56vmax 40vmax at 50% 32%, var(--luz-1), transparent 70%), var(--mesa); cursor: default; user-select: none; animation: surgir .5s ease-out; transition: opacity .6s ease .28s; }
+/* A capa cobre a tela desde o primeiro instante. Se o script não chegar, ela sai sozinha. */
+.abertura.capa { z-index: 99; animation: sair-capa .4s ease 9s forwards; } @keyframes sair-capa { to { opacity: 0; visibility: hidden; } }
 .abertura-marca { position: relative; flex: none; animation: do-fundo 1.9s var(--suave) both; }
 @keyframes do-fundo { from { opacity: 0; transform: scale(.18); filter: blur(28px); } 45% { opacity: 1; } to { opacity: 1; transform: none; filter: blur(0); } }
 .abertura-cena { height: 128px; max-width: min(320px, 72vw); margin: auto; perspective: 880px; } .abertura-cena.placa { height: 144px; }
