@@ -18,7 +18,7 @@ async function guardar(versao: string, planos: string[]) {
   // Plano retirado ou outra pessoa: o antigo sai na hora, mesmo que o novo não chegue.
   if (antes && antes.versao !== versao) await esquecerPlano();
   if (!planos.length) return;
-  const paginas = ["/app/plano", ...planos.map((p) => `/app/plano?ver=${p}`), "/app/compras"], prontas: [string, Response][] = [], pecas = new Set<string>();
+  const paginas = ["/app/plano", ...planos.map((p) => `/app/plano?ver=${p}`), "/app/compras", "/app/substituicoes"], prontas: [string, Response][] = [], pecas = new Set<string>();
   for (const url of paginas) {
     const r = await fetch(url, { credentials: "same-origin" });
     if (!r.ok || r.redirected) return;
@@ -52,7 +52,7 @@ export function SemInternet({ versao, planos }: { versao: string; planos: string
     const espera = setTimeout(() => void guardar(versao, lista ? lista.split(",") : []).catch(() => undefined), 2400);
     return () => clearTimeout(espera);
   }, [versao, lista]);
-  return fora ? <p className="sem-internet" role="status"><WifiOff size={16} aria-hidden /><span>{em ? `Sem internet. Plano e lista de compras guardados em ${diaCurto(new Date(em))}.` : "Sem internet. Confira a conexão."}</span></p> : null;
+  return fora ? <p className="sem-internet" role="status"><WifiOff size={16} aria-hidden /><span>{em ? `Sem internet. Plano e listas guardados em ${diaCurto(new Date(em))}.` : "Sem internet. Confira a conexão."}</span></p> : null;
 }
 /** Quem chega à entrada não tem acesso aberto: nada do plano fica no aparelho. */
 export function Esquecer() { useEffect(() => { void esquecerPlano(); }, []); return null; }

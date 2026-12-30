@@ -4,6 +4,7 @@ import { Agenda } from "@/componentes/Agenda";
 import { Carteira, type NaCarteira, type PreConsulta } from "@/componentes/Carteira";
 import { NovaTarefa, SQL_TAREFAS, Tarefas, type LinhaTarefa } from "@/componentes/Tarefas";
 import { ListaCobrancas, cobrancasDe } from "@/componentes/ListaCobrancas";
+import { Mosaico } from "@/componentes/Diario";
 import { CartaoGuia } from "@/componentes/Guia";
 import { guiaDe } from "@/servidor/guia";
 import { Resumo } from "@/componentes/Resumo";
@@ -44,7 +45,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           <Tarefas lista={minhas} vazio="Nenhuma tarefa aberta." />
           {f === "nutricionista" && daEquipe.length > 0 && <><p className="sobre">Com a equipe</p><Tarefas lista={daEquipe} vazio="" mostrarFuncao /></>}</section>
         {cobrancas.length > 0 && <section className="cartela" id="cobrancas"><div className="linha titulo"><h2>Cobranças</h2><Link href="/gestao/cobrancas">Ver tudo</Link></div><ListaCobrancas lista={cobrancas.slice(0, 5)} /></section>}
-        {diario.length > 0 && <section className="cartela"><div className="linha titulo"><h2>Diário</h2><Link href="/diario">Ver tudo</Link></div><ul className="mosaico">{diario.map((r) => <li key={r.id}><Link href={`/pacientes/${r.paciente_id}/diario`} title={r.nome}>{r.arquivo_id ? <img src={`/api/arquivos/${r.arquivo_id}`} alt={`Registro de ${r.nome}`} loading="lazy" /> : <span className="sem-foto">{r.comentario}</span>}</Link></li>)}</ul></section>}
+        {diario.length > 0 && <section className="cartela"><div className="linha titulo"><h2>Diário</h2><Link href="/diario">Ver tudo</Link></div><Mosaico lista={diario} nutri={f === "nutricionista"} /></section>}
       </div>
       <Agenda a={agenda} base="/" abrir={agenda.pode ? abrirPelo(p) : null} />
     </div>

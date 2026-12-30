@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { Senha } from "@/componentes/Senha";
 import { Enviar } from "@/componentes/Enviar";
 import { AVISO_CONTA, conta, explicar } from "@/componentes/cliente-login";
 
@@ -23,7 +24,7 @@ export default function CriarConta() {
       <form method="post" onSubmit={enviar}>
         <label className="campo">Nome completo<input name="nome" autoComplete="name" minLength={2} maxLength={120} required autoFocus /></label>
         <label className="campo">E-mail<input name="email" type="email" autoComplete="username" required /></label>
-        <label className="campo">Senha<input name="senha" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /><small>Pelo menos 12 caracteres. Uma frase curta funciona bem.</small></label>
+        <Senha nova ajuda="Pelo menos 12 caracteres. Uma frase curta funciona bem." />
         {erro && <p className="aviso erro" role="alert">{erro}</p>}
         <Enviar ocupado={enviando}>{enviando ? "Criando…" : "Criar conta"}</Enviar>
       </form>

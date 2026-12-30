@@ -1,7 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PALAVRAS, abreHoje, diaDaAbertura, pecasDe, type DadosAbertura } from "@/nucleo/abertura";
+import { PALAVRAS, abreHoje, espacoDe, diaDaAbertura, pecasDe, type DadosAbertura } from "@/nucleo/abertura";
 
 /** `silhueta`: a marca vira uma cor só, para aparecer no fundo claro ou escuro. `placa`: imagem sem transparência. */
 type Marca = { src: string; razao: number; silhueta: boolean; placa: boolean };
@@ -10,10 +10,10 @@ const CAMADAS = 14, MINIMO = 3600, MAXIMO = 7000;
 const calma = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Lê a logo do consultório uma vez só e decide como ela vira volume. Sem logo, ou se ela falhar, vale o símbolo do app. */
-async function lerMarca(logo: string | null): Promise<Marca> {
+async function lerMarca({ logo, funcao }: DadosAbertura): Promise<Marca> {
   if (!logo) return SIMBOLO;
   try {
-    const r = await fetch(`/api/arquivos/${logo}`, { signal: AbortSignal.timeout(1500) });
+    const r = await fetch(`${espacoDe(funcao).logo}${logo}`, { signal: AbortSignal.timeout(1500) });
     if (!r.ok) return SIMBOLO;
     const src = URL.createObjectURL(await r.blob()), img = new Image();
     img.src = src; await img.decode();
@@ -30,15 +30,15 @@ async function lerMarca(logo: string | null): Promise<Marca> {
 let pendente: (DadosAbertura & { marca: Marca }) | null = null;
 /** Chamada ao entrar e na primeira vez do dia. Volta quando a abertura já cobre a tela: só então dá para trocar o que está atrás. */
 export async function abrirSistema(d: DadosAbertura) {
-  document.cookie = `abertura=${diaDaAbertura(new Date())}; path=/; max-age=172800; samesite=lax`;
-  pendente = { ...d, marca: await lerMarca(d.logo) };
+  document.cookie = `${espacoDe(d.funcao).biscoito}=${diaDaAbertura(new Date())}; path=/; max-age=172800; samesite=lax`;
+  pendente = { ...d, marca: await lerMarca(d) };
   window.dispatchEvent(new Event("abertura"));
   await new Promise((r) => setTimeout(r, 480));
 }
 
 /** Visita as telas do menu por trás da abertura: acorda o servidor e guarda o código delas. O conteúdo das telas é descartado. */
 async function aquecer() {
-  const telas = [...new Set([...document.querySelectorAll<HTMLAnchorElement>(".trilho a")].map((a) => a.pathname))].filter((h) => h !== location.pathname), vistas = new Set<string>();
+  const telas = [...new Set([...document.querySelectorAll<HTMLAnchorElement>(".trilho a, .pac-nav a")].map((a) => a.pathname))].filter((h) => h !== location.pathname), vistas = new Set<string>();
   const seguinte = async (): Promise<void> => {
     const t = telas.shift(); if (!t) return;
     try {
@@ -52,7 +52,7 @@ async function aquecer() {
 
 export function Abertura() {
   const [cena, setCena] = useState<(DadosAbertura & { marca: Marca }) | null>(null), [saindo, setSaindo] = useState(false), [pressa, setPressa] = useState(false);
-  const chegou = !usePathname().startsWith("/entrar"), inicio = useRef(0), tags = useRef<HTMLUListElement>(null);
+  const chegou = !/^\/(app\/)?entrar/.test(usePathname()), inicio = useRef(0), tags = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const ouvir = () => { const p = pendente; if (!p) return; pendente = null; inicio.current = performance.now(); document.documentElement.dataset.abrindo = "sim"; setSaindo(false); setPressa(false); setCena(p); };
     window.addEventListener("abertura", ouvir); ouvir();
@@ -70,7 +70,7 @@ export function Abertura() {
   // Se a tela não chegar, vai pelo caminho comum: a pessoa nunca fica presa aqui.
   useEffect(() => {
     if (!cena || chegou) return;
-    const t = setTimeout(() => window.location.assign("/"), 9000);
+    const t = setTimeout(() => window.location.assign(espacoDe(cena.funcao).raiz), 9000);
     return () => clearTimeout(t);
   }, [cena, chegou]);
   useEffect(() => {
@@ -121,9 +121,9 @@ export function AberturaDoDia({ vence, ...d }: DadosAbertura & { vence: boolean 
   useEffect(() => { if (!capa || tocou.current) return; tocou.current = true; void abrirSistema(dados.current).finally(() => setCapa(false)); }, [capa]);
   // Aba que passou a noite aberta: toca quando a pessoa volta ao Início, sem nada aberto por cima.
   useEffect(() => {
-    const voltou = () => {
-      if (document.visibilityState !== "visible" || location.pathname !== "/" || document.querySelector("dialog[open], .abertura")) return;
-      if (abreHoje(new Date(), /(?:^|; )abertura=([\d-]+)/.exec(document.cookie)?.[1])) void abrirSistema(dados.current);
+    const { raiz, biscoito } = espacoDe(dados.current.funcao), voltou = () => {
+      if (document.visibilityState !== "visible" || location.pathname !== raiz || document.querySelector("dialog[open], .abertura")) return;
+      if (abreHoje(new Date(), document.cookie.split("; ").find((c) => c.startsWith(`${biscoito}=`))?.slice(biscoito.length + 1))) void abrirSistema(dados.current);
     };
     document.addEventListener("visibilitychange", voltou);
     return () => document.removeEventListener("visibilitychange", voltou);

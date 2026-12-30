@@ -13,6 +13,7 @@ import { acesso, dados } from "./contexto";
 import { conflitosDaEntrega } from "./cuidados";
 import { emailLigado, enviarEmail } from "./email";
 import { CAMPOS_DE_PESO, montarAvaliacao, montarDocumento, montarReceita, montarUmaConduta } from "./folhas";
+import { montarExame, montarTrocas } from "./entregas";
 import { novoCodigo, resumo } from "./publico";
 import { despachar } from "./push";
 
@@ -38,13 +39,13 @@ export async function encerrarApp(_: Estado, form: FormData): Promise<Estado> {
   return "erro" in r ? r : fazer("Acesso encerrado. O prontuário continua aqui.", (tx) => tx.query("select app.encerrar_app($1)", [r.valor.paciente]));
 }
 export async function ajustarApp(_: Estado, form: FormData): Promise<Estado> {
-  const r = ler(z.object({ paciente: id, meta_agua: numeroOpcional(200, 8000, "Meta de água"), mostrar_calorias: caixa, tem_acesso: caixa, termina: opcional(data) }), form);
+  const r = ler(z.object({ paciente: id, meta_agua: numeroOpcional(200, 8000, "Meta de água"), mostrar_calorias: caixa, conversa: caixa, tem_acesso: caixa, termina: opcional(data) }), form);
   if ("erro" in r) return r;
   const v = r.valor;
   return fazer("Ajustes salvos.", async (tx, q) => {
-    const x = [v.meta_agua === null ? null : Math.round(v.meta_agua), v.mostrar_calorias];
-    if (!(await tx.query("update app.ajuste_app set meta_agua = $2, mostrar_calorias = $3 where paciente_id = $1 returning id", [v.paciente, ...x])).rows.length)
-      await tx.query("insert into app.ajuste_app (paciente_id, meta_agua, mostrar_calorias, consultorio_id, criado_por) values ($1,$2,$3,$4,$5)", [v.paciente, ...x, q.consultorioId, q.usuarioId]);
+    const x = [v.meta_agua === null ? null : Math.round(v.meta_agua), v.mostrar_calorias, v.conversa];
+    if (!(await tx.query("update app.ajuste_app set meta_agua = $2, mostrar_calorias = $3, conversa = $4 where paciente_id = $1 returning id", [v.paciente, ...x])).rows.length)
+      await tx.query("insert into app.ajuste_app (paciente_id, meta_agua, mostrar_calorias, conversa, consultorio_id, criado_por) values ($1,$2,$3,$4,$5,$6)", [v.paciente, ...x, q.consultorioId, q.usuarioId]);
     if (v.tem_acesso) await tx.query("select app.termino_app($1, $2)", [v.paciente, v.termina]);
   });
 }
@@ -54,6 +55,7 @@ const MONTAR = {
   orientacao: async (tx: Consultavel, i: string) => { const folha = await montarUmaConduta(tx, i); return { titulo: folha.titulo, conteudo: { folha } }; },
   receita: async (tx: Consultavel, i: string) => { const folha = await montarReceita(tx, i); return { titulo: folha.titulo, conteudo: { folha } }; },
   relatorio: async (tx: Consultavel, i: string) => { const folha = await montarRelatorio(tx, i); if (!folha.blocos.length) throw new Aviso("O relatório está vazio. Mude o período ou escreva as conquistas."); return { titulo: folha.titulo, conteudo: { folha } }; },
+  exame: async (tx: Consultavel, i: string) => { const m = await montarExame(tx, i); if (m.vazio) throw new Aviso("Esta coleta não tem resultado para entregar."); return { titulo: m.titulo, conteudo: m.conteudo }; },
   material: async (tx: Consultavel, i: string) => { const a = (await tx.query<{ nome: string }>("select nome from app.arquivo where id = $1", [i])).rows[0]; if (!a) throw new Error("nao_encontrado"); return { titulo: a.nome.replace(/\.\w{2,4}$/, ""), conteudo: {} }; },
   avaliacao: async (tx: Consultavel, i: string) => {
     const a = (await tx.query<{ data: string; medidas: Record<string, number>; gordura: string | null; metodo: string; protocolo: string | null; sem_peso: boolean | null }>("select data::text, medidas, gordura, metodo, protocolo, (select c.sem_peso from app.cuidado c where c.paciente_id = a.paciente_id) sem_peso from app.avaliacao a where id = $1", [i])).rows[0];
@@ -64,7 +66,7 @@ const MONTAR = {
   },
 };
 export async function entregarItem(_: Estado, form: FormData): Promise<Estado> {
-  const r = ler(z.object({ paciente: id, item: z.string().regex(/^(documento|orientacao|receita|material|avaliacao|relatorio):[0-9a-f-]{36}$/, "Escolha o que entregar."), vistos: z.string().max(60000).default(""), motivo: z.string().trim().max(1000).default("") }), form);
+  const r = ler(z.object({ paciente: id, item: z.string().regex(/^(documento|orientacao|receita|material|avaliacao|relatorio|exame):[0-9a-f-]{36}$/, "Escolha o que entregar."), vistos: z.string().max(60000).default(""), motivo: z.string().trim().max(1000).default("") }), form);
   if ("erro" in r) return r;
   const v = r.valor, [tipo, origem] = v.item.split(":") as [keyof typeof MONTAR, string];
   let conferir = "";
@@ -85,6 +87,26 @@ export async function entregarItem(_: Estado, form: FormData): Promise<Estado> {
   });
   return conferir && saida.erro ? { ...saida, conferir } : saida;
 }
+/** Lista de substituição da pessoa: uma só, e a nova troca a anterior. */
+export async function entregarTrocas(_: Estado, form: FormData): Promise<Estado> {
+  const r = z.object({ paciente: id, grupos: z.array(id).min(1, "Marque pelo menos um grupo.").max(60) }).safeParse({ paciente: form.get("paciente"), grupos: form.getAll("grupo") });
+  if (!r.success) return { erro: r.error.issues[0]!.message };
+  let nota = "";
+  const saida = await fazer("Lista entregue. Já está no espaço do paciente.", async (tx, q) => {
+    if (q.funcao !== "nutricionista") throw new Error("sem_permissao");
+    const m = await montarTrocas(tx, r.data.paciente, r.data.grupos);
+    if (!m.conteudo.trocas.length) throw new Aviso("Nenhum grupo marcado ficou com dois alimentos ou mais. Confira os grupos em Biblioteca, Equivalentes.");
+    await tx.query("select app.entregar($1, 'substituicao', $1, 'Lista de substituição', $2)", [r.data.paciente, JSON.stringify(m.conteudo)]);
+    if (m.fora.length) nota += ` Ficaram de fora pelas alergias da ficha: ${m.fora.join("; ")}.`;
+    if (m.conferir.length) nota += ` Confira a lista por causa de: ${m.conferir.join(", ")}.`;
+  });
+  return saida.ok ? { ok: saida.ok + nota } : saida;
+}
+export async function mandarRecadoPara(paciente: string, texto: string): Promise<Estado> {
+  const r = z.object({ p: id, t: z.string().trim().min(1, "Escreva a mensagem.").max(2000, "Use até 2000 letras.") }).safeParse({ p: paciente, t: texto });
+  return r.success ? fazer("Mensagem enviada.", (tx) => tx.query("select app.mandar_recado($1, $2)", [r.data.p, r.data.t])) : { erro: r.error.issues[0]!.message };
+}
+export async function lerRecadosDe(paciente: string): Promise<void> { if (id.safeParse(paciente).success) await dados((tx) => tx.query("select app.ler_recados($1)", [paciente])).catch(() => undefined); }
 export async function reagir(registro: string, reacao: string | null): Promise<Estado> {
   const r = z.object({ i: id, x: z.enum(Object.keys(REACAO) as [string]).nullable() }).safeParse({ i: registro, x: reacao });
   return r.success ? fazer("", (tx) => tx.query("select app.reagir_diario($1, $2)", [r.data.i, r.data.x])) : { erro: "Reação inválida." };

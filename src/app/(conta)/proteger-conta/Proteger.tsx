@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { encode } from "uqr";
+import { Senha } from "@/componentes/Senha";
 import { Enviar } from "@/componentes/Enviar";
 import { conta, explicar } from "@/componentes/cliente-login";
 
@@ -56,7 +57,7 @@ export function Proteger() {
     <>
       <div><h1>Proteja sua conta</h1><p className="suave">Aqui ficam dados de saúde. Por isso, toda conta usa um código do celular além da senha.</p></div>
       <form method="post" onSubmit={comSenha}>
-        <label className="campo">Confirme sua senha<input name="senha" type="password" autoComplete="current-password" required autoFocus /></label>
+        <Senha rotulo="Confirme sua senha" foco />
         {aviso}<Enviar>Continuar</Enviar>
       </form>
     </>

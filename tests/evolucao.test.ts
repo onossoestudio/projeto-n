@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { montarQuadro, parear, type Avaliada } from "@/nucleo/evolucao";
+import { linhasDoDiario, montarMeses, montarQuadro, parear, type Avaliada } from "@/nucleo/evolucao";
 import { CAMPOS } from "@/nucleo/medidas";
 const l: Avaliada[] = [
   { id: "1", data: "2026-08-30", medidas: { peso: 70.2, c_cintura: 80, bio_gordura: 30 }, gordura: 30, metodo: "bioimpedancia" },
@@ -24,5 +24,14 @@ describe("comparar avaliações no espaço do paciente", () => {
   });
   it("sem falar de peso, o número nem chega à tela", () => {
     expect(JSON.stringify(montarQuadro(l, CAMPOS, ["peso"]))).not.toMatch(/Peso|70\.2|68\.1/);
+  });
+});
+describe("comparar meses", () => {
+  const ms = montarMeses(["2026-07-02", "2026-07-30", "2026-12-18"], [{ mes: "2026-07", registros: 10, dias: 5, agua: 1500 }, { mes: "2026-09", registros: 4, dias: 2, agua: null }]);
+  it("conta os meses seguidos e usa a última avaliação de cada um", () => {
+    expect(ms.map((m) => [m.mes, m.numero, m.avaliacao])).toEqual([["2026-07", 1, 1], ["2026-09", 3, null], ["2026-12", 6, 2]]);
+  });
+  it("compara o diário mesmo sem avaliação no mês", () => {
+    expect(linhasDoDiario(ms[0]!, ms[1]!).map((l) => [l.nome, l.antes, l.depois])).toEqual([["Dias com registro", 5, 2], ["Registros no diário", 10, 4], ["Água por dia (ml)", 1500, null]]);
   });
 });

@@ -1,5 +1,6 @@
 import { dataBR } from "@/comum";
 import type { Bloco } from "@/nucleo/folha";
+import { lerItem } from "@/nucleo/diario";
 import { Grafico } from "../Grafico";
 /** Mostra na tela o mesmo conteúdo do PDF entregue. */
 export function FolhaNaTela({ blocos }: { blocos: Bloco[] }) {
@@ -9,9 +10,9 @@ export function FolhaNaTela({ blocos }: { blocos: Bloco[] }) {
     : b.t === "grafico" ? <Grafico key={i} titulo={b.titulo} unidade={b.unidade} eixo="data" series={[{ nome: b.titulo.split(" ")[0]!.replace(",", ""), pontos: b.pontos.map((p) => ({ x: Date.parse(`${p.data}T12:00:00Z`), y: p.valor, rotulo: dataBR(p.data) })) }]} />
     : b.t === "foto" ? <img key={i} src={`/api/app/arquivo/${b.arquivo}`} alt="Foto do prato" loading="lazy" /> : null)}</div>;
 }
-/** Alimento em destaque, quantidade ao lado e trocas embaixo. */
+/** Alimento em destaque, quantidade ao lado e as trocas à vista, um "ou" por linha. */
 function Item({ texto }: { texto: string }) {
-  const m = /^([^:]{2,120}): (.*?)(?:\. Pode trocar por: (.*))?$/s.exec(texto);
-  if (!m) return <>{texto}</>;
-  return <><span className="linha-item"><b>{m[1]}</b><span>{m[2]}</span></span>{m[3] && <details className="trocas"><summary>Trocas</summary><ul>{m[3].split("; ").map((t) => <li key={t}>{t}</li>)}</ul></details>}</>;
+  const i = lerItem(texto);
+  if (!i) return <>{texto}</>;
+  return <><span className="linha-item"><b>{i.nome}</b><span>{i.quanto}</span></span>{i.trocas.map((t, n) => <span key={n} className="linha-item"><span>ou {t.nome}</span><span>{t.quanto}</span></span>)}</>;
 }

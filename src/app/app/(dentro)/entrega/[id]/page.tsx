@@ -9,7 +9,7 @@ import type { Bloco } from "@/nucleo/folha";
 import { CAMPOS } from "@/nucleo/medidas";
 import { doPaciente, entregue, inicio } from "@/servidor/paciente";
 export const metadata = { title: "Detalhes" };
-const VOLTA: Record<string, [string, string]> = { avaliacao: ["/app/evolucao", "Voltar para a evolução"], receita: ["/app/receitas", "Voltar para as receitas"], plano: ["/app/plano", "Voltar para o plano"] };
+const VOLTA: Record<string, [string, string]> = { avaliacao: ["/app/avaliacoes", "Voltar para as avaliações"], exame: ["/app/exames", "Voltar para os exames"], orientacao: ["/app/prescricoes", "Voltar para as prescrições"], substituicao: ["/app/substituicoes", "Voltar para a lista"], receita: ["/app/receitas", "Voltar para as receitas"], plano: ["/app/plano", "Voltar para o plano"] };
 const PESO = new Set(["peso", "peso_usual", "bio_massa_magra", "bio_muscular", "dxa_massa_magra"].map((k) => CAMPOS[k]![0]).concat("IMC", "Massa magra", "Massa gorda"));
 export default async function P({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

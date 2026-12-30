@@ -28,7 +28,7 @@ export default async function LayoutFicha({ params, children }: { params: Promis
     ["Atendimento", [...se(clinica, ["", "Consultas", "consultas"], ["preparo", "Preparo da consulta", "prepara"]), ...se(pode("anamnese"), ["anamnese", "Anamnese"], ["questionarios", "Questionários"]), ...se(pode("prontuario"), ["prontuario", "Prontuário"]), ...se(nutri, ["gravacoes", "Gravações"]), ["linha", "Linha do tempo"], ...se(pode("assistente"), ["assistente", "Assistente"])]],
     ["Avaliação", [...se(pode("avaliacoes") && fertil, ["gestacao", "Gestação"]), ...se(pode("avaliacoes"), ["avaliacoes", "Avaliação física"], ["calculo", "Cálculo energético"]), ...se(pode("exames"), ["exames", "Exames"]), ...se(nutri, ["relatorio", "Relatório de evolução"])]],
     ["Plano", se(pode("planos"), ["planos", "Prescrição alimentar"], ["suplementacao", "Suplementação"], ["orientacoes", "Orientações"])],
-    ["Aplicativo", [...se(pode("diario"), ["diario", "Diário"], ["monitoramento", "Monitoramento"]), ...se(nutri, ["aplicativo", "Acesso e entregas"])]],
+    ["Aplicativo", [...se(nutri, ["conversa", "Chat"]), ...se(pode("diario"), ["diario", "Diário"], ["monitoramento", "Monitoramento"]), ...se(nutri, ["aplicativo", "Acesso e entregas"])]],
     ["Arquivos", [...se(pode("documentos"), ["documentos", "Documentos"]), ...se(clinica, ["arquivos", "Anexos e fotos"]), ...se(!clinica && (pode("avaliacoes") || pode("exames")), ["arquivos", "Fotos e laudos"])]],
   ];
   const alergias = d.cuidado?.alergias ?? [];

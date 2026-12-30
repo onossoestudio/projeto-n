@@ -13,7 +13,7 @@ import { chavePublicaPush } from "@/servidor/push";
 export const metadata = { title: "Conta" };
 export default async function P() {
   const i = await inicio(), q = await paciente(), tema = (await cookies()).get("tema")?.value;
-  return <><Cabeca titulo="Conta" nota={q.email} voltar={["/app/mais", "Voltar"]} />
+  return <><Cabeca titulo="Conta" nota={q.email} voltar={["/app", "Voltar para o início"]} />
     <Aparencia inicial={tema === "claro" || tema === "escuro" ? tema : ""} />
     <section className="cartela"><h2>Preferências</h2><Formulario acao={salvarPreferencias} botao="Salvar" className="campos"><label className="campo">Como quer ser chamado<input name="tratamento" maxLength={60} defaultValue={i.tratamento} /></label>
       <fieldset className="limpo pilha"><legend className="rotulo">Quais avisos receber</legend>{(Object.keys(AVISOS) as TipoAviso[]).map((k) => <label key={k} className="marcar"><input type="checkbox" name={`aviso_${k}`} defaultChecked={avisoLigado(i.avisos, k)} /><span>{AVISOS[k]}</span></label>)}</fieldset></Formulario></section>

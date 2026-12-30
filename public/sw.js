@@ -1,6 +1,6 @@
 const GUARDA = "sem-conexao-2", PLANO = "plano-1", VALE = 30 * 864e5;
 self.addEventListener("install", (e) => e.waitUntil(caches.open(GUARDA).then((c) => c.addAll(["/sem-conexao.html", "/icone.svg"])).then(() => self.skipWaiting())));
-self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== GUARDA && x !== PLANO).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== GUARDA && x !== PLANO && x !== "rascunho-1").map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 // O paciente guarda no aparelho o plano atual e a lista de compras. Só serve quando a internet falha, e por até 30 dias.
 async function guardado(url) {
   if (!(await caches.has(PLANO))) return;

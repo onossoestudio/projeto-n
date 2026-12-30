@@ -6,15 +6,17 @@ import { FUSO } from "@/comum";
 import { comoPaciente, type Consultavel } from "@/db/conexao";
 import type { Fonte } from "@/nucleo/identidade";
 import type { Bloco } from "@/nucleo/folha";
-import { planoDoDia, vigentes } from "@/nucleo/paciente";
+import { lerRefeicao, semRepetir, type PlanoDoDiario } from "@/nucleo/diario";
+import { partesDoPlano, planoDoDia, vigentes } from "@/nucleo/paciente";
+import type { Trocas } from "./entregas";
 import { banco } from "./banco";
 import { sessao } from "./contexto";
 
 export type Perfil = { id: string; nome: string; consultorio: string };
-export type Inicio = { nome: string; tratamento: string; consultorio: string; profissional: string; registro: string; contato: string | null; meta_agua: number | null; calorias: boolean; sem_peso: boolean; avisos: Record<string, boolean>; termina_em: string | null; recusa_estagiaria: boolean; agendar: string | null; novos: number; pendentes: number };
+export type Inicio = { nome: string; tratamento: string; consultorio: string; profissional: string; registro: string; contato: string | null; meta_agua: number | null; calorias: boolean; sem_peso: boolean; avisos: Record<string, boolean>; termina_em: string | null; recusa_estagiaria: boolean; agendar: string | null; novos: number; pendentes: number; conversa: boolean; recados: number };
 export type Entregue = { id: string; tipo: string; titulo: string; resumo: string | null; criado_em: Date; dias: number[] | null; origem: string; arquivo: string | null; mime: string | null };
 export type Compra = { grupo: string; itens: { nome: string; gramas: number }[] };
-export type Conteudo = { id: string; tipo: string; titulo: string; resumo: string | null; criado_em: string; folha?: { titulo: string; data: string; blocos: Bloco[]; comIA?: boolean }; dias?: number[]; compras?: Compra[]; agua: number | null; refeicoes: number; medidas?: Record<string, number>; data?: string; gordura?: number | null; metodo?: string; protocolo?: string | null };
+export type Conteudo = { id: string; tipo: string; titulo: string; resumo: string | null; criado_em: string; folha?: { titulo: string; data: string; blocos: Bloco[]; comIA?: boolean }; dias?: number[]; compras?: Compra[]; trocas?: Trocas; resultados?: { nome: string; valor: number | null; unidade: string }[]; agua: number | null; refeicoes: number; medidas?: Record<string, number>; data?: string; gordura?: number | null; metodo?: string; protocolo?: string | null };
 
 const perfisDe = async (usuarioId: string) => comoPaciente(await banco(), { usuarioId }, async (tx) => (await tx.query<Perfil>("select * from app.pac_perfis()")).rows);
 export const perfis = cache(async () => { const u = await sessao(); return u ? perfisDe(u.id) : []; });
@@ -39,6 +41,18 @@ export const inicio = cache(async () => doPaciente(async (tx) => (await tx.query
 export const entregues = async (tx: Consultavel, tipos: string[]) => (await tx.query<Entregue>("select * from app.pac_entregas($1)", [tipos])).rows;
 export const entregue = async (tx: Consultavel, id: string) => (await tx.query<{ c: Conteudo | null }>("select app.pac_entrega($1) c", [id])).rows[0]!.c;
 
+/** Os planos atuais, prontos para o registro da refeição: alimento, quantidade e o que pode entrar no lugar. */
+export const planosDoDiario = cache(async () => doPaciente(async (tx): Promise<PlanoDoDiario[]> => {
+  const l: PlanoDoDiario[] = [];
+  for (const p of (await planosDe(tx)).atuais) { const c = await entregue(tx, p.id); if (c?.folha) l.push({ id: p.id, dias: p.dias, refeicoes: semRepetir(partesDoPlano(c.folha.blocos, c.refeicoes, false).refeicoes).map(lerRefeicao) }); }
+  return l;
+}));
+/** Avaliações entregues, da mais nova para a mais antiga. */
+export const avaliacoesLiberadas = cache(async () => doPaciente(async (tx): Promise<Conteudo[]> => {
+  const r: Conteudo[] = [];
+  for (const e of (await entregues(tx, ["avaliacao"])).slice(0, 24)) { const c = await entregue(tx, e.id); if (c?.data) r.push(c); }
+  return r.sort((a, b) => b.data!.localeCompare(a.data!));
+}));
 /** Hoje, no relógio do consultório: data, hora e dia da semana. */
 export function agora(d = new Date()) {
   const dia = new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(d);

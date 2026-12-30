@@ -8,7 +8,7 @@ export type Reacao = keyof typeof REACAO;
 export const FREQUENCIA = { uma: "Uma vez", diaria: "Todo dia", semanal: "Toda semana", quinzenal: "A cada 15 dias", mensal: "Todo mês" } as const;
 export type Frequencia = keyof typeof FREQUENCIA;
 /** Tipos de aviso que a pessoa pode desligar. Água e refeição começam desligados. */
-export const AVISOS = { plano: "Plano atualizado", material: "Materiais e documentos", avaliacao: "Avaliações liberadas", interacao: "Respostas no diário", consulta: "Consultas", monitoramento: "Perguntas para responder", refeicao: "Hora das refeições do plano", agua: "Hora de beber água" } as const;
+export const AVISOS = { plano: "Plano atualizado", material: "Materiais e documentos", avaliacao: "Avaliações liberadas", interacao: "Respostas no diário e mensagens", consulta: "Consultas", monitoramento: "Perguntas para responder", refeicao: "Hora das refeições do plano", agua: "Hora de beber água" } as const;
 export type TipoAviso = keyof typeof AVISOS;
 export const avisoLigado = (a: Record<string, unknown>, t: TipoAviso) => (typeof a[t] === "boolean" ? (a[t] as boolean) : t !== "agua" && t !== "refeicao");
 

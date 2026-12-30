@@ -6,7 +6,7 @@
 .pac-ola { padding: 4px 4px; }
 .pac .topo { margin-bottom: 0; }
 .pac-nav { position: fixed; z-index: 20; inset: auto 0 0; display: flex; justify-content: center; background: var(--vidro-denso); -webkit-backdrop-filter: var(--fosco); backdrop-filter: var(--fosco); border-top: 1px solid var(--linha); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
-.pac-nav a { flex: 1; max-width: 128px; min-height: 48px; display: grid; place-items: center; align-content: center; gap: 4px; border-radius: 8px; font-size: 13px; line-height: 20px; text-decoration: none; color: var(--texto-2); }
+.pac-nav a { position: relative; flex: 1 1 auto; max-width: 128px; padding: 0 4px; min-height: 48px; display: grid; place-items: center; align-content: center; gap: 4px; border-radius: 8px; font-size: 13px; line-height: 20px; text-decoration: none; color: var(--texto-2); }
 .pac-nav a[aria-current] { color: var(--texto); font-weight: 650; background: var(--toque); }
 .pac .avisos { bottom: calc(88px + env(safe-area-inset-bottom)); }
 .pac .botao { min-height: 48px; }
@@ -17,14 +17,37 @@ section.faixa { justify-content: space-between; flex-wrap: wrap; }
 .copos { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .copos .botao { flex: 1; padding: 0 4px; gap: 4px; white-space: nowrap; }
 .folha-tela img { width: 100%; border-radius: 8px; } .folha-tela .itens li { padding: 8px 0; border-top: 1px solid var(--linha); } .folha-tela .itens li:first-child { border-top: 0; }
 .linha-item { display: flex; justify-content: space-between; gap: 16px; } .linha-item b { font-weight: 550; } .linha-item > span { text-align: right; color: var(--texto-2); }
-.trocas { margin-top: 4px; } .trocas summary { font-size: 13px; line-height: 20px; color: var(--texto-2); padding: 4px 0; } .trocas[open] > summary { margin-bottom: 4px; } .trocas ul { padding-left: 16px; font-size: 14px; line-height: 24px; }
 .folha-tela + .acoes { margin-top: 16px; }
-.registro { display: grid; gap: 16px; } .registro > img { width: 100%; max-height: 464px; object-fit: cover; border-radius: 8px; } .registro details { margin: 0; } .registro details form + form { margin-top: 16px; }
 .conversa-diario { display: grid; gap: 8px; } .conversa-diario li { padding: 8px 16px; border: 1px solid var(--linha); border-radius: 8px; font-size: 14px; line-height: 24px; } .conversa-diario .equipe { background: var(--lateral); }
 .foto-nova { display: grid; place-items: center; gap: 8px; min-height: 152px; border: 1px dashed var(--campo); border-radius: 16px; cursor: pointer; overflow: hidden; position: relative; } .foto-nova img { width: 100%; max-height: 304px; object-fit: contain; } .foto-nova input { position: absolute; inset: 0; opacity: 0; height: 100%; cursor: pointer; } .foto-nova:focus-within { outline: 2px solid var(--texto); outline-offset: 2px; }
-.compras li { border-top: 1px solid var(--linha); } .compras li:first-child { border-top: 0; } .compras .marcar { align-items: center; min-height: 48px; } .compras .marcar span:nth-child(2) { flex: 1; } .compras :checked ~ span { text-decoration: line-through; color: var(--texto-2); }
+.compras li { border-top: 1px solid var(--linha); } .compras li:first-child { border-top: 0; } .compras .marcar { align-items: center; min-height: 48px; padding-block: 8px; } .compras .marcar span:nth-child(2) { flex: 1; } .compras :checked ~ span { text-decoration: line-through; color: var(--texto-2); }
 .pac-lista a { display: flex; align-items: center; gap: 16px; min-height: 56px; margin: -16px 0; text-decoration: none; }
 ol.passos { display: grid; gap: 8px; padding-left: 24px; margin: 8px 0 0; }
 .pac-lista > li:first-child { border-top: 0; } .pac-lista > li:last-child { border-bottom: 0; } .pac-lista { padding-block: 8px; }
 .conta .cartela form { margin-top: 16px; }
-.comparar .par { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; } .comparar :is(th, td) { padding-inline: 0 8px; font-variant-numeric: tabular-nums; } .comparar :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; } .comparar :is(th, td):last-child { padding-right: 0; }
+.comparar .par { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; } .comparar .par.longo { grid-template-columns: 1fr; } .comparar :is(th, td) { padding-inline: 0 8px; font-variant-numeric: tabular-nums; } .comparar :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; } .comparar :is(th, td):last-child { padding-right: 0; }
+.pac-topo .marca { flex: 1; min-width: 0; }
+.ponto { position: absolute; top: 4px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: var(--texto); box-shadow: 0 0 0 2px var(--fundo); }
+@media (max-width: 340px) { .pac-nav a { font-size: 11px !important; padding: 0 !important; } .pac-nav a[aria-current] { font-weight: 550; } }
+@media (max-width: 360px) { .pac-nav { padding-inline: 4px; } .pac-nav a { font-size: 12px; padding: 0 2px; } }
+.pac .papo-campo { bottom: calc(88px + env(safe-area-inset-bottom)); }
+/* Menu lateral com todas as funções. */
+.gaveta { width: min(320px, calc(100vw - 48px)); height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-right: 1px solid var(--linha); background: var(--vidro-denso); -webkit-backdrop-filter: var(--fosco); backdrop-filter: var(--fosco); color: var(--texto); overflow: hidden auto; overscroll-behavior: contain; animation: puxar .32s var(--suave); }
+@keyframes puxar { from { transform: translateX(-100%); } } @keyframes recolher { to { transform: translateX(-100%); } }
+.gaveta::backdrop { background: rgb(0 0 0 / 34%); animation: surgir .24s ease-out; } .gaveta.saindo { animation: recolher .18s ease-in forwards; } .gaveta.saindo::backdrop { animation: sumir-fundo .18s ease-in forwards; }
+.gaveta > div { padding: calc(8px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); } .gaveta header { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding-left: 8px; font-size: 20px; line-height: 24px; }
+.gaveta nav { display: grid; gap: 4px; margin-top: 8px; } .gaveta a { display: flex; align-items: center; gap: 16px; min-height: 48px; padding: 0 8px; border-radius: 8px; font-size: 15px; line-height: 24px; text-decoration: none; } .gaveta a > span:first-of-type { flex: 1; min-width: 0; } .gaveta a svg { flex: none; } .gaveta a:hover, .gaveta a[aria-current] { background: var(--toque); } .gaveta a[aria-current] { font-weight: 550; }
+/* Diário por dia: a data fica à esquerda enquanto os registros passam. */
+.dia { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 16px; } .dia ul { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.dia-marca { position: sticky; top: 16px; align-self: start; display: grid; justify-items: center; gap: 4px; font-weight: 400; } .dia-marca b { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--texto); color: var(--fundo); font-size: 17px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; } .dia-marca span { font-size: 13px; line-height: 20px; color: var(--texto-2); }
+.registro { display: grid; gap: 8px; } .registro-topo { display: flex; justify-content: space-between; gap: 16px; } .registro-topo > div { min-width: 0; } .registro-topo img { display: block; width: 72px; height: 72px; object-fit: cover; border-radius: 8px; }
+.mais-registro { margin: 0; } .mais-registro > summary { display: flex; align-items: center; gap: 16px; min-height: 40px; list-style: none; cursor: pointer; } .mais-registro > summary::-webkit-details-marker { display: none; } .mais-registro > summary::marker { content: ""; } .mais-registro[open] > summary { margin-bottom: 8px; } .mais-registro > .acoes { margin-top: 16px; }
+.sinal { position: relative; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; line-height: 20px; color: var(--texto-2); } .sinal.cheio { color: var(--texto); } .sinal.cheio svg { fill: currentColor; }
+/* Registro da refeição: cada alimento do plano com o que pode entrar no lugar. */
+.troca { display: grid; gap: 4px; padding-bottom: 16px; border-bottom: 1px solid var(--linha); } .troca .marcar { min-height: 40px; align-items: center; } .troca .marcar input { flex: none; margin: 0; } .troca .campo { margin-top: 8px; } .troca .em-linha { display: inline; } .em-linha b { font-weight: 550; }
+.porcao { display: grid; grid-template-columns: minmax(0, 1fr) 40px; gap: 8px; align-items: end; } .porcao > .campo:first-child { grid-column: 1 / -1; } .porcao > p { grid-column: 1; display: grid; align-self: center; } .porcao > small { grid-column: 1 / -1; font-size: 13px; line-height: 20px; }
+.linha-item + .linha-item { margin-top: 4px; }
+.trocas-lista .linha-item > span:first-child { text-align: left; color: var(--texto); } .trocas-lista .linha-item > span { flex: 1 1 0; } .trocas-lista { margin: 0; padding: 0; list-style: none; } .trocas-lista li { padding: 8px 0; border-top: 1px solid var(--linha); } .trocas-lista li:first-child { border-top: 0; }
+.compras .marcar small { display: block; } .compras .compra-peso { justify-items: end; white-space: nowrap; } .compras .compra-peso b { font-weight: 550; }
+/* No celular, a tabela mantém a palavra inteira e só rola se não couber. */
+.rolagem :is(th, td) { padding-right: 8px; overflow-wrap: break-word; } .rolagem :is(th, td):last-child { padding-right: 0; }

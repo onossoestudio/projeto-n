@@ -2,12 +2,14 @@ import "server-only";
 import { dataBR, dataISO, num } from "@/comum";
 import type { Consultavel } from "@/db/conexao";
 import { TIPO_CONDUTA, emBranco, linhas, type Prescricao, type TipoConduta } from "@/nucleo/conduta";
+import { paraComprar } from "@/nucleo/coccao";
 import { emBlocos, type Bloco, type Folha } from "@/nucleo/folha";
 import { Conteudo, compras, totalDia, type Despensa } from "@/nucleo/plano";
 import { despensaDe, ingredientesDe, refsDe } from "./comidas";
 
 const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 export const nomeDias = (d: number[]) => (d.length === 7 ? "Todos os dias" : [...d].sort().map((x) => DIAS[x]).join(", ").replace(/^./, (c) => c.toUpperCase()));
+const peso = (g: number) => (g >= 1000 ? `${num(g / 1000, 1)} kg` : `${num(g, 0)} g`);
 const quanto = (i: { medida: string; gramas: number }) => (i.medida.trim() ? `${i.medida.trim()} (${num(i.gramas, 0)} g)` : `${num(i.gramas, 0)} g`);
 
 export async function montarPlano(tx: Consultavel, id: string): Promise<Folha> {
@@ -42,7 +44,7 @@ export async function montarCompras(tx: Consultavel, pacientes: string[]): Promi
   const refs = ps.flatMap((p) => refsDe(p.conteudo)), { receitas, base } = await ingredientesDe(tx, [...new Set(refs.filter((r) => r.tipo === "receita").map((r) => r.id))]);
   const d = { ...base, ...(await despensaDe(tx, refs)) };
   const nome = (await tx.query<{ n: string }>("select string_agg(nome, ', ' order by nome) n from app.paciente where id = any($1::uuid[])", [pacientes])).rows[0]?.n ?? null;
-  return { planos: ps.length, folha: { titulo: "Lista de compras da semana", paciente: nome, data: dataBR(dataISO(new Date())), blocos: [
-    ...compras(ps, d, receitas).flatMap((g): Bloco[] => [{ t: "titulo", texto: g.grupo }, { t: "lista", itens: g.itens.map((i) => `${i.nome}: ${i.gramas >= 1000 ? `${num(i.gramas / 1000, 1)} kg` : `${num(i.gramas, 0)} g`}`) }]),
-    { t: "nota", texto: "Quantidades em peso pronto para consumo, pela primeira opção de cada refeição. Alimento cru e com casca pede compra maior." }] } };
+  return { planos: ps.length, folha: { titulo: "Lista de compras", paciente: nome, data: dataBR(dataISO(new Date())), blocos: [
+    ...compras(ps, d, receitas).flatMap((g): Bloco[] => [{ t: "titulo", texto: g.grupo }, { t: "lista", itens: paraComprar(g.itens).map((i) => `${i.nome}: ${peso(i.cru)} por semana, ${peso((i.cru * 30) / 7)} por mês${i.pronto === null ? "" : ` (peso cru; pronto, ${peso(i.pronto)} por semana)`}`) }]),
+    { t: "nota", texto: "Quantidades para comprar, pela primeira opção de cada refeição. O peso cru é estimado a partir do pronto pela tabela TACO e muda com o preparo. Alimento com casca ou osso pede um pouco mais." }] } };
 }

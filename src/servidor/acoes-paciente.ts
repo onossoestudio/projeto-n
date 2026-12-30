@@ -12,8 +12,9 @@ import { deposito } from "./arquivos";
 import { banco } from "./banco";
 import { sessao } from "./contexto";
 import { login } from "./login";
-import { doPaciente, perfis } from "./paciente";
-import { codigoValido, dentroDoLimite, publico, resumo } from "./publico";
+import type { DadosAbertura } from "@/nucleo/abertura";
+import { doPaciente, identidade, inicio, perfis } from "./paciente";
+import { codigoValido, novoCodigo, dentroDoLimite, publico, resumo } from "./publico";
 import { hostAceito } from "./push";
 
 async function guardarPerfil(v: string) { (await cookies()).set("perfil", v, { httpOnly: true, sameSite: "lax", secure: !!process.env.APP_URL?.startsWith("https://"), path: "/", maxAge: 31536000 }); }
@@ -80,6 +81,45 @@ export async function responderEnvio(envio: string, dadas: unknown): Promise<Est
     revalidatePath("/app", "layout");
     return { ok: "Respostas enviadas.", atencao };
   } catch (e) { return traduzir(e); }
+}
+/** Pré-consulta respondida por dentro. Vale o mesmo envio do link: respondido aqui, o link deixa de valer. */
+export async function responderPrevia(envio: string, dadas: unknown): Promise<Estado & { atencao?: boolean }> {
+  const i = id.safeParse(envio), r = Respostas.safeParse(dadas);
+  if (!i.success || !r.success) return { erro: "Confira as respostas." };
+  try {
+    const atencao = await doPaciente(async (tx) => {
+      const e = (await tx.query<{ perguntas: z.infer<typeof Perguntas> }>("select perguntas from app.pac_previas() where id = $1", [i.data])).rows[0];
+      if (!e) throw new Error("envio_encerrado");
+      const c = conferirRespostas(e.perguntas, r.data);
+      if ("falta" in c) throw new Aviso(c.falta ? `Falta responder: ${c.falta}` : "Responda pelo menos uma pergunta.");
+      await tx.query("select app.pac_responder_previa($1, $2)", [i.data, JSON.stringify(c.respostas)]);
+      return pedeAtencao(c.respostas);
+    });
+    revalidatePath("/app", "layout");
+    return { ok: "Respostas enviadas.", atencao };
+  } catch (e) { return traduzir(e); }
+}
+export async function mandarRecado(texto: string): Promise<Estado> {
+  const r = z.string().trim().min(1, "Escreva a mensagem.").max(2000, "Use até 2000 letras.").safeParse(texto);
+  return r.success ? fazer("Mensagem enviada.", (tx) => tx.query("select app.pac_mandar_recado($1)", [r.data])) : { erro: r.error.issues[0]!.message };
+}
+export async function lerRecados(): Promise<void> { await doPaciente((tx) => tx.query("select app.pac_ler_recados()")).catch(() => undefined); }
+/** O código só existe na resposta: o banco guarda o resumo dele, como no link enviado pela nutricionista. */
+export async function abrirChamada(consulta: string): Promise<{ codigo?: string; erro?: string }> {
+  if (!id.safeParse(consulta).success) return { erro: "Consulta não encontrada." };
+  const codigo = novoCodigo();
+  try { await doPaciente((tx) => tx.query("select app.pac_abrir_chamada($1, $2)", [consulta, resumo(codigo)])); return { codigo }; } catch (e) {
+    const m = e instanceof Error ? e.message : "";
+    if (/falta_termo/.test(m)) return { erro: "Falta o seu termo de teleconsulta. Peça ao consultório para registrar." };
+    if (/chamada_fechada/.test(m)) return { erro: "A chamada abre 30 minutos antes do horário marcado." };
+    return { erro: traduzir(e).erro };
+  }
+}
+/** Marca e nome para a abertura do espaço. Vazio para quem ainda não tem acesso aberto: segue direto. */
+export async function aberturaDoPaciente(): Promise<DadosAbertura | null> {
+  if (!(await perfis()).length) return null;
+  const [i, m] = await Promise.all([inicio(), identidade()]);
+  return { funcao: "paciente", consultorio: i.consultorio, logo: m.logo, fonte: m.fonte };
 }
 export async function lerAvisos(): Promise<void> { await doPaciente((tx) => tx.query("select app.pac_ler_avisos()")).catch(() => undefined); }
 export async function salvarPreferencias(_: Estado, form: FormData): Promise<Estado> {

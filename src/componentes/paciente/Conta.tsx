@@ -3,11 +3,13 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { abrirConviteApp, excluirConta, sairDoConsultorio } from "@/servidor/acoes-paciente";
 import { ComCodigo, Assinatura } from "../ComCodigo";
+import { Senha } from "@/componentes/Senha";
 import { Enviar } from "../Enviar";
 import { Formulario } from "../Formulario";
+import { esquecerRascunhos } from "./Registrar";
 import { esquecerPlano } from "./SemInternet";
 import { AVISO_CONTA, conta, explicar } from "../cliente-login";
-export function Sair() { return <button type="button" className="botao discreto" onClick={async () => { await esquecerPlano(); await conta.signOut(); window.location.assign("/app/entrar"); }}>Sair da conta</button>; }
+export function Sair() { return <button type="button" className="botao discreto" onClick={async () => { await Promise.all([esquecerPlano(), esquecerRascunhos()]); await conta.signOut(); window.location.assign("/app/entrar"); }}>Sair da conta</button>; }
 export function Convite({ logado }: { logado: boolean }) {
   return <ComCodigo abrir={abrirConviteApp}>{(d) => <><div><h1>{d.profissional} abriu um espaço para você</h1><p className="suave">Plano alimentar, diário, consultas e materiais em um só lugar, pelo navegador do celular.</p></div>
     <p>Use uma conta com o e-mail <b>{d.email}</b>.</p>
@@ -27,7 +29,7 @@ export function CriarConta() {
   return <><div><h1>Criar conta</h1><p className="suave">Use o mesmo e-mail que recebeu o convite.</p></div>
     <form method="post" onSubmit={enviar}><label className="campo">Nome completo<input name="nome" autoComplete="name" minLength={2} maxLength={120} required /></label>
       <label className="campo">E-mail<input name="email" type="email" autoComplete="username" required /></label>
-      <label className="campo">Senha<input name="senha" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /><small>Pelo menos 12 caracteres. Uma frase curta funciona bem.</small></label>
+      <Senha nova ajuda="Pelo menos 12 caracteres. Uma frase curta funciona bem." />
       {erro && <p className="aviso erro" role="alert">{erro}</p>}<Enviar ocupado={indo}>{indo ? "Criando…" : "Criar conta"}</Enviar></form>
     <p className="suave"><Link href="/app/entrar">Já tenho conta</Link></p></>;
 }

@@ -66,7 +66,8 @@ describe("convite e acesso", () => {
   });
   it("todas as funções pac_* recusam acesso de outra pessoa, e a equipe não as executa", async () => {
     const id = randomUUID(), cs = ["pac_inicio()", "pac_entregas('{plano}')", `pac_entrega('${id}')`, "pac_diario(null,null,10)", "pac_agua(current_date)", "pac_registrar('agua',null,null,200,now(),null)", `pac_apagar_registro('${id}')`, "pac_desfazer_agua()", `pac_comentar('${id}','oi')`,
-      "pac_envios()", `pac_responder('${id}','{}')`, "pac_consultas()", "pac_avisos()", "pac_ler_avisos()", "pac_preferencias('x','{}')", "pac_estagiaria(true)", "pac_marca()", "pac_inscrever('x','x','x')", `pac_arquivo('${id}')`, "pac_sair_do_consultorio()", "pac_identidade()", "pac_logo()"];
+      "pac_envios()", `pac_responder('${id}','{}')`, "pac_consultas()", "pac_avisos()", "pac_ler_avisos()", "pac_preferencias('x','{}')", "pac_estagiaria(true)", "pac_marca()", "pac_inscrever('x','x','x')", `pac_arquivo('${id}')`, "pac_sair_do_consultorio()", "pac_identidade()", "pac_logo()",
+      "pac_meses()", "pac_recados(null,10)", "pac_mandar_recado('oi')", "pac_ler_recados()", "pac_previas()", `pac_responder_previa('${id}','{}')`, `pac_abrir_chamada('${id}','x')`, `pac_editar_registro('${id}',null,'x',now(),'[]',null,false)`];
     for (const f of cs) {
       await expect(pac("beto", aLia, `select * from app.${f}`), f).rejects.toThrow(/sem_permissao/);
       await expect(pac("lia", undefined, `select * from app.${f}`), f).rejects.toThrow(/sem_permissao/);
@@ -82,6 +83,44 @@ describe("convite e acesso", () => {
     expect((await q(sec, "select email from app.acesso_app")).length).toBeGreaterThan(0);
     expect(await q(est, "select id from app.acesso_app")).toHaveLength(0);
     expect((await q(outra, "select paciente_id from app.acesso_app")).map((l) => l.paciente_id)).toEqual([alheio]);
+  });
+});
+
+describe("chat", () => {
+  const ler = (u: string, a: string) => pac(u, a, "select equipe, texto, lido from app.pac_recados(null, 50)");
+  it("vai e volta entre a pessoa e a nutricionista, e ninguém mais lê", async () => {
+    await pac("lia", aLia, "select app.pac_mandar_recado('Posso trocar o pão?')"); await q(nutri, "select app.mandar_recado($1,'Pode, por tapioca.')", [lia]);
+    expect((await ler("lia", aLia)).map((r) => [r.equipe, r.texto])).toEqual([[true, "Pode, por tapioca."], [false, "Posso trocar o pão?"]]);
+    expect(await ler("beto", aBeto)).toHaveLength(0);
+    for (const quem of [sec, est, outra]) { expect(await q(quem, "select 1 from app.recado")).toHaveLength(0); await expect(q(quem, "select app.mandar_recado($1,'oi')", [lia])).rejects.toThrow(/sem_permissao|nao_encontrado/); }
+    await expect(pac("lia", aLia, "select * from app.recado")).rejects.toThrow(/permission denied/);
+    await expect(q(nutri, "insert into app.recado (consultorio_id, paciente_id, da_equipe, texto, criado_por) values ($1,$2,false,'forjada','ana')", [nutri.consultorioId, lia])).rejects.toThrow(/permission denied|row-level/);
+  });
+  it("conta as não lidas e avisa sem mostrar o texto", async () => {
+    expect(Number((await pac("lia", aLia, "select app.pac_inicio() -> 'recados' n"))[0]!.n)).toBe(1);
+    expect(JSON.stringify(await pac("lia", aLia, "select texto, rota from app.pac_avisos()"))).not.toMatch(/tapioca/);
+    await pac("lia", aLia, "select app.pac_ler_recados()");
+    expect(Number((await pac("lia", aLia, "select app.pac_inicio() -> 'recados' n"))[0]!.n)).toBe(0);
+  });
+  it("desligado pela nutricionista, a pessoa lê e não escreve", async () => {
+    await q(nutri, "insert into app.ajuste_app (paciente_id, conversa, consultorio_id, criado_por) values ($1,false,$2,$3)", [beto, nutri.consultorioId, nutri.usuarioId]);
+    await expect(pac("beto", aBeto, "select app.pac_mandar_recado('oi')")).rejects.toThrow(/conversa_fechada/);
+    await q(nutri, "select app.mandar_recado($1,'Recado')", [beto]); expect(await ler("beto", aBeto)).toHaveLength(1);
+    const p = await novo(nutri, "Sem app"); await expect(q(nutri, "select app.mandar_recado($1,'oi')", [p])).rejects.toThrow(/sem_acesso_app/);
+  });
+});
+
+describe("exames e trocas entregues", () => {
+  it("exame só sai revisado, e cada um vê o seu", async () => {
+    const c = (await q(nutri, "insert into app.coleta (consultorio_id, criado_por, paciente_id, data, resultados) values ($1,$2,$3,current_date,'[]') returning id", [nutri.consultorioId, nutri.usuarioId, lia]))[0]!.id;
+    const sai = (quem = nutri) => q(quem, "select app.entregar($1,'exame',$2,'Exames','{}')", [lia, c]);
+    await expect(sai()).rejects.toThrow(/nao_encontrado/);
+    await q(nutri, "update app.coleta set estado = 'revisado' where id = $1", [c]); await expect(sai(sec)).rejects.toThrow(/sem_permissao/); await sai();
+    await q(nutri, "select app.entregar($1,'substituicao',$1,'Lista de substituição','{}')", [lia]);
+    await expect(q(nutri, "select app.entregar($1,'substituicao',$2,'Lista','{}')", [lia, beto])).rejects.toThrow(/nao_encontrado/);
+    expect(await pac("lia", aLia, "select * from app.pac_entregas('{exame,substituicao}')")).toHaveLength(2);
+    expect(await pac("beto", aBeto, "select * from app.pac_entregas('{exame,substituicao}')")).toHaveLength(0);
+    expect((await pac("lia", aLia, "select rota from app.pac_avisos()")).map((x) => x.rota)).toEqual(expect.arrayContaining(["/app/exames", "/app/substituicoes"]));
   });
 });
 
@@ -110,7 +149,7 @@ describe("diário", () => {
     for (const quem of [sec, est]) await expect(q(quem, "select app.reagir_diario($1,'gostei')", [id])).rejects.toThrow(/sem_permissao/);
     await expect(q(outra, "select app.comentar_diario($1,'oi')", [id])).rejects.toThrow(/nao_encontrado/);
     await q(nutri, "select app.reagir_diario($1,'gostei')", [id]); await q(nutri, "select app.comentar_diario($1,'Segredo clínico')", [id]);
-    const av = await pac("lia", aLia, "select texto from app.pac_avisos()");
+    const av = await pac("lia", aLia, "select texto from app.pac_avisos() where rota = '/app/diario'");
     expect(av).toHaveLength(2); expect(JSON.stringify(av)).not.toMatch(/Segredo|Lia/);
     await expect(pac("beto", aBeto, "select app.pac_comentar($1,'oi')", [id])).rejects.toThrow(/nao_encontrado/);
     await pac("lia", aLia, "select app.pac_comentar($1,'Obrigada')", [id]);
@@ -120,6 +159,24 @@ describe("diário", () => {
     for (const ml of [300, 200]) await pac("lia", aLia, "select app.pac_registrar('agua',null,null,$1::int,now() - make_interval(secs => $1::int),null)", [ml]);
     const soma = async () => Number((await pac("lia", aLia, "select app.pac_agua((now() at time zone 'America/Sao_Paulo')::date) n"))[0]!.n);
     expect(await soma()).toBe(500); await pac("lia", aLia, "select app.pac_desfazer_agua()"); expect(await soma()).toBe(300);
+  });
+  it("registra sem foto e sem comentário quando diz o que comeu, e recusa porção malformada", async () => {
+    const reg = (porcoes: unknown, cat = "refeicao", ref: string | null = null) => pac("lia", aLia, "select app.pac_registrar($1,$2,null,null,now(),null,$3) id", [cat, ref, JSON.stringify(porcoes)]);
+    const arroz = { nome: "Arroz", quanto: "3 colheres", plano: null, nao: false };
+    const id = (await reg([arroz]))[0]!.id; expect((await reg([], "refeicao", "Café da manhã"))[0]!.id).toBeTruthy();
+    expect((await pac("lia", aLia, "select porcoes, editado, editavel from app.pac_diario(null,null,50) where id = $1", [id]))[0]).toEqual({ porcoes: [arroz], editado: null, editavel: true });
+    await expect(reg([])).rejects.toThrow(); await expect(reg(Array(41).fill(arroz))).rejects.toThrow(); await expect(reg([arroz], "exercicio")).rejects.toThrow();
+  });
+  it("edita o próprio registro, nunca o de outra pessoa nem o fechado", async () => {
+    const id = (await registrar("lia", aLia, "refeicao", "Era assim"))[0]!.id, editar = (u: string, a: string, texto = "Ficou assim") => pac(u, a, "select app.pac_editar_registro($1,'Almoço',$2,now(),'[]',null,false)", [id, texto]);
+    await expect(editar("beto", aBeto)).rejects.toThrow(/nao_encontrado/); await editar("lia", aLia);
+    const r = (await q(nutri, "select comentario, refeicao, editado_em from app.registro_diario where id = $1", [id]))[0]!;
+    expect([r.comentario, r.refeicao, !!r.editado_em]).toEqual(["Ficou assim", "Almoço", true]);
+    if (banco.cliente.tipo === "local") await banco.cliente.pglite.exec(`reset role; set session_replication_role = replica; update app.registro_diario set criado_em = now() - interval '31 days', quando = now() - interval '31 days' where id = '${id}'; set session_replication_role = origin; set role app_servidor`);
+    await expect(editar("lia", aLia)).rejects.toThrow(/registro_fechado/);
+    const m = await pac("lia", aLia, "select mes, registros, dias, agua from app.pac_meses()");
+    expect(m.length).toBeGreaterThanOrEqual(2); expect(m.every((x) => /^\d{4}-\d{2}$/.test(String(x.mes)))).toBe(true);
+    expect((await pac("beto", aBeto, "select * from app.pac_meses()"))).toHaveLength(0);
   });
   it("recusar a estagiária esconde o diário dela na hora", async () => {
     await pac("lia", aLia, "select app.pac_estagiaria(true)");

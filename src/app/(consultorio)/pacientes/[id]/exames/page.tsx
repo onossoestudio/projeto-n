@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { dataBR, num } from "@/comum";
 import { AcaoItem } from "@/componentes/AcaoItem";
 import { Cabeca, Vazia } from "@/componentes/Cabeca";
+import { Entregar } from "@/componentes/Entregar";
 import { Grafico } from "@/componentes/Grafico";
 import { Imprimir } from "@/componentes/Imprimir";
 import { BotaoJanela } from "@/componentes/Janela";
@@ -34,7 +35,7 @@ export default async function P({ params, searchParams }: { params: Promise<{ id
       {!c ? <section className="cartela"><Vazia icone={<FlaskConical size={24} />} titulo="Nenhum exame ainda" acoes={<>{nova}{ler}</>}>Digite os resultados ou leia de um laudo. A faixa é sempre a do laboratório.</Vazia></section> : <>
         <nav className="pilulas" aria-label="Coletas">{l.map((x) => <Link key={x.id} scroll={false} href={`?coleta=${x.id}`} aria-current={x.id === c.id ? "true" : undefined}>{dataBR(x.data)}</Link>)}</nav>
         <section className="cartela"><div className="linha titulo"><div><p className="sobre">{c.laboratorio ?? "Coleta"}. {c.estado === "revisado" ? "Revisada" : "Rascunho"}{c.origem === "documento" && ", lida de documento"}</p><h2>{c.resultados.length} {c.resultados.length === 1 ? "marcador" : "marcadores"}{fora > 0 && `, ${fora} fora da faixa`}</h2></div>
-          <span className="acoes"><Imprimir /><Link className="botao discreto" href={`/pacientes/${id}/exames/${c.id}`}>{c.estado === "revisado" || !clinica ? "Abrir coleta" : "Editar e revisar"}</Link>{clinica && c.estado === "rascunho" && <AcaoItem fazer={{ que: "arquivar", tabela: "coleta", id: c.id }} botao="Excluir" confirmar="Mover para a lixeira" />}</span></div>
+          <span className="acoes"><Imprimir />{nutri && c.estado === "revisado" && <Entregar paciente={id} tipo="exame" item={c.id} />}<Link className="botao discreto" href={`/pacientes/${id}/exames/${c.id}`}>{c.estado === "revisado" || !clinica ? "Abrir coleta" : "Editar e revisar"}</Link>{clinica && c.estado === "rascunho" && <AcaoItem fazer={{ que: "arquivar", tabela: "coleta", id: c.id }} botao="Excluir" confirmar="Mover para a lixeira" />}</span></div>
           <TabelaExames key={c.id} resultados={c.resultados} /></section></>}
       {nomes.length > 0 && <section className="cartela"><h2>Evolução de um exame</h2>
         <form className="busca"><select name="exame" defaultValue={escolhido ?? ""} aria-label="Exame"><option value="">Escolha</option>{nomes.map((n) => <option key={n}>{n}</option>)}</select><button className="botao discreto">Ver</button></form>

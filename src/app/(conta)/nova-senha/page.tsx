@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { Senha } from "@/componentes/Senha";
 import { Enviar } from "@/componentes/Enviar";
 import { conta, explicar } from "@/componentes/cliente-login";
 
@@ -18,7 +19,7 @@ export default function NovaSenha() {
     <>
       <h1>Nova senha</h1>
       <form method="post" onSubmit={enviar}>
-        <label className="campo">Senha<input name="senha" type="password" autoComplete="new-password" minLength={12} maxLength={128} required autoFocus /><small>Pelo menos 12 caracteres.</small></label>
+        <Senha nova foco ajuda="Pelo menos 12 caracteres." />
         {erro && <p className="aviso erro" role="alert">{erro}</p>}
         <Enviar>Trocar senha</Enviar>
       </form>

@@ -1,5 +1,5 @@
 "use client";
-import { Bell, BookOpen, CalendarDays, Camera, ClipboardPen, Compass, Download, Ellipsis, Eye, EyeOff, Home, ListChecks, LogOut, MessageSquare, Moon, Palette, Plug, Search, Settings, Smartphone, Sparkles, Sun, Trash2, Upload, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, CalendarDays, Camera, ClipboardPen, Compass, Download, Ellipsis, Eye, EyeOff, Home, ListChecks, LogOut, MessageSquare, MessagesSquare, Moon, Palette, Plug, Search, Settings, Smartphone, Sparkles, Sun, Trash2, Upload, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NOME_FUNCAO, iniciaisDe, type Funcao } from "@/comum";
@@ -15,7 +15,7 @@ type Item = [href: string, nome: string, Icone: LucideIcon];
 const INICIO: Item = ["/", "Início", Home], AGENDA: Item = ["/agenda", "Agenda", CalendarDays], PACIENTES: Item = ["/pacientes", "Pacientes", UserRound], BIBLIOTECA: Item = ["/biblioteca", "Biblioteca", BookOpen], GESTAO: Item = ["/gestao", "Gestão", Wallet];
 const DIARIO: Item = ["/diario", "Diário", Camera], MONITOR: Item = ["/monitoramentos", "Monitoramentos", ListChecks], ASSISTENTE: Item = ["/assistente", "Assistente", MessageSquare];
 const ITENS: Record<Funcao, Item[]> = {
-  nutricionista: [INICIO, AGENDA, ["/pre-consulta", "Pré-consulta", ClipboardPen], DIARIO, MONITOR, BIBLIOTECA, ["/aplicativo", "Aplicativo", Smartphone], ["/personalizacao", "Personalização", Palette], ["/pacientes/importar", "Importar dados", Upload], GESTAO, ASSISTENTE],
+  nutricionista: [INICIO, AGENDA, ["/pre-consulta", "Pré-consulta", ClipboardPen], ["/conversas", "Chat", MessagesSquare], DIARIO, MONITOR, BIBLIOTECA, ["/aplicativo", "Aplicativo", Smartphone], ["/personalizacao", "Personalização", Palette], ["/pacientes/importar", "Importar dados", Upload], GESTAO, ASSISTENTE],
   secretaria: [INICIO, AGENDA, PACIENTES, DIARIO, MONITOR, GESTAO, ASSISTENTE],
   estagiaria: [INICIO, AGENDA, PACIENTES, DIARIO, MONITOR, BIBLIOTECA, GESTAO, ASSISTENTE],
 };

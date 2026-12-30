@@ -23,3 +23,16 @@ export function parear(q: Quadro, x: number, y: number): { linhas: LinhaPar[]; m
   for (const m of q.medidas) if (!(mesmo && m.direta && m.direta === q.jeitos[a])) por(m.nome, m.valores);
   return { linhas, metodosDiferentes: a !== b && !mesmo && q.gordura[a] != null && q.gordura[b] != null };
 }
+export type MesDoDiario = { mes: string; registros: number; dias: number; agua: number | null };
+/** `numero` conta a partir do primeiro mês com dado, seguido, mesmo que um mês no meio esteja vazio. `avaliacao` é a última do mês. */
+export type Mes = MesDoDiario & { numero: number; avaliacao: number | null };
+const cardinal = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
+export function montarMeses(datas: string[], diario: MesDoDiario[]): Mes[] {
+  const m = new Map<string, Omit<Mes, "numero">>(diario.map((d) => [d.mes, { ...d, avaliacao: null }]));
+  datas.forEach((d, i) => { const k = d.slice(0, 7); m.set(k, { ...(m.get(k) ?? { mes: k, registros: 0, dias: 0, agua: null }), avaliacao: i }); });
+  const l = [...m.values()].sort((a, b) => a.mes.localeCompare(b.mes));
+  return l.map((x) => ({ ...x, numero: cardinal(x.mes) - cardinal(l[0]!.mes) + 1 }));
+}
+export type LinhaMes = { nome: string; antes: number | null; depois: number | null };
+/** O que a pessoa fez em cada mês, para ler junto das medidas. */
+export const linhasDoDiario = (a: Mes, b: Mes): LinhaMes[] => ([["Dias com registro", "dias"], ["Registros no diário", "registros"], ["Água por dia (ml)", "agua"]] as const).map(([nome, k]) => ({ nome, antes: a[k], depois: b[k] })).filter((l) => l.antes || l.depois);
