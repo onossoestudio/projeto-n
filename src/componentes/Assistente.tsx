@@ -80,7 +80,7 @@ function Conectar({ pessoas, usar, fechar }: { pessoas: Conectavel[]; usar: (p: 
   const [termo, setTermo] = useState(""), achadas = pessoas.filter((p) => limpo(p.nome).includes(limpo(termo.trim())));
   return <Janela titulo="Conectar um paciente" sobre="Assistente" icone={<UserRoundPlus size={20} />} fechar={fechar}>
     <p className="suave">A IA lê a ficha sem nome nem contato. A conversa começa do zero e fica guardada com o paciente.</p>
-    <div className="lupa"><Search size={16} aria-hidden /><input type="search" autoFocus autoComplete="off" aria-label="Buscar paciente" placeholder="Buscar por nome" value={termo} onChange={(e) => setTermo(e.target.value)} /></div>
+    <div className="lupa"><Search size={16} aria-hidden /><input type="search" autoFocus data-foco autoComplete="off" aria-label="Buscar paciente" placeholder="Buscar por nome" value={termo} onChange={(e) => setTermo(e.target.value)} /></div>
     {achadas.length ? <ul className="conectar">{achadas.slice(0, 50).map((p) => <li key={p.id}><button type="button" disabled={!!p.trava} onClick={() => usar(p)}><span className="reservado">{p.nome}</span>{p.trava && <small>{p.trava === "termo" ? "Falta o termo de uso de IA" : "A IA em uso só aceita demonstração"}</small>}</button>{p.trava === "termo" && <Link href={`/pacientes/${p.id}/cadastro#termos`}>Registrar</Link>}{p.trava === "demo" && <Link href="/ajustes/ia">Trocar a IA</Link>}</li>)}</ul> : <p className="vazio">Ninguém com esse nome.</p>}
   </Janela>;
 }

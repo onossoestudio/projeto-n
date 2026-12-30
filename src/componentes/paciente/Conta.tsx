@@ -5,8 +5,9 @@ import { abrirConviteApp, excluirConta, sairDoConsultorio } from "@/servidor/aco
 import { ComCodigo, Assinatura } from "../ComCodigo";
 import { Enviar } from "../Enviar";
 import { Formulario } from "../Formulario";
+import { esquecerPlano } from "./SemInternet";
 import { AVISO_CONTA, conta, explicar } from "../cliente-login";
-export function Sair() { return <button type="button" className="botao discreto" onClick={async () => { await conta.signOut(); window.location.assign("/app/entrar"); }}>Sair da conta</button>; }
+export function Sair() { return <button type="button" className="botao discreto" onClick={async () => { await esquecerPlano(); await conta.signOut(); window.location.assign("/app/entrar"); }}>Sair da conta</button>; }
 export function Convite({ logado }: { logado: boolean }) {
   return <ComCodigo abrir={abrirConviteApp}>{(d) => <><div><h1>{d.profissional} abriu um espaço para você</h1><p className="suave">Plano alimentar, diário, consultas e materiais em um só lugar, pelo navegador do celular.</p></div>
     <p>Use uma conta com o e-mail <b>{d.email}</b>.</p>

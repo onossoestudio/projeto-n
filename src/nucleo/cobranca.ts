@@ -1,4 +1,5 @@
-import { dataValida, somarDias } from "@/comum";
+import { dataValida } from "@/comum";
+import { diaUtil } from "./feriados";
 /** Avisa alguns dias antes do vencimento. Atrasado e já cobrado volta à lista depois de uma semana. */
 export const ANTECEDENCIA = 4, REPETIR = 7;
 /** Cobrança que pede ação hoje. Usa as tabelas app.lancamento l e app.paciente p, e $1 é o dia de hoje. */
@@ -6,11 +7,6 @@ export const SQL_A_COBRAR = `l.tipo = 'entrada' and l.pago_em is null and l.canc
   and (l.cobrado_em is null or (l.vencimento < $1::date and (l.cobrado_em <= l.vencimento or l.cobrado_em <= $1::date - ${REPETIR})))`;
 
 export type Parcela = { valor: number; vencimento: string; entrada?: boolean };
-/** Sábado e domingo passam para segunda. Feriado não entra na conta. */
-export function diaUtil(iso: string) {
-  const d = new Date(`${iso}T12:00:00Z`).getUTCDay();
-  return d === 6 ? somarDias(iso, 2) : d === 0 ? somarDias(iso, 1) : iso;
-}
 /** Mesmo dia, n meses depois. Mês curto usa o último dia. */
 export function somarMeses(iso: string, n: number) {
   const [a, m, d] = iso.split("-").map(Number) as [number, number, number], fim = new Date(Date.UTC(a, m + n, 0)).getUTCDate();

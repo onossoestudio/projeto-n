@@ -1,10 +1,10 @@
 "use client";
-import { ArchiveRestore, BookOpen, Calculator, CreditCard, FlaskConical, Layers, MessageSquare, NotebookPen, Paperclip, Pill, Salad, Scale, Search, StickyNote, Trash2, UserRound, Utensils, type LucideIcon } from "lucide-react";
+import { ArchiveRestore, BookOpen, Calculator, CreditCard, FileText, FlaskConical, Layers, MessageSquare, NotebookPen, Paperclip, Pill, Salad, Scale, Search, StickyNote, Trash2, UserRound, Utensils, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { apagarDeVez, restaurar } from "@/servidor/acoes-lixeira";
 import { Vazia } from "./Cabeca";
 import { Formulario } from "./Formulario";
-const ICONE: Record<string, LucideIcon> = { paciente: UserRound, plano: Utensils, avaliacao: Scale, formulario: NotebookPen, coleta: FlaskConical, calculo: Calculator, conduta: Pill, nota: StickyNote, arquivo: Paperclip, conversa: MessageSquare, modelo: BookOpen, receita: Utensils, alimento: Salad, grupo: Layers, programa: CreditCard };
+const ICONE: Record<string, LucideIcon> = { paciente: UserRound, plano: Utensils, avaliacao: Scale, formulario: NotebookPen, coleta: FlaskConical, calculo: Calculator, conduta: Pill, nota: StickyNote, arquivo: Paperclip, conversa: MessageSquare, modelo: BookOpen, receita: Utensils, alimento: Salad, grupo: Layers, programa: CreditCard, relatorio: FileText };
 type Item = { tabela: string; id: string; titulo: string; dono: string; rotulo: string; icone: string; apaga: boolean; em: string };
 const limpo = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export function ListaLixeira({ itens }: { itens: Item[] }) {

@@ -38,7 +38,7 @@ export const GRUPOS: Record<string, Grupo> = {
 export const Alergia = z.object({ id: z.string().regex(/^[a-z0-9-]{1,40}$/), nome: z.string().trim().min(2).max(60) });
 export const Alergias = z.array(Alergia).max(30);
 export type Alergia = z.infer<typeof Alergia>;
-const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 /** Alergia fora da lista entra pelo nome. */
 export const outraAlergia = (nome: string): Alergia => ({ id: `x-${norm(nome).replace(/ /g, "-").slice(0, 36)}`, nome: nome.trim().slice(0, 60) });
 function grupoDe(a: Alergia): Grupo {
@@ -48,7 +48,7 @@ function grupoDe(a: Alergia): Grupo {
   const irmaos = Object.values(GRUPOS).filter((g) => g.contem.includes(n) || g.contem.includes(um)).flatMap((g) => g.contem);
   return { nome: a.nome, contem: [...new Set([n, um])], conferir: irmaos.filter((t) => t !== n && t !== um) };
 }
-const tem = (texto: string, termo: string) => new RegExp(`(?:^| )${termo}(?:s|es)?(?= |$)`).test(texto);
+export const tem = (texto: string, termo: string) => new RegExp(`(?:^| )${termo}(?:s|es)?(?= |$)`).test(texto);
 /** Primeiro termo que casa, do mais grave para o mais leve. */
 export function conflito(a: Alergia, nomes: string[]): { nivel: Nivel; termo: string } | null {
   const g = grupoDe(a), ts = nomes.map(norm);
@@ -64,7 +64,7 @@ export function conflito(a: Alergia, nomes: string[]): { nivel: Nivel; termo: st
 }
 export type Conflito = { chave: string; alergia: string; nivel: Nivel; termo: string; alimento: string; onde: string };
 export const trava = (c: Conflito) => c.nivel !== "conferir";
-const marca = (t: string) => { let h = 5381; for (const c of norm(t)) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
+export const marca = (t: string) => { let h = 5381; for (const c of norm(t)) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 /** Alimento, receita e o que há dentro dela. */
 export const conflitosDaComida = (as: Alergia[], c: { id: string; nome: string; dentro?: string[] }, onde = ""): Conflito[] =>
   as.flatMap((a) => { const x = conflito(a, [c.nome, ...(c.dentro ?? [])]); return x ? [{ chave: `${a.id}|${c.id}|${x.nivel}|${x.termo}`, alergia: a.nome, ...x, alimento: c.nome, onde }] : []; });

@@ -6,7 +6,7 @@ import { deposito } from "@/servidor/arquivos";
 import { historiaDe } from "@/servidor/historia";
 import { comPedido, mesmaOrigem, negar } from "@/servidor/rota";
 export const maxDuration = 300;
-const DO_PACIENTE = ["termo_aceite", "cuidado", "conferencia_alergia", "consulta", "formulario", "registro_clinico", "versao_registro", "avaliacao", "calculo_energetico", "gestacao", "coleta", "nota", "plano", "conduta", "documento", "entrega", "encaminhamento", "revisao_plano", "gravacao", "programa_paciente", "lancamento", "mensagem", "registro_diario", "comentario_diario", "monitoramento", "envio_monitoramento", "ajuste_app"];
+const DO_PACIENTE = ["termo_aceite", "cuidado", "conferencia_alergia", "consulta", "formulario", "registro_clinico", "versao_registro", "avaliacao", "calculo_energetico", "gestacao", "coleta", "nota", "plano", "conduta", "documento", "entrega", "encaminhamento", "revisao_plano", "gravacao", "programa_paciente", "lancamento", "mensagem", "registro_diario", "comentario_diario", "monitoramento", "envio_monitoramento", "ajuste_app", "relatorio", "satisfacao"];
 const GERAIS = ["consultorio", "bloqueio_agenda", "tarefa", "modelo", "receita", "grupo_equivalente", "programa", "custo_fixo", "lista_espera", "vinculo_familiar", "interessado", "pedido_horario", "medida_caseira", "pagina_publica", "conversa", "uso_ia"];
 const linhas = async (tx: Consultavel, t: string, paciente: string | null) => {
   // Versões de prontuário se ligam ao registro, não direto ao paciente.

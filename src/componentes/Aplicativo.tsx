@@ -1,7 +1,7 @@
 "use client";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-/** Liga o modo aplicativo. Ele só guarda a página de "sem conexão", nunca dados de paciente. */
+/** Liga o modo aplicativo. Do consultório ele só guarda a página de "sem conexão", nunca dados de paciente. O espaço do paciente guarda o plano dele, em SemInternet. */
 export function Aplicativo() {
   useEffect(() => { if (process.env.NODE_ENV === "production") navigator.serviceWorker?.register("/sw.js").catch(() => undefined); }, []);
   return <Suspense><Andamento /></Suspense>;

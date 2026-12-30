@@ -3,6 +3,7 @@ export type Bloco =
   | { t: "titulo" | "sub" | "texto" | "nota"; texto: string }
   | { t: "lista"; itens: string[] }
   | { t: "tabela"; cab: string[]; linhas: string[][] }
+  | { t: "grafico"; titulo: string; unidade: string; pontos: { data: string; valor: number }[] }
   | { t: "foto"; arquivo: string }
   | { t: "quebra" };
 export type Folha = { titulo: string; paciente: string | null; data: string; blocos: Bloco[]; comIA?: boolean; /** Código de conferência do documento emitido. */ codigo?: string | null; endereco?: string | null; assinar?: boolean };

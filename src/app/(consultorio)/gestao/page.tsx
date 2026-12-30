@@ -1,16 +1,19 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { dataBR, dataISO, reais } from "@/comum";
 import { Formulario } from "@/componentes/Formulario";
 import { Preco } from "@/componentes/Preco";
 import { BotaoJanela } from "@/componentes/Janela";
 import { CampoCategoria, Categorizar, Comprovante, EscolherPaciente, FORMA, Formas, Receber } from "@/componentes/Gestao";
 import { encerrarFixo, lancar, mudarLancamento, pagarFixo, salvarFixo } from "@/servidor/acoes-gestao";
-import { dados } from "@/servidor/contexto";
+import { permite } from "@/nucleo/equipe";
+import { acesso, dados } from "@/servidor/contexto";
 export const metadata = { title: "Gestão" };
 type L = { id: string; tipo: "entrada" | "saida"; descricao: string; valor: string; vencimento: string; pago_em: string | null; forma: string | null; paciente_id: string | null; paciente: string | null; custo_fixo_id: string | null; cobrado_em: string | null; comprovante_id: string | null; categoria: string | null };
 type F = { id: string; nome: string; valor: string; vencimento: string; fim: string | null; categoria: string | null };
 const vizinho = (m: string, n: number) => { const [a, b] = m.split("-").map(Number) as [number, number]; return new Date(Date.UTC(a, b - 1 + n, 1)).toISOString().slice(0, 7); };
 export default async function Mes({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
+  if (!permite(await acesso(), "recebimentos")) redirect("/gestao/retornos");
   const hoje = dataISO(new Date()), pedido = (await searchParams).mes ?? "";
   const mes = /^20\d{2}-(0[1-9]|1[0-2])$/.test(pedido) ? pedido : hoje.slice(0, 7), dia1 = `${mes}-01`;
   const d = await dados(async (tx, quem) => {

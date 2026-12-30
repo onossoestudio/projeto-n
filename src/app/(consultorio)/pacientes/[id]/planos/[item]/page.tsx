@@ -6,7 +6,8 @@ import { EditorPlano } from "@/componentes/EditorPlano";
 import { BotaoJanela } from "@/componentes/Janela";
 import { Troca } from "@/componentes/Troca";
 import { frase, trava } from "@/nucleo/alergia";
-import { conferirAlergia } from "@/servidor/acoes-cuidado";
+import { Fonte, LIMITE } from "@/componentes/Cuidados";
+import { conferirAlergia, conferirRemedio } from "@/servidor/acoes-cuidado";
 import { conflitosDe, vozDe } from "@/servidor/cuidados";
 import { Formulario } from "@/componentes/Formulario";
 import { TIPO_CONDUTA, emBranco, type Prescricao, type TipoConduta } from "@/nucleo/conduta";
@@ -44,7 +45,7 @@ export default async function P({ params }: { params: Promise<{ id: string; item
   });
   const passo = (nome: string, botao: string, confirmar?: string, tipo: "principal" | "discreto" = "principal") => <Formulario acao={moverPlano} botao={botao} confirmar={confirmar} tipo={tipo}><input type="hidden" name="id" value={i} /><input type="hidden" name="passo" value={nome} /></Formulario>;
   const editavel = nutri || estado === "rascunho", emBr = d.condutas.filter((c) => emBranco(c.tipo, c.titulo, c.conteudo)), cheias = d.condutas.filter((c) => !emBr.includes(c)), entram = cheias.filter((c) => c.incluir), ficam = cheias.filter((c) => !c.incluir);
-  const devolver = nutri && estado === "em_revisao" && d.equipe.includes("estagiaria") && <BotaoJanela botao="Devolver" classe="botao discreto" sobre="Revisão" titulo="Devolver para correção"><Formulario acao={moverPlano} botao="Devolver" className="campos"><input type="hidden" name="id" value={i} /><input type="hidden" name="passo" value="devolvido" /><label className="campo">O que corrigir<textarea name="comentario" required maxLength={4000} autoFocus /></label></Formulario></BotaoJanela>;
+  const devolver = nutri && estado === "em_revisao" && d.equipe.includes("estagiaria") && <BotaoJanela botao="Devolver" classe="botao discreto" sobre="Revisão" titulo="Devolver para correção"><Formulario acao={moverPlano} botao="Devolver" className="campos"><input type="hidden" name="id" value={i} /><input type="hidden" name="passo" value="devolvido" /><label className="campo">O que corrigir<textarea name="comentario" required maxLength={4000} autoFocus data-foco /></label></Formulario></BotaoJanela>;
   const liberar = nutri && estado === "aprovado" && <BotaoJanela botao="Liberar plano" sobre="Plano alimentar" titulo="Liberar para o paciente?" icone={<Send size={20} />}><p>Uma cópia fica guardada em Entregue ao paciente, do jeito que está agora. Mudar o plano depois não altera essa cópia.</p>{entram.length > 0 && <p>Sai junto: {entram.map((c) => c.titulo).join(", ")}.</p>}<Formulario acao={moverPlano} botao="Liberar agora"><input type="hidden" name="id" value={i} /><input type="hidden" name="passo" value="liberado" /></Formulario></BotaoJanela>;
   return (
     <>
@@ -59,6 +60,8 @@ export default async function P({ params }: { params: Promise<{ id: string; item
       {al.cuidado && (al.cuidado.alergias.length > 0 || al.cuidado.sem_alergia) ? null : <p className="aviso">As alergias desta pessoa ainda não foram informadas, então o plano não consegue avisar. <Link href={`/pacientes/${id}#cuidados`}>Abrir alergias e cuidados</Link></p>}
       {presos.length > 0 && <div className="aviso erro" role="alert"><b>Conflito com alergia registrada</b><ul>{presos.map((c) => <li key={c.chave}>{c.alimento}, em {c.onde}. {frase(c)}.</li>)}</ul>
         {nutri ? <details><summary>Já conferi e quero manter</summary><Formulario acao={conferirAlergia} botao="Confirmar e registrar" className="campos"><input type="hidden" name="plano" value={i} /><input type="hidden" name="vistos" value={presos.map((c) => c.chave).join("\n")} /><label className="campo">Motivo<textarea name="motivo" required minLength={5} maxLength={1000} /><small>Fica no histórico com seu nome e a data. Exemplo: o rótulo desta marca não tem leite.</small></label></Formulario></details> : <p>Troque o alimento ou explique à nutricionista. O plano não é aprovado assim.</p>}</div>}
+      {al.remedios.length > 0 && <div className="aviso"><b>Remédio e alimento: vale conferir</b><ul>{al.remedios.map((c) => <li key={c.chave}><b>{c.remedio}</b> e {c.alimento}, em {c.onde}. {c.texto} <Fonte id={c.fonte} /></li>)}</ul><p className="suave pequeno">{LIMITE}</p>
+        {nutri && <Formulario acao={conferirRemedio} botao="Já conferi" tipo="discreto"><input type="hidden" name="plano" value={i} /><input type="hidden" name="vistos" value={al.remedios.map((c) => c.chave).join("\n")} /></Formulario>}</div>}
       {al.citamPeso.length > 0 && <p className="aviso">O combinado é não falar de peso, e estes textos citam peso ou calorias: {al.citamPeso.join(", ")}.</p>}
         </>} />
       <div className="pilha abaixo">
@@ -66,7 +69,7 @@ export default async function P({ params }: { params: Promise<{ id: string; item
       {d.condutas.length > 0 && <section className="cartela"><h2>Sai junto no PDF</h2>
         {([["Vai entrar", entram], ["Fica de fora", ficam]] as const).map(([n, c]) => c.length > 0 && <div key={n}><h3>{n}</h3><ul className="lista">{c.map((x) => <li key={x.id} className="linha"><div>{x.titulo}<p className="suave">{TIPO_CONDUTA[x.tipo]}</p></div>{nutri && <Formulario acao={alternarConduta} botao={x.incluir ? "Deixar de fora" : "Incluir"} tipo="discreto"><input type="hidden" name="id" value={x.id} /><input type="hidden" name="incluir" value={x.incluir ? "nao" : "sim"} /></Formulario>}</li>)}</ul></div>)}
         {emBr.length > 0 && <div><h3>Em branco, não sai</h3><ul className="lista">{emBr.map((x) => <li key={x.id}><Link href={`/pacientes/${id}/conduta/${x.id}`}>{x.titulo || TIPO_CONDUTA[x.tipo]}</Link></li>)}</ul></div>}</section>}
-      {d.conferencias.length > 0 && <section className="cartela"><h2>Alergias conferidas</h2><ul className="lista">{d.conferencias.map((c) => <li key={c.id}><p className="quebra">{c.descricao}</p><p>Motivo: {c.motivo}</p><p className="suave">{diaCurto(c.criado_em)}{c.quem && `, por ${c.quem}`}</p></li>)}</ul></section>}
+      {d.conferencias.length > 0 && <section className="cartela"><h2>Conferências</h2><ul className="lista">{d.conferencias.map((c) => <li key={c.id}><p className="quebra">{c.descricao}</p><p>Motivo: {c.motivo}</p><p className="suave">{diaCurto(c.criado_em)}{c.quem && `, por ${c.quem}`}</p></li>)}</ul></section>}
       {d.passos.length > 0 && <section className="cartela"><h2>Histórico</h2><ul className="lista">{d.passos.map((x) => <li key={x.id}>{PASSO[x.passo]}<p className="suave">{diaCurto(x.criado_em)}{x.quem && `, por ${x.quem}`}{x.comentario && `. ${x.comentario}`}</p></li>)}</ul></section>}
       </div>
     </>

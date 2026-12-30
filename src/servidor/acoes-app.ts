@@ -1,4 +1,5 @@
 "use server";
+import { montarRelatorio } from "./relatorio";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
@@ -52,6 +53,7 @@ const MONTAR = {
   documento: async (tx: Consultavel, i: string) => { const folha = await montarDocumento(tx, i); return { titulo: folha.titulo, conteudo: { folha } }; },
   orientacao: async (tx: Consultavel, i: string) => { const folha = await montarUmaConduta(tx, i); return { titulo: folha.titulo, conteudo: { folha } }; },
   receita: async (tx: Consultavel, i: string) => { const folha = await montarReceita(tx, i); return { titulo: folha.titulo, conteudo: { folha } }; },
+  relatorio: async (tx: Consultavel, i: string) => { const folha = await montarRelatorio(tx, i); if (!folha.blocos.length) throw new Aviso("O relatório está vazio. Mude o período ou escreva as conquistas."); return { titulo: folha.titulo, conteudo: { folha } }; },
   material: async (tx: Consultavel, i: string) => { const a = (await tx.query<{ nome: string }>("select nome from app.arquivo where id = $1", [i])).rows[0]; if (!a) throw new Error("nao_encontrado"); return { titulo: a.nome.replace(/\.\w{2,4}$/, ""), conteudo: {} }; },
   avaliacao: async (tx: Consultavel, i: string) => {
     const a = (await tx.query<{ data: string; medidas: Record<string, number>; gordura: string | null; metodo: string; protocolo: string | null; sem_peso: boolean | null }>("select data::text, medidas, gordura, metodo, protocolo, (select c.sem_peso from app.cuidado c where c.paciente_id = a.paciente_id) sem_peso from app.avaliacao a where id = $1", [i])).rows[0];
@@ -62,7 +64,7 @@ const MONTAR = {
   },
 };
 export async function entregarItem(_: Estado, form: FormData): Promise<Estado> {
-  const r = ler(z.object({ paciente: id, item: z.string().regex(/^(documento|orientacao|receita|material|avaliacao):[0-9a-f-]{36}$/, "Escolha o que entregar."), vistos: z.string().max(60000).default(""), motivo: z.string().trim().max(1000).default("") }), form);
+  const r = ler(z.object({ paciente: id, item: z.string().regex(/^(documento|orientacao|receita|material|avaliacao|relatorio):[0-9a-f-]{36}$/, "Escolha o que entregar."), vistos: z.string().max(60000).default(""), motivo: z.string().trim().max(1000).default("") }), form);
   if ("erro" in r) return r;
   const v = r.valor, [tipo, origem] = v.item.split(":") as [keyof typeof MONTAR, string];
   let conferir = "";

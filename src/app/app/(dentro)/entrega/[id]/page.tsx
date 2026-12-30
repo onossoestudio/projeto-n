@@ -4,6 +4,7 @@ import { diaCurto } from "@/comum";
 import { Cabeca } from "@/componentes/Cabeca";
 import { Abrir } from "@/componentes/paciente/Abrir";
 import { FolhaNaTela } from "@/componentes/paciente/FolhaNaTela";
+import { citaPeso } from "@/nucleo/alergia";
 import type { Bloco } from "@/nucleo/folha";
 import { CAMPOS } from "@/nucleo/medidas";
 import { doPaciente, entregue, inicio } from "@/servidor/paciente";
@@ -15,8 +16,9 @@ export default async function P({ params }: { params: Promise<{ id: string }> })
   if (!z.uuid().safeParse(id).success) notFound();
   const c = await doPaciente((tx) => entregue(tx, id)), i = await inicio();
   if (!c?.folha) notFound();
-  // Avaliação liberada antes do combinado de não falar de peso: a tela esconde e o PDF não é oferecido.
-  const esconde = c.tipo === "avaliacao" && i.sem_peso && c.folha.blocos.some((b) => b.t === "tabela" && b.linhas.some((l) => PESO.has(l[0]!)));
-  const blocos = esconde ? c.folha.blocos.flatMap((b): Bloco[] => (b.t === "tabela" ? [{ ...b, linhas: b.linhas.filter((l) => !PESO.has(l[0]!)) }] : b.t === "titulo" ? [b] : [])) : c.folha.blocos;
+  const relatorio = c.tipo === "relatorio";
+  // Avaliação ou relatório liberado antes do combinado de não falar de peso: a tela esconde e o PDF não é oferecido.
+  const esconde = (relatorio || c.tipo === "avaliacao") && i.sem_peso && c.folha.blocos.some((b) => (b.t === "tabela" && b.linhas.some((l) => PESO.has(l[0]!))) || (b.t === "grafico" && b.titulo === "Peso") || (relatorio && "texto" in b && citaPeso(b.texto)) || (relatorio && b.t === "lista" && b.itens.some(citaPeso)));
+  const blocos = esconde ? c.folha.blocos.flatMap((b): Bloco[] => (b.t === "tabela" ? [{ ...b, linhas: b.linhas.filter((l) => !PESO.has(l[0]!)) }] : b.t === "titulo" ? [b] : !relatorio ? [] : b.t === "grafico" ? (b.titulo === "Peso" ? [] : [b]) : b.t === "lista" ? [{ ...b, itens: b.itens.filter((x) => !citaPeso(x)) }] : "texto" in b && citaPeso(b.texto) ? [] : [b])) : c.folha.blocos;
   return <><Cabeca titulo={c.titulo} nota={`Liberado em ${diaCurto(new Date(c.criado_em))}`} voltar={VOLTA[c.tipo] ?? ["/app/materiais", "Voltar para os materiais"]} /><section className="cartela"><FolhaNaTela blocos={blocos} /></section>{!esconde && <p className="acoes"><Abrir url={`/api/app/folha/${id}`} nome={c.titulo} /></p>}</>;
 }

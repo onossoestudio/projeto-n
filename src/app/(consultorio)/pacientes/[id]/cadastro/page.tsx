@@ -17,8 +17,8 @@ type Termo = { id: string; tipo: string; meio: string; responsavel_nome: string 
 
 export default async function Cadastro({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { p, funcao, nutri, clinica } = await ficha(id);
-  if (funcao === "estagiaria") notFound();
+  const { p, pode, nutri, clinica } = await ficha(id);
+  if (!pode("cadastro")) notFound();
   const d = await dados(async (tx) => ({
     // CPF e endereço são lidos só aqui: a estagiária nunca recebe esta página.
     doc: (await tx.query<{ cpf: string | null; endereco: string | null }>("select cpf, endereco from app.paciente where id = $1", [id])).rows[0]!,
@@ -56,7 +56,7 @@ export default async function Cadastro({ params }: { params: Promise<{ id: strin
             <label className="campo">Responsável<input name="responsavel" maxLength={120} /><small>Obrigatório para menor de 16 anos.</small></label></Formulario></BotaoJanela></div>
           {d.termos.length ? <ul className="lista">{d.termos.map((t) => <li key={t.id} className="linha"><div><span className="nome">{TERMOS[t.tipo]}</span><p className="suave pequeno">{t.meio === "assinado" ? "Assinado" : "Aceite verbal"} em {diaCurto(t.aceito_em)}{t.responsavel_nome && `, por ${t.responsavel_nome}`}</p></div>
             <Formulario acao={revogarTermo} botao="Revogar" tipo="discreto" confirmar="Revogar aceite"><input type="hidden" name="id" value={t.id} /><input type="hidden" name="paciente" value={id} /></Formulario></li>)}</ul> : <p className="vazio">Nenhum termo registrado.</p>}</section>
-        {clinica && !p.arquivado_em && <LinksPaciente p={p} nutri={nutri} />}
+        {clinica && !p.arquivado_em && <LinksPaciente p={p} nutri={nutri} pre />}
         <section className="cartela"><h2>{p.arquivado_em ? "Paciente arquivado" : "Arquivar"}</h2><p className="suave">{p.arquivado_em ? "Reative para voltar à lista." : "Sai da lista de ativos. Nada é apagado."}</p>
           <div className="acoes"><Formulario acao={arquivarPaciente} botao={p.arquivado_em ? "Reativar paciente" : "Arquivar paciente"} tipo="discreto" confirmar={p.arquivado_em ? undefined : "Confirmar arquivamento"}><input type="hidden" name="id" value={id} /><input type="hidden" name="arquivar" value={p.arquivado_em ? "nao" : "sim"} /></Formulario>
             {nutri && <form method="post" action="/api/exportar"><input type="hidden" name="paciente" value={id} /><button className="botao discreto">Baixar ficha completa</button></form>}</div>

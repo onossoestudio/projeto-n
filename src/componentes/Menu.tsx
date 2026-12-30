@@ -1,8 +1,10 @@
 "use client";
-import { Bell, BookOpen, CalendarDays, Camera, ClipboardPen, Download, Ellipsis, Eye, EyeOff, Home, ListChecks, LogOut, MessageSquare, Moon, Palette, Plug, Settings, Smartphone, Sparkles, Sun, Trash2, Upload, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, CalendarDays, Camera, ClipboardPen, Compass, Download, Ellipsis, Eye, EyeOff, Home, ListChecks, LogOut, MessageSquare, Moon, Palette, Plug, Search, Settings, Smartphone, Sparkles, Sun, Trash2, Upload, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NOME_FUNCAO, iniciaisDe, type Funcao } from "@/comum";
+import { permite, type Area } from "@/nucleo/equipe";
+import { abrirBusca } from "./Busca";
 import { conta } from "./cliente-login";
 import { SeloGravacao } from "./Gravacao";
 import { Suspenso } from "./Janela";
@@ -17,14 +19,15 @@ const ITENS: Record<Funcao, Item[]> = {
   secretaria: [INICIO, AGENDA, PACIENTES, GESTAO],
   estagiaria: [INICIO, AGENDA, PACIENTES, DIARIO, MONITOR, BIBLIOTECA],
 };
+const AREA_DO_ITEM: Record<string, Area> = { "/diario": "diario", "/monitoramentos": "diario", "/biblioteca": "biblioteca" };
 /** O item mais específico que combina com a rota. A ficha pertence ao Início, ou a Pacientes, para quem tem esse item. */
 function ativo(itens: Item[], rota: string) {
   const achados = itens.filter(([h]) => h !== "/" && (rota === h || rota.startsWith(`${h}/`))).sort((a, b) => b[0].length - a[0].length);
   return achados[0]?.[0] ?? (rota === "/" || rota.startsWith("/pacientes") ? "/" : null);
 }
 export type Pendencia = { href: string; texto: string };
-export function Topo({ funcao, consultorio, logo, nome, pendencias }: { funcao: Funcao; consultorio: string; logo: string | null; nome: string; pendencias: Pendencia[] }) {
-  const rota = usePathname(), itens = ITENS[funcao], aqui = ativo(itens, rota), nutri = funcao === "nutricionista";
+export function Topo({ funcao, restricoes, consultorio, logo, nome, pendencias }: { funcao: Funcao; restricoes: string[]; consultorio: string; logo: string | null; nome: string; pendencias: Pendencia[] }) {
+  const rota = usePathname(), itens = ITENS[funcao].filter(([h]) => { const a = funcao === "estagiaria" && AREA_DO_ITEM[h]; return !a || permite({ funcao, restricoes }, a); }), aqui = ativo(itens, rota), nutri = funcao === "nutricionista";
   const elo = ([href, texto, Icone]: Item) => <Link key={href} href={href} aria-current={href === aqui ? "page" : undefined} title={texto} aria-label={texto}><Icone size={16} aria-hidden /><span>{texto}</span></Link>;
   return <>
     <header className="cabine">
@@ -32,6 +35,7 @@ export function Topo({ funcao, consultorio, logo, nome, pendencias }: { funcao: 
       <nav className={nutri ? "trilho" : "trilho nomes"} aria-label="Principal">{itens.map(elo)}</nav>
       <div className="lado-direito">
         <SeloGravacao />
+        <button type="button" className="icone" aria-label="Buscar" title="Buscar, Ctrl K ou Command K" onClick={abrirBusca}><Search size={20} aria-hidden /></button>
         {nutri && <Link className="botao so-largo" href="/ajustes/dados"><Download size={16} aria-hidden />Meus dados</Link>}
         {nutri && <button type="button" className="icone orbe-mini" aria-label="Abrir assistente" title="Assistente" onClick={abrirAssistente}><Sparkles size={16} aria-hidden /></button>}
         <button type="button" className="icone" aria-label="Esconder nomes e valores" title="Modo privacidade" onClick={esconder}><Eye size={20} aria-hidden className="visto" /><EyeOff size={20} aria-hidden className="oculto" /></button>
@@ -64,6 +68,7 @@ function MenuConta({ nutri }: { nutri: boolean }) {
     {nutri && <Link href="/ajustes/ia"><Plug size={16} aria-hidden />Inteligência artificial</Link>}
     <Link href="/equipe"><Users size={16} aria-hidden />Equipe</Link>
     {nutri && <Link href="/ajustes/regras"><Settings size={16} aria-hidden />Ajustes</Link>}
+    {nutri && <Link href="/primeiros-passos"><Compass size={16} aria-hidden />Primeiros passos</Link>}
     {nutri && <Link href="/lixeira"><Trash2 size={16} aria-hidden />Lixeira</Link>}
     <button type="button" onClick={trocarTema}><Sun size={16} aria-hidden className="sol" /><Moon size={16} aria-hidden className="lua" />Claro ou escuro</button>
     <button type="button" onClick={() => void sair()}><LogOut size={16} aria-hidden />Sair</button>

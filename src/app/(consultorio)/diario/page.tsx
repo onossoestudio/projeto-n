@@ -6,12 +6,13 @@ import { Cabeca, Vazia } from "@/componentes/Cabeca";
 import { Mural } from "@/componentes/Diario";
 import { CATEGORIA } from "@/nucleo/paciente";
 import { dados } from "@/servidor/contexto";
+import { permite } from "@/nucleo/equipe";
 import { feed } from "@/servidor/espaco";
 export const metadata = { title: "Diário" };
 const POR = 24;
 export default async function P({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const q = await searchParams, tipo = q.tipo && Object.hasOwn(CATEGORIA, q.tipo) ? q.tipo : null, paciente = z.uuid().safeParse(q.paciente).data ?? null, abertos = q.ver === "abertos", antes = q.antes && !Number.isNaN(Date.parse(q.antes)) ? q.antes : null;
-  const d = await dados(async (tx, quem) => quem.funcao === "secretaria" ? null : { nutri: quem.funcao === "nutricionista", l: await feed(tx, { paciente, categoria: tipo, abertos, antes, limite: POR + 1 }),
+  const d = await dados(async (tx, quem) => !permite(quem, "diario") ? null : { nutri: quem.funcao === "nutricionista", l: await feed(tx, { paciente, categoria: tipo, abertos, antes, limite: POR + 1 }),
     pessoas: (await tx.query<{ id: string; nome: string }>("select p.id, p.nome from app.paciente p where exists (select 1 from app.registro_diario r where r.paciente_id = p.id and r.categoria <> 'agua') order by lower(p.nome)")).rows });
   if (!d) notFound();
   const url = (m: Record<string, string | null>) => { const s = new URLSearchParams(); for (const [k, v] of Object.entries({ tipo, paciente, ver: abertos ? "abertos" : null, ...m })) if (v) s.set(k, v); return `/diario?${s}`; }, l = d.l.slice(0, POR);

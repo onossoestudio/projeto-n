@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { dataISO, instante, somarDias, telefone } from "@/comum";
 import type { Consultavel } from "@/db/conexao";
+import { fechadas } from "@/nucleo/equipe";
 import { alterar, caixa, data, id, jsonDe, ler, numero, numeroOpcional, opcional, traduzir, type Estado } from "./acao";
 import { deposito } from "./arquivos";
 import { dados } from "./contexto";
@@ -210,11 +211,8 @@ export async function salvarTags(_: Estado, form: FormData): Promise<Estado> {
   const tags = [...new Set(r.valor.tags.split(",").map((t) => t.trim().slice(0, 40)).filter(Boolean))].slice(0, 12);
   return fazer("Etiquetas salvas.", (tx) => alterar(tx, "update app.paciente set tags = $2 where id = $1 returning id", [r.valor.paciente, tags]));
 }
-const AREAS = ["recebimentos", "anamnese", "prontuario", "avaliacoes", "exames", "planos", "contato"];
 export async function restringir(_: Estado, form: FormData): Promise<Estado> {
-  const r = ler(z.object({ membro: id }), form);
+  const r = ler(z.object({ membro: id, funcao: z.enum(["secretaria", "estagiaria"]) }), form);
   if ("erro" in r) return r;
-  // A tela marca o que a pessoa pode. O banco guarda o que está fechado.
-  const mostradas = lista(form, "mostradas").filter((a) => AREAS.includes(a)), pode = lista(form, "pode");
-  return fazer("Permissões salvas.", (tx) => tx.query("select app.definir_restricoes($1, $2)", [r.valor.membro, mostradas.filter((a) => !pode.includes(a))]));
+  return fazer("Permissões salvas.", (tx) => tx.query("select app.definir_restricoes($1, $2)", [r.valor.membro, fechadas(r.valor.funcao, lista(form, "pode"))]));
 }

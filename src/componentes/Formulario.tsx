@@ -4,6 +4,7 @@ import type { Estado } from "@/servidor/acao";
 import { avisar, useJanela } from "./Janela";
 
 type Props = {
+  id?: string;
   acao: (e: Estado, f: FormData) => Promise<Estado>;
   botao: string;
   icone?: ReactNode;
@@ -17,7 +18,7 @@ type Props = {
 };
 
 /** Formulário com erro no lugar certo. Ação delicada pede um segundo toque. Dentro de uma janela, fecha ao dar certo. */
-export function Formulario({ acao, botao, icone, children, className, tipo = "principal", confirmar, limpar, aoConcluir }: Props) {
+export function Formulario({ id, acao, botao, icone, children, className, tipo = "principal", confirmar, limpar, aoConcluir }: Props) {
   const [estado, enviar, enviando] = useActionState(acao, {});
   const [pedindo, setPedindo] = useState(false);
   const form = useRef<HTMLFormElement>(null), fechar = useJanela(), pe = !!fechar && tipo === "principal" && !confirmar;
@@ -38,7 +39,7 @@ export function Formulario({ acao, botao, icone, children, className, tipo = "pr
     startTransition(() => enviar(campos));
   }
   return (
-    <form ref={form} action={enviar} className={className} onSubmit={aoEnviar}>
+    <form id={id} ref={form} action={enviar} className={className} onSubmit={aoEnviar}>
       {children}
       {estado.erro && <p className="aviso erro" role="alert">{estado.erro}</p>}
       {estado.conferir && <><input type="hidden" name="vistos" value={estado.conferir} /><label className="campo">Motivo para manter<textarea name="motivo" required minLength={5} maxLength={1000} /><small>Fica no histórico com seu nome e a data. Exemplo: o rótulo desta marca não tem leite.</small></label></>}

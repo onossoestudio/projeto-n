@@ -1,10 +1,10 @@
 import { Cabeca } from "@/componentes/Cabeca";
 import { Formulario } from "@/componentes/Formulario";
 import { importarPacientes } from "@/servidor/acoes";
-import { semEstagiaria } from "@/servidor/contexto";
+import { exigir } from "@/servidor/contexto";
 export const metadata = { title: "Importar planilha" };
 export default async function Importar() {
-  await semEstagiaria();
+  await exigir("cadastro");
   return (
     <>
       <Cabeca sobre="Importar dados" titulo="Importar planilha" nota="Salve a planilha como CSV. A primeira linha precisa ter os títulos das colunas. Listas exportadas de outros sistemas funcionam: o app reconhece os nomes de coluna mais comuns e ignora o resto." />

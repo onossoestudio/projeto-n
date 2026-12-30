@@ -14,6 +14,10 @@ const doce = (v: Voz) => v.tom === "acolhedor";
 export const boasVindas = (nome: string, v: Voz) => [`Olá, ${nome}! ${doce(v) ? "Que bom ter você aqui." : "Seu acompanhamento começou."}`, [ponto(v.historia), ponto(v.valor)].filter(Boolean).join(" "), v.atendimento && `Como funciona: ${ponto(v.atendimento)}`, doce(v) ? "Conte comigo para o que precisar." : "Qualquer dúvida, escreva por aqui.", v.assinatura].filter(Boolean).join("\n\n");
 export const primeiraSemana = (nome: string, v: Voz) => fechar([`Olá, ${nome}!`, doce(v) ? "Como foram esses primeiros dias? Me conta o que deu certo e o que ficou difícil. Se algo não encaixou na rotina, a gente ajusta." : "Como foram os primeiros dias? O que funcionou e o que precisa de ajuste?"], v);
 export const chamarRetorno = (nome: string, v: Voz) => fechar([`Olá, ${nome}!`, doce(v) ? "Vamos marcar seu próximo horário? Me diga os dias e turnos que funcionam para você." : "Vamos marcar seu próximo horário? Quais dias e turnos funcionam?"], v);
+export const parabens = (nome: string, v: Voz) => fechar([doce(v) ? `Feliz aniversário, ${nome}! Que este novo ano traga saúde e momentos bons à mesa. Um abraço!` : `Feliz aniversário, ${nome}! Desejo um ótimo ano para você.`], v);
+
+export const opiniao = (nome: string, motivo: "consulta" | "programa", link: string, v: Voz) => [`Olá, ${nome}!${doce(v) ? " Tudo bem?" : ""}`,
+  `${doce(v) ? "Queria muito saber como foi" : "Quero saber como foi"} ${motivo === "programa" ? "seu acompanhamento" : "sua consulta"}. São duas perguntas rápidas, e só eu leio: ${link}`, v.assinatura].filter(Boolean).join("\n\n");
 
 /** Cobrança com valor, dia e link. "de" traz o nome do paciente quando quem paga é o responsável. */
 export function cobranca(c: { nome: string; descricao: string; de: string | null; valor: string; vencimento: string; quando: "antes" | "hoje" | "atraso"; link: string | null }, v: Voz) {

@@ -7,6 +7,7 @@ export const LIXEIRA: Record<string, { rotulo: string; titulo: string; paciente:
   coleta: { rotulo: "Exames", titulo: "'Exames de ' || to_char(x.data, 'DD/MM/YYYY')", paciente: true, icone: "coleta" },
   calculo_energetico: { rotulo: "Cálculo energético", titulo: "x.nome", paciente: true, icone: "calculo" },
   conduta: { rotulo: "Orientação ou suplemento", titulo: "x.titulo", paciente: true, icone: "conduta" },
+  relatorio: { rotulo: "Relatório de evolução", titulo: "'Relatório de ' || to_char(x.inicio, 'DD/MM/YYYY') || ' a ' || to_char(x.fim, 'DD/MM/YYYY')", paciente: true, icone: "relatorio" },
   nota: { rotulo: "Nota", titulo: "left(x.texto, 80)", paciente: true, apaga: true, icone: "nota" },
   arquivo: { rotulo: "Arquivo", titulo: "x.nome", paciente: true, apaga: true, icone: "arquivo" },
   conversa: { rotulo: "Conversa do assistente", titulo: "x.titulo", paciente: true, icone: "conversa" },

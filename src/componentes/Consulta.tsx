@@ -14,8 +14,8 @@ export const SQL_CONSULTAS = `select c.id, c.paciente_id, p.nome, p.como_chamar,
 function Botao({ id, situacao, texto, confirmar }: { id: string; situacao: string; texto: string; confirmar?: string }) {
   return <Formulario acao={mudarConsulta} botao={texto} tipo="discreto" confirmar={confirmar}><input type="hidden" name="id" value={id} /><input type="hidden" name="situacao" value={situacao} /></Formulario>;
 }
-export function AcoesConsulta({ c, funcao }: { c: LinhaConsulta; funcao: Funcao }) {
-  const aberta = c.situacao === "agendada" || c.situacao === "confirmada", comecou = c.inicio.getTime() < Date.now(), podeMexer = funcao !== "estagiaria" && aberta;
+export function AcoesConsulta({ c, funcao, pode }: { c: LinhaConsulta; funcao: Funcao; pode: boolean }) {
+  const aberta = c.situacao === "agendada" || c.situacao === "confirmada", comecou = c.inicio.getTime() < Date.now(), podeMexer = pode && aberta;
   // Mensagem administrativa: nada de motivo, tipo de consulta ou dado de saúde.
   const texto = `Olá, ${c.como_chamar || c.nome.split(" ")[0]}! Podemos confirmar seu horário de ${diaLongo(c.inicio)}, às ${hora(c.inicio)}?`;
   if (!aberta) return null;
@@ -31,7 +31,7 @@ export function AcoesConsulta({ c, funcao }: { c: LinhaConsulta; funcao: Funcao 
     {c.modalidade === "online" && !c.liberada && <p className="suave pequeno">Para abrir a chamada, registre na ficha o termo de teleconsulta.</p>}
   </div>;
 }
-export function Consulta({ c, funcao }: { c: LinhaConsulta; funcao: Funcao }) {
+export function Consulta({ c, funcao, pode }: { c: LinhaConsulta; funcao: Funcao; pode: boolean }) {
   return (
     <div className="linha">
       <div>
@@ -40,7 +40,7 @@ export function Consulta({ c, funcao }: { c: LinhaConsulta; funcao: Funcao }) {
         {c.observacao && <p>{c.observacao}</p>}
         <span className={`situacao ${c.situacao}`}>{SITUACAO[c.situacao]}</span>
       </div>
-      <AcoesConsulta c={c} funcao={funcao} />
+      <AcoesConsulta c={c} funcao={funcao} pode={pode} />
     </div>
   );
 }

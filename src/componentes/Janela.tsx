@@ -12,7 +12,7 @@ type Cara = { titulo: string; sobre?: string; icone?: ReactNode; larga?: boolean
 export function Janela({ fechar, titulo, sobre, icone, larga, children }: Cara & { fechar: () => void }) {
   const caixa = useRef<HTMLDialogElement>(null), nome = useId();
   const relogio = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useLayoutEffect(() => { const d = caixa.current!; if (!d.open) d.showModal(); return () => { clearTimeout(relogio.current); d.close(); }; }, []);
+  useLayoutEffect(() => { const d = caixa.current!; if (!d.open) d.showModal(); d.querySelector<HTMLElement>("[data-foco]")?.focus(); return () => { clearTimeout(relogio.current); d.close(); }; }, []);
   /** Sai com um esmaecer curto. Quem pediu menos movimento fecha na hora. */
   const sair = () => { const d = caixa.current; if (!d || matchMedia("(prefers-reduced-motion: reduce)").matches) return fechar(); if (d.classList.contains("saindo")) return; d.classList.add("saindo"); relogio.current = setTimeout(fechar, 140); };
   return (

@@ -12,12 +12,13 @@ export type Aberto = { consultorio: string; profissional: string; registro: stri
 export type PreConsulta = Aberto & { titulo?: string; perguntas?: Pergunta[] };
 export type DocumentoAberto = Aberto & { titulo?: string; texto?: string; codigo?: string; aceito_em?: string | null; aceito_nome?: string | null };
 export type Cobranca = Aberto & { descricao?: string; valor?: number; vencimento?: string; pago?: boolean; copia?: string; qr?: string; online?: boolean };
+export type Pesquisa = Aberto & { motivo?: "consulta" | "programa" };
 export type ChamadaAberta = Aberto & { inicio?: string; fim?: string; aberta?: boolean };
 export type Vaga = { consultorio: string; inicio: string; fim: string; modalidade: string; expira_em: string; aberta: boolean; aceita: boolean };
 
 /** O código chega no corpo do pedido, nunca no endereço, para não ficar em registros de acesso. */
-export async function abrirLink<T extends Aberto>(codigo: string, tipo: "pre_consulta" | "documento" | "chamada" | "pagamento"): Promise<T | null> {
-  if (!codigoValido(codigo) || !["pre_consulta", "documento", "chamada", "pagamento"].includes(tipo) || !(await dentroDoLimite("abrir", 120))) return null;
+export async function abrirLink<T extends Aberto>(codigo: string, tipo: "pre_consulta" | "documento" | "chamada" | "pagamento" | "pesquisa"): Promise<T | null> {
+  if (!codigoValido(codigo) || !["pre_consulta", "documento", "chamada", "pagamento", "pesquisa"].includes(tipo) || !(await dentroDoLimite("abrir", 120))) return null;
   const v = await publico(async (tx) => (await tx.query<{ v: (T & { pix?: Pix | null }) | null }>("select app.publico_abrir($1, $2) v", [resumo(codigo), tipo])).rows[0]!.v);
   if (!v || tipo !== "pagamento") return v;
   const { pix, ...resto } = v, c = resto as unknown as Cobranca;
@@ -48,6 +49,13 @@ export async function responderPreConsulta(codigo: string, respostas: unknown): 
   if (falta) return { erro: `Falta responder: ${falta.texto}` };
   const ok = await publico(async (tx) => (await tx.query<{ v: boolean }>("select app.publico_responder($1, $2) v", [resumo(codigo), JSON.stringify(limpas)])).rows[0]!.v);
   return ok ? { ok: "Respostas enviadas. Obrigado!" } : { erro: "Este link já foi usado." };
+}
+export async function avaliar(codigo: string, atendimento: number, rotina: number, comentario: string): Promise<Estado> {
+  const nota = z.number().int().min(1).max(5), r = z.object({ atendimento: nota, rotina: nota, comentario: z.string().max(1000) }).safeParse({ atendimento, rotina, comentario });
+  if (!codigoValido(codigo) || !r.success) return { erro: "Escolha as duas notas." };
+  if (!(await dentroDoLimite("avaliar", 20))) return { erro: "Muitas tentativas seguidas. Tente de novo em uma hora." };
+  const ok = await publico(async (tx) => (await tx.query<{ v: boolean }>("select app.publico_avaliar($1, $2, $3, $4) v", [resumo(codigo), r.data.atendimento, r.data.rotina, r.data.comentario])).rows[0]!.v);
+  return ok ? { ok: "Resposta enviada." } : { erro: "Este link já foi usado ou não vale mais." };
 }
 export async function aceitarDocumento(codigo: string, nome: string): Promise<Estado> {
   if (!codigoValido(codigo) || typeof nome !== "string" || !/\S+\s+\S+/.test(nome.trim()) || nome.length > 120) return { erro: "Escreva nome e sobrenome." };

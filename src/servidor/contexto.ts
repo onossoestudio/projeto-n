@@ -7,6 +7,7 @@ import { banco } from "./banco";
 import { login } from "./login";
 
 import type { Funcao } from "@/comum";
+import { permite, type Area } from "@/nucleo/equipe";
 export { NOME_FUNCAO, type Funcao } from "@/comum";
 
 export const sessao = cache(async () => {
@@ -42,16 +43,16 @@ export function podeAbrir(email: string) {
 export const acesso = cache(async () => {
   const u = await pessoa();
   const lista = await comoUsuario(await banco(), { usuarioId: u.id }, async (tx) =>
-    (await tx.query<{ consultorio_id: string; consultorio: string; funcao: Funcao }>("select * from app.meus_acessos()")).rows);
+    (await tx.query<{ consultorio_id: string; consultorio: string; funcao: Funcao; restricoes: string[] }>("select * from app.meus_acessos()")).rows);
   const a = lista[0];
   if (!a && (await convitesDaEquipe(u.id)).length) redirect("/convite");
   if (!a) redirect((await soPaciente(u.id)) ? "/app" : "/novo-consultorio");
-  return { usuarioId: u.id, nome: u.name, email: u.email, consultorioId: a.consultorio_id, consultorio: a.consultorio, funcao: a.funcao };
+  return { usuarioId: u.id, nome: u.name, email: u.email, consultorioId: a.consultorio_id, consultorio: a.consultorio, funcao: a.funcao, restricoes: a.restricoes };
 });
 
 export async function dados<T>(tarefa: (tx: Consultavel, quem: Awaited<ReturnType<typeof acesso>>) => Promise<T>): Promise<T> {
   const quem = await acesso();
   return comoUsuario(await banco(), quem, (tx) => tarefa(tx, quem));
 }
-/** Agenda e cadastro são da nutricionista e da secretária. O banco já recusa; a tela nem abre. */
-export async function semEstagiaria() { if ((await acesso()).funcao === "estagiaria") notFound(); }
+/** O banco já recusa o que está fechado para a pessoa; a tela nem abre. */
+export async function exigir(area: Area) { if (!permite(await acesso(), area)) notFound(); }

@@ -55,6 +55,7 @@ const definidas = {
     ingredientes: z.array(z.object({ id: z.uuid(), gramas: z.number().min(0).max(20000), medida: texto(80) })).max(60) }) },
   grupo_equivalente: { dePaciente: false, arquiva: true, campos: z.object({ nome: titulo, itens: z.array(z.object({ id: z.uuid(), tipo: z.enum(["alimento", "receita"]), gramas: z.number().min(0).max(5000), medida: texto(80) })).max(80) }) },
   conduta: { dePaciente: true, arquiva: true, campos: z.object({ tipo: z.enum(["suplemento", "manipulado", "fitoterapico", "orientacao", "meta"]), titulo: z.string().trim().min(2, "Dê um nome.").max(160), conteudo: Prescricao, incluir: z.boolean() }) },
+  relatorio: { dePaciente: true, arquiva: true, campos: z.object({ inicio: data, fim: data, conquistas: texto(3000), mensagem: texto(3000) }) },
   documento: { dePaciente: true, campos: z.object({ titulo: z.string().trim().min(2).max(160), texto: texto(40000) }) },
 } satisfies Record<string, Def>;
 export type NomeTabela = keyof typeof definidas;

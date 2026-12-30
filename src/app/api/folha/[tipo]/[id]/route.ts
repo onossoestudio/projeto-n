@@ -5,10 +5,11 @@ import type { Folha } from "@/nucleo/folha";
 import { imagensDe, marcaDe, paraPDF, paraWord } from "@/servidor/folha";
 import { montarCompras, montarPlano } from "@/servidor/folha-plano";
 import { montarAvaliacao, montarConduta, montarDocumento, montarReceita, montarRegistro } from "@/servidor/folhas";
+import { montarRelatorio } from "@/servidor/relatorio";
 import { comPedido, negar } from "@/servidor/rota";
 
 const MONTAR: Record<string, (tx: Consultavel, id: string) => Promise<Folha>> = {
-  plano: montarPlano, documento: montarDocumento, conduta: montarConduta, avaliacao: montarAvaliacao, registro: montarRegistro, receita: montarReceita,
+  plano: montarPlano, documento: montarDocumento, conduta: montarConduta, avaliacao: montarAvaliacao, registro: montarRegistro, receita: montarReceita, relatorio: montarRelatorio,
   compras: async (tx, id) => {
     // Família: uma lista só para quem mora junto.
     const casa = (await tx.query<{ id: string }>("select $1::uuid id union select dependente_id from app.vinculo_familiar where responsavel_id = $1 union select responsavel_id from app.vinculo_familiar where dependente_id = $1", [id])).rows.map((l) => l.id);

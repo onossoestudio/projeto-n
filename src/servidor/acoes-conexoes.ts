@@ -7,7 +7,7 @@ import type { Consultavel } from "@/db/conexao";
 import { lerICS } from "@/nucleo/agenda";
 import { UFS } from "@/nucleo/lugares";
 import { chavePix } from "@/nucleo/pix";
-import { cobranca } from "@/nucleo/voz";
+import { cobranca, opiniao } from "@/nucleo/voz";
 import { alterar, Aviso, caixa, id, ler, opcional, traduzir, type Estado } from "./acao";
 import { acesso, dados } from "./contexto";
 import { vozDe } from "./cuidados";
@@ -22,8 +22,8 @@ async function fazer(ok: string, tarefa: (tx: Consultavel, q: Quem) => Promise<u
   revalidatePath("/", "layout");
   return { ok, ...extra };
 }
-const CAMINHO = { pre_consulta: "responder", documento: "aceitar", chamada: "chamada", pagamento: "pagar" } as const;
-const HORAS = { pre_consulta: 24 * 14, documento: 24 * 14, chamada: 24 * 3, pagamento: 24 * 30 } as const;
+const CAMINHO = { pre_consulta: "responder", documento: "aceitar", chamada: "chamada", pagamento: "pagar", pesquisa: "opiniao" } as const;
+const HORAS = { pre_consulta: 24 * 14, documento: 24 * 14, chamada: 24 * 3, pagamento: 24 * 30, pesquisa: 24 * 14 } as const;
 export async function criarLink(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({ paciente: id, tipo: z.enum(["pre_consulta", "documento", "chamada", "pagamento"]), alvo: z.uuid("Escolha o que enviar.") }), form);
   if ("erro" in r) return r;
@@ -62,6 +62,22 @@ export async function prepararCobranca(lancamento: string, novo: boolean): Promi
     });
   } catch (e) { return { erro: traduzir(e).erro }; }
 }
+/** Mensagem com o link da pesquisa. O banco confere se a consulta aconteceu ou o serviço terminou. */
+export async function prepararOpiniao(alvo: string): Promise<Cobranca> {
+  if (!id.safeParse(alvo).success) return { erro: "Item inválido." };
+  try {
+    return await dados(async (tx) => {
+      const p = (await tx.query<{ id: string; nome: string; como_chamar: string | null; telefone: string | null; aceita_whatsapp: boolean; motivo: "consulta" | "programa" }>(`select p.id, p.nome, p.como_chamar, p.telefone, p.aceita_whatsapp, x.motivo from (
+          select paciente_id, 'consulta' motivo from app.consulta where id = $1 union all select paciente_id, 'programa' from app.programa_paciente where id = $1) x join app.paciente p on p.id = x.paciente_id where p.arquivado_em is null`, [alvo])).rows[0];
+      if (!p) return { erro: "Este atendimento não está mais disponível. Atualize a página." };
+      const voz = await vozDe(tx), codigo = novoCodigo();
+      await tx.query("select app.criar_link($1,'pesquisa',$2,$3,$4)", [p.id, alvo, resumo(codigo), HORAS.pesquisa]);
+      return { evitar: voz.evitar, telefone: p.aceita_whatsapp ? p.telefone : null, texto: opiniao(primeiroNome(p), p.motivo, `${process.env.APP_URL}/${CAMINHO.pesquisa}#${codigo}`, voz),
+        nota: !p.telefone ? "Falta o telefone no cadastro." : !p.aceita_whatsapp ? "Não autorizou contato por WhatsApp." : "" };
+    });
+  } catch (e) { return { erro: traduzir(e).erro }; }
+}
+export async function lerSatisfacao(_: Estado): Promise<Estado> { return fazer("Respostas marcadas como lidas.", (tx) => tx.query("update app.satisfacao set lida_em = now() where lida_em is null")); }
 export async function cancelarLink(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({ id }), form);
   if ("erro" in r) return r;

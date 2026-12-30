@@ -12,8 +12,8 @@ export const mesmaOrigem = (r: Request) => { const o = r.headers.get("origin"); 
 export async function quemPede() {
   const u = (await (await login()).api.getSession({ headers: await headers() }))?.user;
   if (!u || (!u.twoFactorEnabled && !(await dispensada(u.id)))) return null;
-  const a = (await comoUsuario(await banco(), { usuarioId: u.id }, async (tx) => (await tx.query<{ consultorio_id: string; funcao: Funcao }>("select * from app.meus_acessos()")).rows))[0];
-  return a ? { usuarioId: u.id, consultorioId: a.consultorio_id, funcao: a.funcao } : null;
+  const a = (await comoUsuario(await banco(), { usuarioId: u.id }, async (tx) => (await tx.query<{ consultorio_id: string; funcao: Funcao; restricoes: string[] }>("select * from app.meus_acessos()")).rows))[0];
+  return a ? { usuarioId: u.id, consultorioId: a.consultorio_id, funcao: a.funcao, restricoes: a.restricoes } : null;
 }
 export async function comPedido<T>(tarefa: (tx: Consultavel, q: NonNullable<Awaited<ReturnType<typeof quemPede>>>) => Promise<T>): Promise<T | null> {
   const q = await quemPede();

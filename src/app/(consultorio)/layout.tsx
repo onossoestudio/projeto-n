@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { AberturaDoDia } from "@/componentes/Abertura";
+import { Busca } from "@/componentes/Busca";
 import { Dicas } from "@/componentes/Dicas";
 import { Gravacao } from "@/componentes/Gravacao";
 import { Avisos } from "@/componentes/Janela";
@@ -19,11 +20,12 @@ export default async function Consultorio({ children }: { children: ReactNode })
   return (
     <Gravacao>
       <div className="casca" data-fonte={marca.fonte}>
-        <Topo funcao={a.funcao} consultorio={a.consultorio} logo={marca.logo} nome={a.nome} pendencias={pendencias} />
+        <Topo funcao={a.funcao} restricoes={a.restricoes} consultorio={a.consultorio} logo={marca.logo} nome={a.nome} pendencias={pendencias} />
         <main className="pagina">{children}</main>
         <Dicas />
       </div>
       {a.funcao === "nutricionista" && <Orbe motor={motor} voz={!!transcricaoLigada()} />}
+      <Busca funcao={a.funcao} restricoes={a.restricoes} />
       <Suporte />
       <Avisos />
       <AberturaDoDia vence={abreHoje(new Date(), (await cookies()).get("abertura")?.value)} funcao={a.funcao} consultorio={a.consultorio} logo={marca.logo} fonte={marca.fonte} />

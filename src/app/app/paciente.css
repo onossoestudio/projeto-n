@@ -15,7 +15,7 @@
 .faixa { display: flex; align-items: center; gap: 16px; text-decoration: none; } .faixa > svg { flex: none; } .faixa > span:not(.acoes) { display: grid; gap: 4px; min-width: 0; }
 section.faixa { justify-content: space-between; flex-wrap: wrap; }
 .copos { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .copos .botao { flex: 1; padding: 0 4px; gap: 4px; white-space: nowrap; }
-.folha-tela { display: grid; gap: 8px; } .folha-tela img { width: 100%; border-radius: 8px; } .folha-tela .itens li { padding: 8px 0; border-top: 1px solid var(--linha); } .folha-tela .itens li:first-child { border-top: 0; }
+.folha-tela img { width: 100%; border-radius: 8px; } .folha-tela .itens li { padding: 8px 0; border-top: 1px solid var(--linha); } .folha-tela .itens li:first-child { border-top: 0; }
 .linha-item { display: flex; justify-content: space-between; gap: 16px; } .linha-item b { font-weight: 550; } .linha-item > span { text-align: right; color: var(--texto-2); }
 .trocas { margin-top: 4px; } .trocas summary { font-size: 13px; line-height: 20px; color: var(--texto-2); padding: 4px 0; } .trocas[open] > summary { margin-bottom: 4px; } .trocas ul { padding-left: 16px; font-size: 14px; line-height: 24px; }
 .folha-tela + .acoes { margin-top: 16px; }

@@ -1,8 +1,9 @@
 import "server-only";
 import * as docx from "docx";
 import PDFDocument from "pdfkit";
+import { dataBR, num } from "@/comum";
 import type { Consultavel } from "@/db/conexao";
-import { AVISO_IA, type Folha, type Marca } from "@/nucleo/folha";
+import { AVISO_IA, type Bloco, type Folha, type Marca } from "@/nucleo/folha";
 import { deposito } from "./arquivos";
 
 export type Imagens = { logo: Uint8Array | null; assinatura: Uint8Array | null; fotos: Record<string, Uint8Array> };
@@ -27,6 +28,24 @@ export async function imagensDe(tx: Consultavel, f: Folha, chaves: { logo: strin
 const limpo = (t: string) => t.replace(/≥/g, ">=").replace(/≤/g, "<=").replace(/−/g, "-").replace(/μ/g, "µ").replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/[^\u0000-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u20AC]/g, "");
 const rodape = (m: Marca) => [m.profissional, m.registro, m.contato].filter(Boolean).join(", ");
 
+/** Uma linha por gráfico, em preto. Cada ponto leva o valor quando cabe; o primeiro e o último sempre. */
+function desenhar(doc: PDFKit.PDFDocument, b: Extract<Bloco, { t: "grafico" }>, L: number) {
+  const y0 = doc.y, A = 128, base = y0 + 24 + A, x0 = 56 + 8, larg = L - 48, ps = b.pontos.map((p) => ({ x: Date.parse(`${p.data}T12:00:00Z`), y: p.valor, data: p.data }));
+  const xs = ps.map((p) => p.x), ys = ps.map((p) => p.y), a = Math.min(...xs), z = Math.max(...xs), folga = (Math.max(...ys) - Math.min(...ys)) * 0.24 || 1, m = Math.min(...ys) - folga, M = Math.max(...ys) + folga;
+  const X = (v: number) => x0 + ((v - a) / (z - a || 1)) * larg, Y = (v: number) => base - ((v - m) / (M - m)) * A;
+  doc.font("Helvetica-Bold").fontSize(10.5).fillColor("#000000").text(limpo(`${b.titulo} (${b.unidade})`), 56, y0, { width: L, lineBreak: false });
+  for (const i of [0, 1, 2, 3]) doc.moveTo(56, base - (A * i) / 3).lineTo(56 + L, base - (A * i) / 3).lineWidth(0.5).strokeColor("#dddddd").stroke();
+  ps.forEach((p, i) => (i ? doc.lineTo(X(p.x), Y(p.y)) : doc.moveTo(X(p.x), Y(p.y)))); doc.lineWidth(1.5).lineJoin("round").strokeColor("#000000").stroke();
+  // Da ponta para dentro: o último valor nunca fica sem lugar.
+  const usados: number[] = [], cabe = (x: number) => usados.every((u) => Math.abs(u - x) >= 40);
+  for (const i of [ps.length - 1, 0, ...ps.map((_, n) => n).slice(1, -1)]) {
+    const p = ps[i]!, x = X(p.x), y = Y(p.y); doc.circle(x, y, 3).fillColor("#000000").fill();
+    if (!cabe(x)) continue; usados.push(x);
+    doc.font("Helvetica").fontSize(9).text(num(p.y), Math.max(56, x - 24), y - 16, { width: 48, align: x - 24 < 56 ? "left" : "center", lineBreak: false });
+  }
+  doc.fontSize(8.5).fillColor("#555555").text(dataBR(ps[0]!.data), 56, base + 8, { width: 96, lineBreak: false }).text(dataBR(ps.at(-1)!.data), 56 + L - 96, base + 8, { width: 96, align: "right", lineBreak: false }).fillColor("#000000");
+  doc.x = 56; doc.y = base + 32;
+}
 export function paraPDF(f: Folha, m: Marca, img: Imagens): Promise<Buffer> {
   return new Promise((ok, falha) => {
     const doc = new PDFDocument({ size: "A4", layout: m.ajustes.paisagem ? "landscape" : "portrait", margins: { top: 56, bottom: 74, left: 56, right: 56 }, bufferPages: true, info: { Title: limpo(f.titulo), Author: limpo(m.profissional) } });
@@ -57,7 +76,8 @@ export function paraPDF(f: Folha, m: Marca, img: Imagens): Promise<Buffer> {
           doc.y = y + h; doc.x = 56; linha();
         };
         fila(b.cab, true); b.linhas.forEach((l) => fila(l, false)); doc.moveDown(0.6);
-      } else if (b.t === "foto" && img.fotos[b.arquivo]) { try { cabe(170); const y = doc.y; doc.image(Buffer.from(img.fotos[b.arquivo]!), 56, y, { fit: [220, 160] }); doc.y = y + 166; } catch { /* segue sem a foto */ } }
+      } else if (b.t === "grafico") { cabe(192); desenhar(doc, b, L); }
+      else if (b.t === "foto" && img.fotos[b.arquivo]) { try { cabe(170); const y = doc.y; doc.image(Buffer.from(img.fotos[b.arquivo]!), 56, y, { fit: [220, 160] }); doc.y = y + 166; } catch { /* segue sem a foto */ } }
       else if (b.t === "quebra") doc.addPage();
     }
     if (f.assinar) {
@@ -89,6 +109,7 @@ export function paraWord(f: Folha, m: Marca, img: Imagens): Promise<Buffer> {
   const corpo: (docx.Paragraph | docx.Table)[] = [new P({ children: [new T({ text: m.consultorio, bold: true })] }), new P({ text: f.titulo, heading: H.TITLE }), pequeno([f.paciente, f.data].filter(Boolean).join(". "))];
   for (const b of f.blocos) {
     if (b.t === "titulo") corpo.push(new P({ text: b.texto, heading: H.HEADING_1 }));
+    else if (b.t === "grafico") corpo.push(new P({ text: `${b.titulo} (${b.unidade})`, heading: H.HEADING_2 }), ...b.pontos.map((p) => new P({ text: `${dataBR(p.data)}: ${num(p.valor)}`, bullet: { level: 0 } })));
     else if (b.t === "sub") corpo.push(new P({ text: b.texto, heading: H.HEADING_2 }));
     else if (b.t === "texto") corpo.push(new P({ children: b.texto.split("\n").map((l, i) => new T({ text: l, ...(i && { break: 1 }) })), spacing: { after: 120 } }));
     else if (b.t === "nota") corpo.push(pequeno(b.texto));

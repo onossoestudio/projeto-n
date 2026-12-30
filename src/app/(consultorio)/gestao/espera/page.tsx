@@ -4,7 +4,7 @@ import { Formulario } from "@/componentes/Formulario";
 import { BotaoJanela } from "@/componentes/Janela";
 import { EscolherPaciente } from "@/componentes/Gestao";
 import { entrarNaEspera, oferecerVaga, responderOferta, sairDaEspera } from "@/servidor/acoes-gestao";
-import { dados } from "@/servidor/contexto";
+import { dados, exigir } from "@/servidor/contexto";
 export const metadata = { title: "Lista de espera" };
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"], TURNO: Record<string, string> = { manha: "manhã", tarde: "tarde", noite: "noite" };
 type E = { id: string; paciente_id: string; nome: string; tipo: string; modalidade: string | null; dias: number[]; turnos: string[]; observacao: string | null };
@@ -13,6 +13,7 @@ function Responder({ id, que, texto, confirmar }: { id: string; que: string; tex
   return <Formulario acao={responderOferta} botao={texto} tipo="discreto" confirmar={confirmar}><input type="hidden" name="id" value={id} /><input type="hidden" name="que" value={que} /></Formulario>;
 }
 export default async function Espera({ searchParams }: { searchParams: Promise<{ dia?: string; hora?: string }> }) {
+  await exigir("agenda");
   const s = await searchParams, dia = dataValida(s.dia) ? s.dia : dataISO(new Date()), h = /^\d{2}:\d{2}$/.test(s.hora ?? "") ? s.hora : undefined;
   const d = await dados(async (tx) => ({
     espera: (await tx.query<E>("select e.id, e.paciente_id, p.nome, e.tipo, e.modalidade, e.dias, e.turnos, e.observacao from app.lista_espera e join app.paciente p on p.id = e.paciente_id where e.saiu_em is null order by e.criado_em")).rows,

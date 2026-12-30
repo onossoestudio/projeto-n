@@ -3,13 +3,14 @@ import { diaCurto, telefoneBR, zap } from "@/comum";
 import { Formulario } from "@/componentes/Formulario";
 import { BotaoJanela } from "@/componentes/Janela";
 import { mudarInteressado, novoInteressado } from "@/servidor/acoes-gestao";
-import { dados } from "@/servidor/contexto";
+import { dados, exigir } from "@/servidor/contexto";
 export const metadata = { title: "Primeiro contato" };
 const ORIGEM: Record<string, string> = { indicacao: "Indicação", instagram: "Instagram", site: "Página pública", busca: "Busca na internet", whatsapp: "WhatsApp", outro: "Outro" };
 const SIT: Record<string, string> = { novo: "Sem resposta", respondido: "Respondido", virou_paciente: "Virou paciente", desistiu: "Desistiu" };
 type I = { id: string; nome: string; telefone: string | null; email: string | null; origem: string; recado: string | null; situacao: string; paciente_id: string | null; criado_em: Date };
 const Mudar = ({ id, que, texto }: { id: string; que: string; texto: string }) => <Formulario acao={mudarInteressado} botao={texto} tipo="discreto"><input type="hidden" name="id" value={id} /><input type="hidden" name="que" value={que} /></Formulario>;
 export default async function Contatos() {
+  await exigir("cadastro");
   const d = await dados(async (tx) => ({
     lista: (await tx.query<I>("select id, nome, telefone, email, origem, recado, situacao, paciente_id, criado_em from app.interessado order by situacao <> 'novo', situacao <> 'respondido', criado_em desc limit 200")).rows,
     origens: (await tx.query<{ origem: string; n: string; pacientes: string; consultas: string }>(`select i.origem, count(*) n, count(i.paciente_id) pacientes, count(*) filter (where exists (select 1 from app.consulta c where c.paciente_id = i.paciente_id and c.situacao = 'realizada')) consultas

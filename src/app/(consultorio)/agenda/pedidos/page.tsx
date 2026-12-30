@@ -1,14 +1,13 @@
-import { notFound } from "next/navigation";
 import { MODALIDADE, TIPO, diaLongo, hora, telefoneBR, zap } from "@/comum";
 import { Cabeca } from "@/componentes/Cabeca";
 import { Formulario } from "@/componentes/Formulario";
 import { BotaoJanela } from "@/componentes/Janela";
 import { responderPedido } from "@/servidor/acoes-conexoes";
-import { acesso, dados } from "@/servidor/contexto";
+import { dados, exigir } from "@/servidor/contexto";
 export const metadata = { title: "Pedidos de horário" };
 type P = { id: string; nome: string; telefone: string; email: string | null; modalidade: string; inicio: Date };
 export default async function Pedidos() {
-  if ((await acesso()).funcao === "estagiaria") notFound();
+  await exigir("agenda");
   const d = await dados(async (tx) => ({ pedidos: (await tx.query<P>("select id, nome, telefone, email, modalidade, inicio from app.pedido_horario where situacao = 'novo' and inicio > now() order by criado_em")).rows,
     pacientes: (await tx.query<{ id: string; nome: string; telefone: string | null }>("select id, nome, telefone from app.paciente where arquivado_em is null order by lower(nome)")).rows }));
   return <><Cabeca sobre="Agenda" titulo="Pedidos de horário" nota="Vieram da página pública. Só entram na agenda depois de ligados a uma ficha." voltar={["/agenda", "Voltar para a agenda"]} /><section className="cartela">

@@ -5,7 +5,7 @@ import { Cabeca, Vazia } from "@/componentes/Cabeca";
 import { Abrir } from "@/componentes/paciente/Abrir";
 import { doPaciente, entregues, inicio, type Entregue } from "@/servidor/paciente";
 export const metadata = { title: "Materiais" };
-const PARTES: [string, string][] = [["orientacao", "Orientações e suplementos"], ["material", "Materiais de apoio"], ["documento", "Documentos"]];
+const PARTES: [string, string][] = [["relatorio", "Relatórios de evolução"], ["orientacao", "Orientações e suplementos"], ["material", "Materiais de apoio"], ["documento", "Documentos"]];
 export default async function P() {
   const l = await doPaciente((tx) => entregues(tx, PARTES.map(([k]) => k))), i = await inicio();
   const linha = (e: Entregue) => <li key={e.id} className="linha"><div>{e.arquivo && e.tipo === "material" ? <span className="nome">{e.titulo}</span> : <Link className="nome" href={`/app/entrega/${e.id}`}>{e.titulo}</Link>}<p className="suave">{diaCurto(e.criado_em)}</p></div>{e.tipo === "material" && (e.arquivo ? <Abrir url={`/api/app/arquivo/${e.arquivo}`} nome={e.titulo}>Abrir</Abrir> : <span className="suave">Não está mais disponível</span>)}{e.tipo === "documento" && e.arquivo && <Abrir url={`/api/app/arquivo/${e.arquivo}`} nome={`${e.titulo}, assinado`}>Abrir assinado</Abrir>}</li>;

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { abrirLocal, comoUsuario, type Banco, type Quem } from "../src/db/conexao";
 import { descrever } from "../src/nucleo/atividade";
+import { AREAS } from "../src/nucleo/equipe";
 import { LIXEIRA, SQL_LIXEIRA } from "../src/nucleo/lixeira";
 import { Conteudo } from "../src/nucleo/plano";
 import { CARDAPIOS, FAIXAS, GRUPOS, PRONTOS, RECEITAS, itensDoGrupo, medidaDe, montarPlano, type Base } from "../src/nucleo/prontos";
@@ -32,6 +33,55 @@ describe("convite e termo de sigilo", () => {
   it("descreve o que foi feito", () => {
     expect(descrever({ acao: "alterou", alvo: "consulta", campos: ["situacao"], situacao: "confirmada" })).toBe("confirmou uma consulta");
     expect(descrever({ acao: "criou", alvo: "tabela_nova", campos: null })).toBe("incluiu um item");
+  });
+});
+describe("permissões escolhidas no convite", () => {
+  const convida = async (id: string, funcao: string, fora: string[], aceita = true): Promise<Quem> => {
+    await pessoa(id);
+    await q(nutri, "select app.criar_convite($1, $2, $3, $4, $5, $6)", [`${id}@teste.test`, funcao, funcao === "estagiaria" ? new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10) : null, hash(id), id, fora]);
+    if (aceita) await q({ usuarioId: id }, "select app.aceitar_convite($1, '2026-12')", [hash(id)]);
+    return { usuarioId: id, consultorioId: nutri.consultorioId };
+  };
+  const marcar = (quem: Quem, dia: string) => q(quem, "insert into app.consulta (consultorio_id, paciente_id, tipo, modalidade, inicio, fim, criado_por) values ($1,$2,'retorno','presencial',$3::timestamptz,$3::timestamptz + interval '1 hour',$4) returning id", [nutri.consultorioId, paciente, dia, quem.usuarioId]);
+  it("o banco aceita toda área da tela, e só para a função dela", async () => {
+    for (const f of ["secretaria", "estagiaria"] as const) {
+      const todas = AREAS[f].map(([a]) => a), outra = AREAS[f === "secretaria" ? "estagiaria" : "secretaria"][0]![0];
+      await convida(`t-${f}`, f, todas, false);
+      await expect(convida(`e-${f}`, f, [outra], false)).rejects.toThrow(/convite_restricoes_check/);
+    }
+  });
+  it("secretária desligada não marca, não cadastra e não envia pré-consulta, mas continua vendo", async () => {
+    const ivo = await convida("ivo", "secretaria", ["agenda", "cadastro", "pre_consulta"]), livre = await convida("lua", "secretaria", []);
+    expect((await q({ usuarioId: "ivo" }, "select restricoes from app.meus_acessos()"))[0]!.restricoes).toEqual(["agenda", "cadastro", "pre_consulta"]);
+    const [c] = await marcar(livre, "2027-05-03T12:00Z");
+    await expect(marcar(ivo, "2027-05-04T12:00Z")).rejects.toThrow(/sem_permissao/);
+    await expect(q(ivo, "update app.consulta set situacao = 'cancelada' where id = $1", [c!.id])).rejects.toThrow(/sem_permissao/);
+    await expect(q(ivo, "update app.paciente set nome = 'Outro' where id = $1", [paciente])).rejects.toThrow(/sem_permissao/);
+    await expect(q(ivo, "insert into app.paciente (consultorio_id, nome, criado_por) values ($1,'Novo','ivo')", [nutri.consultorioId])).rejects.toThrow(/sem_permissao/);
+    const [m] = await q(nutri, "insert into app.modelo (consultorio_id, tipo, nome, conteudo, criado_por) values ($1,'pre_consulta','Perguntas','{\"perguntas\":[]}','ana') returning id", [nutri.consultorioId]);
+    const enviar = (quem: Quem, h: string) => q(quem, "select app.criar_link($1, 'pre_consulta', $2, $3, 24)", [paciente, m!.id, hash(h)]);
+    await expect(enviar(ivo, "l1")).rejects.toThrow(/sem_permissao/);
+    await enviar(livre, "l2");
+    expect(await q(ivo, "select 1 from app.consulta where id = $1", [c!.id])).toHaveLength(1);
+    expect(await q(ivo, "select 1 from app.paciente where id = $1", [paciente])).toHaveLength(1);
+  });
+  it("estagiária desligada não vê o diário nem mexe na biblioteca", async () => {
+    const bia = await convida("bia", "estagiaria", ["diario", "biblioteca", "exames"]), leo = await convida("noa", "estagiaria", []);
+    await dono(`insert into app.registro_diario (consultorio_id, paciente_id, categoria, comentario, com_foto, quando, criado_por) values ('${nutri.consultorioId}', '${paciente}', 'outro', 'oi', false, now(), 'ana')`);
+    await q(nutri, "insert into app.arquivo (consultorio_id, paciente_id, categoria, nome, mime, tamanho, chave, criado_por) values ($1,$2,'exame','a.pdf','application/pdf',10,gen_random_uuid()::text,'ana')", [nutri.consultorioId, paciente]);
+    for (const t of ["registro_diario", "arquivo"]) { expect(await q(bia, `select 1 from app.${t}`)).toHaveLength(0); expect(await q(leo, `select 1 from app.${t}`)).toHaveLength(1); }
+    const receita = (quem: Quem) => q(quem, "insert into app.receita (consultorio_id, criado_por, nome, rendimento, porcao, preparo, ingredientes) values ($1,$2,$2,1,'1 porção','','[]')", [nutri.consultorioId, quem.usuarioId]);
+    await expect(receita(bia)).rejects.toThrow(/sem_permissao/);
+  });
+  it("dá para mudar no convite pendente, só com áreas da função e só pela nutricionista", async () => {
+    const rio = await convida("rio", "secretaria", [], false), [c] = await q(nutri, "select id from app.convite where email = 'rio@teste.test'");
+    const muda = (quem: Quem, l: string[]) => q(quem, "select app.definir_restricoes($1, $2)", [c!.id, l]);
+    await expect(muda(nutri, ["planos"])).rejects.toThrow(/sem_permissao/);
+    await expect(muda({ usuarioId: "sol", consultorioId: nutri.consultorioId }, [])).rejects.toThrow(/sem_permissao/);
+    await muda(nutri, ["recebimentos"]);
+    await q({ usuarioId: "rio" }, "select app.aceitar_convite($1, '2026-12')", [hash("rio")]);
+    expect((await q(rio, "select app.permitido('recebimentos') r, app.permitido('agenda') a"))[0]).toEqual({ r: false, a: true });
+    await expect(q(nutri, "select app.criar_convite('x@teste.test', 'secretaria', null, $1, 'Xis', array['anamnese'])", [hash("x")])).rejects.toThrow();
   });
 });
 const dono = async (sql: string) => { if (banco.cliente.tipo === "local") await banco.cliente.pglite.exec(`reset role; ${sql}; set role app_servidor`); };

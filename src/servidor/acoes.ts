@@ -7,6 +7,7 @@ import { FUSO, cpfValido, dataBR, pacientesDoCSV, telefone } from "@/comum";
 import { comoUsuario } from "@/db/conexao";
 import { alterar, caixa, data, id, ler, opcional, traduzir, type Estado } from "./acao";
 import { banco } from "./banco";
+import { fechadas } from "@/nucleo/equipe";
 import { VERSAO_SIGILO } from "@/nucleo/sigilo";
 import { emailLigado, enviarEmail } from "./email";
 import type { DadosAbertura } from "@/nucleo/abertura";
@@ -37,8 +38,8 @@ export async function convidar(_: Estado, form: FormData): Promise<Estado> {
   if (r.valor.funcao === "estagiaria" && !r.valor.termino) return { erro: "Informe até quando vai o estágio." };
   const codigo = randomBytes(32).toString("base64url");
   try {
-    await dados((tx) => tx.query("select app.criar_convite($1, $2, $3, $4, $5)",
-      [r.valor.email, r.valor.funcao, r.valor.termino, createHash("sha256").update(codigo).digest("hex"), r.valor.nome]));
+    await dados((tx) => tx.query("select app.criar_convite($1, $2, $3, $4, $5, $6)",
+      [r.valor.email, r.valor.funcao, r.valor.termino, createHash("sha256").update(codigo).digest("hex"), r.valor.nome, fechadas(r.valor.funcao, form.getAll("pode").map(String))]));
   } catch (e) { return traduzir(e); }
   revalidatePath("/equipe");
   const link = `${process.env.APP_URL}/convite#${codigo}`, quem = await acesso();
