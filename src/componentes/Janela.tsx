@@ -42,14 +42,17 @@ export function Avisos() {
 }
 /** Botão que abre uma lista logo abaixo. Fecha ao clicar fora, em um link ou com Esc. */
 export function Suspenso({ botao, rotulo, classe = "icone", lado = "direita", children }: { botao: ReactNode; rotulo: string; classe?: string; lado?: "direita" | "esquerda"; children: ReactNode }) {
-  const [aberto, setAberto] = useState(false), caixa = useRef<HTMLDivElement>(null);
+  const [aberto, abrir] = useState(false), [saindo, setSaindo] = useState(false), relogio = useRef<ReturnType<typeof setTimeout>>(undefined), caixa = useRef<HTMLDivElement>(null);
+  /** A lista some com um esmaecer curto, como a janela. */
+  const setAberto = (v: boolean) => { clearTimeout(relogio.current); if (v) { setSaindo(false); abrir(true); } else { setSaindo(true); relogio.current = setTimeout(() => { abrir(false); setSaindo(false); }, 140); } };
+  useEffect(() => () => clearTimeout(relogio.current), []);
   useEffect(() => {
-    if (!aberto) return;
+    if (!aberto || saindo) return;
     const fora = (e: Event) => { if (!caixa.current?.contains(e.target as Node)) setAberto(false); };
     const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") { setAberto(false); caixa.current?.querySelector("button")?.focus(); } };
     document.addEventListener("pointerdown", fora); document.addEventListener("keydown", tecla); document.addEventListener("focusin", fora);
     return () => { document.removeEventListener("pointerdown", fora); document.removeEventListener("keydown", tecla); document.removeEventListener("focusin", fora); };
-  }, [aberto]);
-  return <div className="suspenso" ref={caixa}><button type="button" className={classe} aria-label={rotulo} title={rotulo} aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{botao}</button>
-    {aberto && <div className={`cortina ${lado}`} onClick={(e) => { if ((e.target as Element).closest("a, [data-fecha]")) setAberto(false); }}>{children}</div>}</div>;
+  }, [aberto, saindo]);
+  return <div className="suspenso" ref={caixa}><button type="button" className={classe} aria-label={rotulo} title={rotulo} aria-expanded={aberto && !saindo} onClick={() => setAberto(!aberto || saindo)}>{botao}</button>
+    {aberto && <div className={`cortina ${lado}${saindo ? " saindo" : ""}`} onClick={(e) => { if ((e.target as Element).closest("a, [data-fecha]")) setAberto(false); }}>{children}</div>}</div>;
 }

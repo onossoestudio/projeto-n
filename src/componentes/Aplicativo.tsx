@@ -20,5 +20,7 @@ function Andamento() {
     return () => document.removeEventListener("click", clique, true);
   }, []);
   useEffect(() => { if (!indo) return; const t = setTimeout(() => setIndo(null), 10_000); return () => clearTimeout(t); }, [indo]);
+  // A tela que sai esmaece enquanto a próxima não chega.
+  useEffect(() => { const r = document.documentElement; if (indo === onde) r.dataset.indo = "sim"; return () => { delete r.dataset.indo; }; }, [indo, onde]);
   return indo === onde ? <div className="andamento" aria-hidden /> : null;
 }

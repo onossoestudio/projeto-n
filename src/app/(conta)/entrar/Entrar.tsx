@@ -1,14 +1,23 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { abrirSistema } from "@/componentes/Abertura";
 import { Enviar } from "@/componentes/Enviar";
 import { conta, explicar } from "@/componentes/cliente-login";
+import { abertura } from "@/servidor/acoes";
 
 /** Depois de entrar, volta ao convite que trouxe a pessoa até aqui. */
 const seguirPara = (destino?: string) => window.location.assign(destino ?? (sessionStorage.getItem("convite") ? "/convite" : "/"));
 
 export function Entrar({ confirmado, destino, criar = "/criar-conta" }: { confirmado: boolean; destino?: string; criar?: string }) {
-  const seguir = () => seguirPara(destino);
+  const router = useRouter();
+  /** Quem trabalha em um consultório passa pela abertura. Paciente, convite e qualquer falha seguem direto. */
+  async function seguir() {
+    const d = destino || sessionStorage.getItem("convite") ? null : await abertura().catch(() => null);
+    if (!d) return seguirPara(destino);
+    await abrirSistema(d); router.replace("/");
+  }
   const [etapa, setEtapa] = useState<"senha" | "codigo" | "reserva">("senha");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);

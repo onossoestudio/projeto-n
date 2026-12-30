@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { virarTema } from "../virar";
 const TEMAS = [["claro", "Claro"], ["escuro", "Escuro"], ["", "Automático"]] as const;
 export type Tema = (typeof TEMAS)[number][0];
 /** Vale só neste aparelho. No automático, segue o claro ou escuro do celular. */
@@ -7,7 +8,7 @@ export function Aparencia({ inicial }: { inicial: Tema }) {
   const [t, setT] = useState<Tema>(inicial);
   function escolher(n: Tema) {
     const r = document.documentElement;
-    if (n) r.dataset.tema = n; else delete r.dataset.tema;
+    virarTema(() => { if (n) r.dataset.tema = n; else delete r.dataset.tema; });
     document.cookie = `tema=${n}; path=/; max-age=${n ? 31536000 : 0}; samesite=lax`;
     setT(n);
   }

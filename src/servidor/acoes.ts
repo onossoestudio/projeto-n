@@ -9,7 +9,8 @@ import { alterar, caixa, data, id, ler, opcional, traduzir, type Estado } from "
 import { banco } from "./banco";
 import { VERSAO_SIGILO } from "@/nucleo/sigilo";
 import { emailLigado, enviarEmail } from "./email";
-import { NOME_FUNCAO, acesso, dados, pessoa, podeAbrir } from "./contexto";
+import type { DadosAbertura } from "@/nucleo/abertura";
+import { NOME_FUNCAO, acesso, dados, dispensada, pessoa, podeAbrir, sessao, type Funcao } from "./contexto";
 
 export async function criarConsultorio(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({
@@ -44,6 +45,15 @@ export async function convidar(_: Estado, form: FormData): Promise<Estado> {
   // O convite já existe: se o e-mail falhar, o link na tela continua valendo.
   const foi = await enviarEmail(r.valor.email, `Convite para a equipe de ${quem.consultorio}`, `Olá, ${r.valor.nome}.\n${quem.nome} convidou você para a equipe de ${quem.consultorio}, como ${NOME_FUNCAO[r.valor.funcao].toLowerCase()}.\nAbra o link em até 7 dias:\n${link}\nUse uma conta com este mesmo e-mail. Se você não esperava este convite, ignore.`, quem.consultorio).then(() => true, () => false);
   return { ok: foi && emailLigado() ? "Convite enviado por e-mail. Se preferir, copie o link: ele vale por 7 dias e aparece uma única vez." : "Convite criado. Envie o link só para essa pessoa. Ele vale por 7 dias e aparece uma única vez.", link };
+}
+/** Marca e função para a abertura. Vazio para quem ainda não trabalha em um consultório: essa pessoa segue pelo caminho comum. */
+export async function abertura(): Promise<DadosAbertura | null> {
+  const u = await sessao();
+  if (!u || (!u.twoFactorEnabled && !(await dispensada(u.id)))) return null;
+  const b = await banco(), a = await comoUsuario(b, { usuarioId: u.id }, async (tx) => (await tx.query<{ consultorio_id: string; consultorio: string; funcao: Funcao }>("select * from app.meus_acessos()")).rows[0]);
+  if (!a) return null;
+  const m = await comoUsuario(b, { usuarioId: u.id, consultorioId: a.consultorio_id }, async (tx) => (await tx.query<{ fonte: string; logo: string | null }>("select fonte, logo_id logo from app.consultorio")).rows[0]);
+  return m ? { funcao: a.funcao, consultorio: a.consultorio, logo: m.logo, fonte: m.fonte } : null;
 }
 /** Recebe o código do link ou, para quem já entrou com o e-mail convidado, o id do convite. */
 export async function aceitarConvite(codigo: string, aceitou: boolean): Promise<Estado> {

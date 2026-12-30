@@ -7,6 +7,7 @@ import { conta } from "./cliente-login";
 import { SeloGravacao } from "./Gravacao";
 import { Suspenso } from "./Janela";
 import { abrirAssistente } from "./Orbe";
+import { virarTema } from "./virar";
 
 type Item = [href: string, nome: string, Icone: LucideIcon];
 const INICIO: Item = ["/", "Início", Home], AGENDA: Item = ["/agenda", "Agenda", CalendarDays], PACIENTES: Item = ["/pacientes", "Pacientes", UserRound], BIBLIOTECA: Item = ["/biblioteca", "Biblioteca", BookOpen], GESTAO: Item = ["/gestao", "Gestão", Wallet];
@@ -47,8 +48,9 @@ export function Topo({ funcao, consultorio, logo, nome, pendencias }: { funcao: 
 function trocarTema() {
   const r = document.documentElement;
   const escuro = r.dataset.tema ? r.dataset.tema === "escuro" : matchMedia("(prefers-color-scheme: dark)").matches;
-  r.dataset.tema = escuro ? "claro" : "escuro";
-  document.cookie = `tema=${r.dataset.tema}; path=/; max-age=31536000; samesite=lax`;
+  const novo = escuro ? "claro" : "escuro";
+  virarTema(() => { r.dataset.tema = novo; });
+  document.cookie = `tema=${novo}; path=/; max-age=31536000; samesite=lax`;
 }
 function esconder() {
   const r = document.documentElement, liga = r.dataset.privado !== "sim";
