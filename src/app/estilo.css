@@ -608,8 +608,8 @@ main li.linha:nth-child(-n + 24) { animation: surgir .32s ease-out; }
 /* Abertura: depois de entrar, a marca vem do fundo para a frente, em volume, e as palavras chegam em onda ao redor dela.
    O desfoque fica sempre fora do que tem volume: filtro no mesmo elemento achataria o 3D. */
 html[data-abrindo] { overflow: hidden; } html[data-abrindo] main > *, html[data-abrindo] .conteudo > * { animation-play-state: paused !important; }
-.abertura { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 48px; padding: 32px 24px; overflow: hidden; background: radial-gradient(56vmax 40vmax at 50% 32%, var(--luz-1), transparent 70%), var(--mesa); cursor: default; user-select: none; animation: surgir .5s ease-out; transition: opacity .7s ease .12s; }
-.abertura-marca { position: relative; flex: none; animation: do-fundo 1.9s var(--suave) both; transition: transform .8s cubic-bezier(.5, 0, .2, 1), opacity .6s ease .1s, filter .7s ease; }
+.abertura { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 48px; padding: 32px 24px; overflow: hidden; background: radial-gradient(56vmax 40vmax at 50% 32%, var(--luz-1), transparent 70%), var(--mesa); cursor: default; user-select: none; animation: surgir .5s ease-out; transition: opacity .6s ease .28s; }
+.abertura-marca { position: relative; flex: none; animation: do-fundo 1.9s var(--suave) both; }
 @keyframes do-fundo { from { opacity: 0; transform: scale(.18); filter: blur(28px); } 45% { opacity: 1; } to { opacity: 1; transform: none; filter: blur(0); } }
 .abertura-cena { height: 128px; max-width: min(320px, 72vw); margin: auto; perspective: 880px; } .abertura-cena.placa { height: 144px; }
 .abertura-giro, .abertura-solido { width: 100%; height: 100%; transform-style: preserve-3d; } .abertura-giro { animation: virar 2.6s var(--suave) both; } .abertura-solido { animation: flutuar 8s ease-in-out infinite; }
@@ -624,6 +624,6 @@ html[data-abrindo] { overflow: hidden; } html[data-abrindo] main > *, html[data-
 .abertura-tags li { padding: 8px 16px; border: 1px solid var(--linha); border-radius: 16px; background: var(--vidro); box-shadow: var(--gelo), var(--sombra); color: var(--texto-2); font-size: 13px; line-height: 16px; font-weight: 500; white-space: nowrap; animation: palavra 1.1s var(--suave) both, boiar 6s ease-in-out infinite; }
 @keyframes palavra { from { opacity: 0; transform: perspective(880px) translateY(-24px) translateZ(-560px); filter: blur(12px); } to { opacity: 1; transform: none; filter: blur(0); } }
 @keyframes boiar { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -2px; } }
-.abertura.saindo { opacity: 0; pointer-events: none; } .abertura.saindo .abertura-marca { transform: scale(1.5); opacity: 0; filter: blur(16px); animation: none; } .abertura.saindo .abertura-tags { transform: scale(1.12); opacity: 0; filter: blur(8px); }
+.abertura.saindo { opacity: 0; pointer-events: none; } .abertura.saindo .abertura-marca { animation: avancar .8s cubic-bezier(.4, 0, .2, 1) both; } @keyframes avancar { from { opacity: 1; transform: none; filter: blur(0); } 40% { opacity: 1; } to { opacity: 0; transform: scale(1.6); filter: blur(16px); } } .abertura.saindo .abertura-tags { transform: scale(1.12); opacity: 0; filter: blur(8px); }
 @media (max-width: 520px) { .abertura { gap: 32px; } .abertura-cena { height: 96px; } .abertura-tags li { padding: 8px 12px; font-size: 12px; } .abertura-tags li:nth-child(n + 19) { display: none; } }
 @media (max-height: 560px) { .abertura { gap: 16px; } .abertura-cena { height: 72px; } .abertura-sombra { margin-top: 16px; } .abertura-tags li:nth-child(n + 13) { display: none; } }
