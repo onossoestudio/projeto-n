@@ -17,7 +17,7 @@ type Termo = { id: string; tipo: string; meio: string; responsavel_nome: string 
 
 export default async function Cadastro({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { p, pode, nutri, clinica } = await ficha(id);
+  const { p, pode, nutri, clinica, le } = await ficha(id);
   if (!pode("cadastro")) notFound();
   const d = await dados(async (tx) => ({
     // CPF e endereço são lidos só aqui: a estagiária nunca recebe esta página.
@@ -26,7 +26,7 @@ export default async function Cadastro({ params }: { params: Promise<{ id: strin
   }));
   return (
     <>
-      <Cabeca sobre="Dados cadastrais" titulo={p.nome} voltar={clinica ? undefined : [`/pacientes/${id}`, "Voltar para a ficha"]} />
+      <Cabeca sobre="Dados cadastrais" titulo={p.nome} voltar={le ? undefined : [`/pacientes/${id}`, "Voltar para a ficha"]} />
       <div className="com-painel"><div className="pilha">
         <section className="cartela"><h2>Contato</h2>
           <LinhaCampo id={id} campo="telefone" rotulo="Telefone" tipo="tel" valor={p.telefone ? telefoneBR(p.telefone) : null} max={30} />
@@ -44,10 +44,10 @@ export default async function Cadastro({ params }: { params: Promise<{ id: strin
         <section className="cartela"><h2>Autorizações</h2><Formulario acao={salvarPermissoes} botao="Salvar autorizações" tipo="discreto" className="campos"><input type="hidden" name="id" value={id} />
           <label className="marcar"><input type="checkbox" name="aceita_whatsapp" defaultChecked={p.aceita_whatsapp} /><span>Autoriza contato por WhatsApp</span></label>
           <label className="marcar"><input type="checkbox" name="aceita_email" defaultChecked={p.aceita_email} /><span>Autoriza lembretes por e-mail</span></label>
-          <label className="marcar"><input type="checkbox" name="recusa_estagiaria" defaultChecked={p.recusa_estagiaria} /><span>Não quer participação de estagiária<small>A estagiária deixa de ver esta ficha.</small></span></label></Formulario></section>
+          <label className="marcar"><input type="checkbox" name="recusa_estagiaria" defaultChecked={p.recusa_estagiaria} /><span>Não quer participação de estagiária<small>A estagiária deixa de ver esta ficha, a não ser que a nutricionista abra em Equipe.</small></span></label></Formulario></section>
       </div>
       <aside className="pilha">
-        {nutri && <Notas paciente={id} />}
+        {nutri && <Notas paciente={id} nutri />}
         <section className="cartela"><h2>Etiquetas</h2><Formulario acao={salvarTags} botao="Salvar etiquetas" tipo="discreto" className="campos"><input type="hidden" name="paciente" value={id} />
           <label className="campo"><span className="armadilha">Etiquetas, separadas por vírgula</span><input name="tags" maxLength={600} defaultValue={p.tags.join(", ")} placeholder="Separadas por vírgula" /><small>A secretária também vê. Não use diagnóstico como etiqueta.</small></label></Formulario></section>
         <section className="cartela" id="termos"><div className="linha titulo"><h2>Termos aceitos</h2><BotaoJanela botao="Registrar aceite" classe="botao discreto" sobre="Termos" titulo="Registrar aceite"><Formulario acao={registrarTermo} botao="Registrar aceite" className="campos"><input type="hidden" name="paciente" value={id} />

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { dataISO } from "@/comum";
 import type { Consultavel } from "@/db/conexao";
+import { permite } from "@/nucleo/equipe";
 import type { Folha } from "@/nucleo/folha";
 import { imagensDe, marcaDe, paraPDF, paraWord } from "@/servidor/folha";
 import { montarCompras, montarPlano } from "@/servidor/folha-plano";
@@ -22,8 +23,8 @@ export async function GET(r: Request, { params }: { params: Promise<{ tipo: stri
   if (!montar || !z.uuid().safeParse(id).success) return negar(404, "Não encontrado.");
   try {
     const saida = await comPedido(async (tx, q) => {
-      // Sai com a assinatura dela: quem exporta é a nutricionista. Exceções: documento já emitido na recepção e receita da biblioteca.
-      if (q.funcao !== "nutricionista" && !(q.funcao === "secretaria" && tipo === "documento") && !(q.funcao === "estagiaria" && tipo === "receita")) return "negado" as const;
+      // Sai com a assinatura dela: quem exporta é a nutricionista. Exceções: documento já emitido, na recepção ou para quem tem a chave, e receita da biblioteca.
+      if (q.funcao !== "nutricionista" && !(tipo === "documento" && (q.funcao === "secretaria" || permite(q, "documentos"))) && !(q.funcao === "estagiaria" && tipo === "receita")) return "negado" as const;
       const f = await montar(tx, id), { marca, chaves } = await marcaDe(tx);
       return { f, marca, img: await imagensDe(tx, f, chaves) };
     });

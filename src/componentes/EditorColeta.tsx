@@ -4,8 +4,8 @@ import { AcaoItem } from "./AcaoItem";
 import { Numero, novoId } from "./Campos";
 import { Salvamento, useSalvar } from "./useSalvar";
 type V = { data: string; laboratorio: string | null; resultados: Resultado[] };
-export function EditorColeta({ id, inicial, versao, estado, nutri }: { id: string; inicial: V; versao: string; estado: string; nutri: boolean }) {
-  const pode = estado === "rascunho";
+export function EditorColeta({ id, inicial, versao, estado, nutri, edita }: { id: string; inicial: V; versao: string; estado: string; nutri: boolean; edita: boolean }) {
+  const pode = edita && estado === "rascunho";
   const s = useSalvar("coleta", id, inicial, versao, pode), v = s.valor;
   const m = (i: number, x: Partial<Resultado>) => s.mudar((a) => ({ ...a, resultados: a.resultados.map((r, j) => (j === i ? { ...r, ...x } : r)) }));
   const nome = (i: number, n: string) => { const c = MARCADORES.find(([x]) => x === n), r = v.resultados[i]!; m(i, { nome: n, ...(c && !r.unidade && { unidade: c[1] }), ...(c && { grupo: c[2] }) }); };
@@ -26,7 +26,7 @@ export function EditorColeta({ id, inicial, versao, estado, nutri }: { id: strin
             {pode && <button type="button" className="texto" onClick={() => s.mudar((a) => ({ ...a, resultados: a.resultados.filter((_, j) => j !== i) }))}>Remover</button>}
           </div>
         ))}
-        <p><button type="button" className="botao discreto" onClick={() => s.mudar((a) => ({ ...a, resultados: [...a.resultados, { id: novoId(), nome: "", grupo: "", valor: null, texto: "", unidade: "", minimo: null, maximo: null, origem: null }] }))}>Adicionar resultado</button></p>
+        {pode && <p><button type="button" className="botao discreto" onClick={() => s.mudar((a) => ({ ...a, resultados: [...a.resultados, { id: novoId(), nome: "", grupo: "", valor: null, texto: "", unidade: "", minimo: null, maximo: null, origem: null }] }))}>Adicionar resultado</button></p>}
         <p className="suave">A faixa é a do laudo. Ela muda entre laboratórios.</p>
       </fieldset>
       {nutri && <p className="acoes">{pode ? <AcaoItem fazer={{ que: "estado", tabela: "coleta", id, estado: "revisado" }} antes={s.enviar} botao="Marcar como revisada" tipo="principal" /> : <AcaoItem fazer={{ que: "estado", tabela: "coleta", id, estado: "rascunho" }} botao="Corrigir resultados" />}</p>}

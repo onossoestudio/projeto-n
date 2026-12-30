@@ -79,8 +79,8 @@ describe("funções da equipe", () => {
     expect(await q(estagiaria, "select 1 from app.tarefa where paciente_id = $1", [restrito])).toHaveLength(0);
   });
   it("estagiária não cadastra, não altera e não agenda", async () => {
-    await expect(criarPaciente(estagiaria, "Novo Nome")).rejects.toThrow(/row-level security/);
-    await expect(marcar(estagiaria, paciente, "2027-05-01T12:00Z", "2027-05-01T13:00Z")).rejects.toThrow(/row-level security/);
+    await expect(criarPaciente(estagiaria, "Novo Nome")).rejects.toThrow(/row-level security|sem_permissao/);
+    await expect(marcar(estagiaria, paciente, "2027-05-01T12:00Z", "2027-05-01T13:00Z")).rejects.toThrow(/row-level security|sem_permissao/);
     await q(estagiaria, "update app.paciente set nome = 'Trocado' where id = $1", [paciente]);
     expect((await q(nutri, "select nome from app.paciente where id = $1", [paciente]))[0]!.nome).toBe("Paciente Um");
   });

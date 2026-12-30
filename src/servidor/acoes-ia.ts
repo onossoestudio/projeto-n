@@ -4,12 +4,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { dataISO, dataValida, num } from "@/comum";
 import { citados, semNome } from "@/nucleo/citado";
+import { leCuidado, permite, semAcesso } from "@/nucleo/equipe";
 import { MARCADORES, type Resultado } from "@/nucleo/exames";
 import { CAMPOS, gordura, type Medidas, type Metodo } from "@/nucleo/medidas";
 import { CHAVES, NUTRIENTES } from "@/nucleo/nutrientes";
 import { alterar, Aviso, id, ler, traduzir, type Estado } from "./acao";
 import { deposito } from "./arquivos";
-import { dados } from "./contexto";
+import { NOME_FUNCAO, dados } from "./contexto";
 import { historiaDe, rotinaDe } from "./historia";
 import { pedir } from "./ia";
 import { ouvir, transcricaoLigada } from "./transcricao";
@@ -220,7 +221,7 @@ export async function perguntar(conversa: string | null, paciente: string | null
     // Arquivo só entra se for da ficha ligada: assim valem o termo dela e a trava da IA em uso.
     if (arquivo && !paciente) throw new Aviso("Conecte um paciente antes de anexar um arquivo.");
     const c = await dados(async (tx, q) => {
-      if (q.funcao !== "nutricionista") throw new Error("sem_permissao");
+      if (!permite(q, "assistente")) throw new Error("sem_permissao");
       const junto = arquivo ? (await tx.query<{ nome: string }>("select nome from app.arquivo where id = $1 and paciente_id = $2 and categoria = 'anexo'", [arquivo, paciente])).rows[0]?.nome : undefined;
       if (arquivo && !junto) throw new Error("nao_encontrado");
       const antes = conversa ? (await tx.query<{ paciente_id: string | null; mensagens: Mensagem[] }>("select paciente_id, mensagens from app.conversa where id = $1", [conversa])).rows[0] : null;
@@ -233,7 +234,7 @@ export async function perguntar(conversa: string | null, paciente: string | null
       if (ligada && !ligada.ok) return { para: { termo: ligada.id, erro: `${ligada.nome} ainda não autorizou o uso de inteligência artificial.` } as Respondida };
       // Conversa geral que passa a falar de alguém leva o que já foi dito. De uma ficha para outra, começa do zero.
       const mesma = !!antes && antes.paciente_id === quem;
-      return { junto, quem, nomes: ligada ? pessoas.find((p) => p.id === ligada.id) ?? { nome: ligada.nome } : null, ligada: ligada ? { id: ligada.id, nome: ligada.nome } : null, segue: mesma ? conversa : null, voz: vozParaIA(lerVoz((await tx.query<{ v: unknown }>("select regras -> 'voz' v from app.consultorio")).rows[0]?.v)), mensagens: antes && (mesma || !antes.paciente_id) ? antes.mensagens : [], ficha: quem ? `${await historiaDe(tx, quem)}\n${await rotinaDe(tx, quem)}` : null,
+      return { junto, quem, nutri: q.funcao === "nutricionista", papel: NOME_FUNCAO[q.funcao].toLowerCase(), fora: semAcesso(q), nomes: ligada ? pessoas.find((p) => p.id === ligada.id) ?? { nome: ligada.nome } : null, ligada: ligada ? { id: ligada.id, nome: ligada.nome } : null, segue: mesma ? conversa : null, voz: vozParaIA(lerVoz((await tx.query<{ v: unknown }>("select regras -> 'voz' v from app.consultorio")).rows[0]?.v)), mensagens: antes && (mesma || !antes.paciente_id) ? antes.mensagens : [], ficha: quem ? `${await historiaDe(tx, quem, leCuidado(q))}\n${await rotinaDe(tx, quem)}` : null,
         modelos: (await tx.query<{ nome: string; tipo: string; instrucoes: string | null }>("select nome, tipo, instrucoes from app.modelo where arquivado_em is null and tipo in ('plano', 'orientacao', 'refeicao') order by nome limit 40")).rows };
     });
     if (c.para) return c.para;
@@ -241,7 +242,7 @@ export async function perguntar(conversa: string | null, paciente: string | null
     while (recentes[0]?.de === "ia") recentes.shift();
     const anonimo = (t: string) => (c.nomes ? semNome(t, c.nomes) : t);
     const { valor, simulado } = await pedir({ funcao: "assistente", paciente: c.quem, max: 16000,
-      sistema: `Responda às perguntas da nutricionista. ${c.quem ? "A ficha conectada está abaixo e é da pessoa de quem ela fala, que aparece como [paciente]; o nome fica de fora de propósito, então não comente isso. Ao citar um dado dela, diga a data. Se pedirem tudo, resuma por assunto e diga o que está vazio." : "Nenhuma ficha está conectada. Se a pergunta for sobre um paciente, diga que não achou a pessoa e peça o nome como está no cadastro."}
+      sistema: `${c.nutri ? "Responda às perguntas da nutricionista." : `Responda às perguntas da ${c.papel}, que trabalha com a nutricionista. Decisão clínica é da nutricionista: diga para confirmar com ela.${c.fora && ` Quem pergunta não tem acesso a: ${c.fora}. Se a pergunta depender disso, diga que essa parte não está liberada para ela. Nunca diga que está vazia ou que não foi informada.`}`} ${c.quem ? "A ficha conectada está abaixo e é da pessoa de quem ela fala, que aparece como [paciente]; o nome fica de fora de propósito, então não comente isso. Ao citar um dado dela, diga a data. Se pedirem tudo, resuma por assunto e diga o que está vazio." : "Nenhuma ficha está conectada. Se a pergunta for sobre um paciente, diga que não achou a pessoa e peça o nome como está no cadastro."}
 Você não muda nada no app. Quando sugerir algo, deixe claro que é sugestão para ela avaliar. Diga quando não tiver certeza e não invente estudos nem referências. Escreva com todos os acentos do português. Texto simples, sem marcação. Em resposta longa, separe por assunto: o nome do assunto em uma linha, os dados nas linhas seguintes, uma linha em branco entre assuntos.
 Quando escrever algo para ela enviar a um paciente, siga o jeito dela:
 ${c.voz}

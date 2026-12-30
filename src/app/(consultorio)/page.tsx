@@ -25,8 +25,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         row_number() over (partition by p.arquivado_em is not null order by lower(p.nome)) n from app.paciente p) x where n <= 300 order by lower(nome)`, [FUSO])).rows,
     pre: !permite(quem, "agenda") ? [] : [
       ...(await tx.query<{ id: string; nome: string; criado_em: Date }>("select id, nome, criado_em from app.pedido_horario where situacao = 'novo' and inicio > now() order by criado_em")).rows.map((x): PreConsulta => ({ chave: x.id, nome: x.nome, nota: `Pediu horário em ${diaCurto(x.criado_em)}`, href: "/agenda/pedidos" })),
-      // Respostas são dado clínico: a secretária não recebe nem a lista.
-      ...(quem.funcao !== "nutricionista" ? [] : (await tx.query<{ id: string; paciente_id: string; nome: string; criado_em: Date }>("select f.id, f.paciente_id, p.nome, f.criado_em from app.formulario f join app.paciente p on p.id = f.paciente_id where f.tipo = 'pre_consulta' and f.arquivado_em is null and p.arquivado_em is null and f.criado_em > now() - interval '30 days' order by f.criado_em desc")).rows.map((x): PreConsulta => ({ chave: x.id, nome: x.nome, nota: `Respondeu em ${diaCurto(x.criado_em)}`, href: `/pacientes/${x.paciente_id}/questionarios/${x.id}` }))),
+      // Respostas são dado clínico: sem a chave, a secretária não recebe nem a lista.
+      ...(!permite(quem, "anamnese") ? [] : (await tx.query<{ id: string; paciente_id: string; nome: string; criado_em: Date }>("select f.id, f.paciente_id, p.nome, f.criado_em from app.formulario f join app.paciente p on p.id = f.paciente_id where f.tipo = 'pre_consulta' and f.arquivado_em is null and p.arquivado_em is null and f.criado_em > now() - interval '30 days' order by f.criado_em desc")).rows.map((x): PreConsulta => ({ chave: x.id, nome: x.nome, nota: `Respondeu em ${diaCurto(x.criado_em)}`, href: `/pacientes/${x.paciente_id}/questionarios/${x.id}` }))),
     ],
     cobrancas: !permite(quem, "recebimentos") ? [] : await cobrancasDe(tx),
     tarefas: (await tx.query<LinhaTarefa>(`${SQL_TAREFAS} order by t.prazo nulls last, t.criado_em limit 100`)).rows,

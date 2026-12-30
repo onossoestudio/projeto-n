@@ -3,6 +3,7 @@ import { FileText, Mic, Paperclip, Search, SendHorizontal, Sparkles, Square, Use
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { Funcao } from "@/comum";
 import { perguntar, respostaParaProntuario, type FichaLigada, type Mensagem } from "@/servidor/acoes-ia";
 import { enxugar } from "./EnviarArquivo";
 import { Janela } from "./Janela";
@@ -15,7 +16,7 @@ const GERAIS = ["Ideias de lanche com proteína para levar ao trabalho", "Como e
 const DA_FICHA = ["O que mudou desde a primeira consulta?", "O que falta perguntar na anamnese?", "Resuma os últimos exames"];
 const limpo = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 /** "paciente" é a ficha aberta na tela; "nome" vem junto quando a página já sabe. Com "fixa", a página é só daquela ficha. Com "saudacao", a tela é inteira. */
-export function Assistente({ paciente, nome = "", conversa, inicial, fixa, voz, saudacao, pessoas }: { paciente: string | null; nome?: string; conversa: string | null; inicial: Mensagem[]; fixa?: boolean; voz?: boolean; saudacao?: string; pessoas?: Conectavel[] }) {
+export function Assistente({ paciente, nome = "", conversa, inicial, fixa, voz, saudacao, pessoas, funcao }: { funcao: Funcao; paciente: string | null; nome?: string; conversa: string | null; inicial: Mensagem[]; fixa?: boolean; voz?: boolean; saudacao?: string; pessoas?: Conectavel[] }) {
   const [id, setId] = useState(conversa), [ms, setMs] = useState(inicial), [texto, setTexto] = useState(""), [indo, setIndo] = useState(false), [erro, setErro] = useState(""), rotas = useRouter();
   const [ficha, setFicha] = useState<FichaLigada | null>(paciente ? { id: paciente, nome } : null), [termo, setTermo] = useState<string | null>(null), [opcoes, setOpcoes] = useState<{ texto: string; lista: FichaLigada[] } | null>(null);
   const [anexo, setAnexo] = useState<File | null>(null), [escolhendo, setEscolhendo] = useState(false), campoArquivo = useRef<HTMLInputElement>(null), caixa = useRef<HTMLTextAreaElement>(null);
@@ -57,8 +58,8 @@ export function Assistente({ paciente, nome = "", conversa, inicial, fixa, voz, 
     {vazia && !saudacao && Sugestoes}
     {!vazia && <ol ref={lista} className="limpo" aria-live="polite">{ms.map((m, i) => <li key={i} className={m.de}><p className="quem-fala">{m.de === "eu" ? "Você" : m.simulado ? "Assistente, simulação" : "Assistente"}</p>{m.anexo && <p className="anexado"><FileText size={16} aria-hidden /><span className="reservado">{m.anexo}</span></p>}<p className="quebra">{m.texto}</p>
       {m.de === "ia" && <span className="acoes"><button type="button" className="texto" onClick={() => void navigator.clipboard.writeText(m.texto)}>Copiar</button>
-        {ficha && id && <button type="button" className="texto" onClick={async () => { const r = await respostaParaProntuario(id, i); if (r.erro) setErro(r.erro); else rotas.push(`/pacientes/${r.paciente}/prontuario/${r.id}`); }}>Levar ao prontuário como rascunho</button>}</span>}</li>)}</ol>}
-    {indo && <p className="suave" role="status">Pensando…</p>}{erro && <p className="aviso erro" role="alert">{erro}{termo && <> <Link href={`/pacientes/${termo}/cadastro#termos`}>Registrar o termo</Link></>}</p>}
+        {funcao === "nutricionista" && ficha && id && <button type="button" className="texto" onClick={async () => { const r = await respostaParaProntuario(id, i); if (r.erro) setErro(r.erro); else rotas.push(`/pacientes/${r.paciente}/prontuario/${r.id}`); }}>Levar ao prontuário como rascunho</button>}</span>}</li>)}</ol>}
+    {indo && <p className="suave" role="status">Pensando…</p>}{erro && <p className="aviso erro" role="alert">{erro}{termo && funcao !== "estagiaria" && <> <Link href={`/pacientes/${termo}/cadastro#termos`}>Registrar o termo</Link></>}</p>}
     {ditado.mudo && <p className="aviso" role="alert">{SEM_SOM}</p>}
     {opcoes && <div className="sugestoes-chat" role="group" aria-label="Qual ficha"><p>Há mais de uma pessoa com esse nome. Qual delas?</p>{opcoes.lista.map((o) => <button type="button" key={o.id} className="reservado" onClick={() => void mandar(opcoes.texto, o)}>{o.nome}</button>)}</div>}
     <form onSubmit={enviar} className="pergunte">
@@ -69,7 +70,7 @@ export function Assistente({ paciente, nome = "", conversa, inicial, fixa, voz, 
       <div className="pergunte-caixa">
         <textarea ref={caixa} aria-label="Sua pergunta" rows={1} maxLength={8000} value={texto} placeholder={ditado.gravando ? `Ouvindo ${relogio(ditado.segundos)}` : ditado.indo ? "Transcrevendo…" : ficha ? "Pergunte sobre esta ficha" : "Escreva sua pergunta"} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form!.requestSubmit(); } }} />
         {/* Arquivo só com a ficha ligada: é ela que diz se a pessoa autorizou o uso de IA. */}
-        {ficha && <><input ref={campoArquivo} type="file" hidden accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => { setAnexo(e.target.files?.[0] ?? null); e.target.value = ""; }} /><button type="button" className="icone" aria-label="Anexar arquivo" title="Anexar arquivo" disabled={indo} onClick={() => campoArquivo.current?.click()}><Paperclip size={20} aria-hidden /></button></>}
+        {ficha && funcao !== "secretaria" && <><input ref={campoArquivo} type="file" hidden accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => { setAnexo(e.target.files?.[0] ?? null); e.target.value = ""; }} /><button type="button" className="icone" aria-label="Anexar arquivo" title="Anexar arquivo" disabled={indo} onClick={() => campoArquivo.current?.click()}><Paperclip size={20} aria-hidden /></button></>}
         {voz && <button type="button" className={ditado.gravando ? "icone ligado" : "icone"} aria-label={ditado.gravando ? "Parar de ouvir" : "Falar"} title={ditado.gravando ? "Parar de ouvir" : "Falar"} aria-pressed={ditado.gravando} disabled={indo || ditado.indo} onClick={() => (ditado.gravando ? ditado.parar() : void ditado.comecar())}>{ditado.gravando ? <Square size={16} aria-hidden /> : <Mic size={20} aria-hidden />}</button>}
         <button className="icone cheio" aria-label="Enviar pergunta" title="Enviar" disabled={indo || ditado.gravando || (!texto.trim() && !anexo)}><SendHorizontal size={20} aria-hidden /></button></div></form>
     {vazia && saudacao && Sugestoes}

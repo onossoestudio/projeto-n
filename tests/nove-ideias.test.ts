@@ -13,7 +13,7 @@ describe("feriados", () => {
   it("vencimento passa para o próximo dia útil", () => { expect(diaUtil("2027-01-01")).toBe("2027-01-04"); expect(diaUtil("2026-12-30")).toBe("2026-12-30"); });
 });
 describe("busca rápida", () => {
-  const nomes = (l: { nome: string }[]) => l.map((x) => x.nome), tudo = { restricoes: [] as string[] };
+  const nomes = (l: { nome: string }[]) => l.map((x) => x.nome), tudo = { restricoes: [] as string[], liberacoes: [] as string[] };
   it("cada função acha só o que abre", () => {
     const sec = destinosDe({ funcao: "secretaria", ...tudo }), est = destinosDe({ funcao: "estagiaria", ...tudo }), nutri = destinosDe({ funcao: "nutricionista", ...tudo });
     for (const h of ["/biblioteca", "/diario", "/assistente", "/lixeira", "/gestao/satisfacao", "/ajustes"]) expect(sec.some((d) => d.href === h)).toBe(false);
@@ -21,7 +21,7 @@ describe("busca rápida", () => {
     expect(nutri.length).toBeGreaterThan(sec.length);
   });
   it("função desligada pela nutricionista some da busca", () => {
-    const l = destinosDe({ funcao: "secretaria", restricoes: ["recebimentos", "agenda"] });
+    const l = destinosDe({ funcao: "secretaria", restricoes: ["recebimentos", "agenda"], liberacoes: [] });
     expect(l.some((d) => ["/gestao", "/gestao/cobrancas", "/agenda/nova", "/gestao/espera"].includes(d.href))).toBe(false); expect(l.some((d) => d.href === "/agenda")).toBe(true);
   });
   it("procura sem acento, por sinônimo e com o nome na frente", () => {

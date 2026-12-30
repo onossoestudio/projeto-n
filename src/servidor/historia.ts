@@ -20,8 +20,9 @@ export async function rotinaDe(tx: Consultavel, id: string): Promise<string> {
   if (ls.length) l.push("\n[Pagamentos]", ...ls.map((x) => `${x.descricao}: R$ ${num(Number(x.valor), 2)}, vencimento ${dataBR(x.vencimento)}, ${x.pago_em ? `pago em ${dataBR(x.pago_em)}` : "em aberto"}`));
   return l.join("\n");
 }
+/** "cuida" diz se quem pede lê alergias e remédios: sem isso, a falta deles não quer dizer nada. */
 /** Ficha em texto, sem nome, contato nem documento. É tudo o que a IA recebe. */
-export async function historiaDe(tx: Consultavel, id: string): Promise<string | null> {
+export async function historiaDe(tx: Consultavel, id: string, cuida = true): Promise<string | null> {
   const p = (await tx.query<{ sexo: string | null; idade: number | null }>("select sexo, extract(year from age(nascimento))::int idade from app.paciente where id = $1", [id])).rows[0];
   if (!p) return null;
   const q = async <T extends Record<string, unknown>>(sql: string) => (await tx.query<T>(sql, [id])).rows;
@@ -33,7 +34,7 @@ export async function historiaDe(tx: Consultavel, id: string): Promise<string | 
   const pls = await q<{ nome: string; estado: string; dias: number[]; conteudo: Conteudo }>("select nome, estado, dias, conteudo from app.plano where paciente_id = $1 and arquivado_em is null order by atualizado_em desc limit 3");
   const cds = await q<{ tipo: string; titulo: string; conteudo: unknown }>("select tipo, titulo, conteudo from app.conduta where paciente_id = $1 and arquivado_em is null order by atualizado_em desc limit 20");
   const l: string[] = [`Pessoa: ${p.sexo ?? "sexo não informado"}, ${p.idade === null ? "idade não informada" : `${p.idade} anos`}.`];
-  l.push(cu?.alergias.length ? `ALERGIAS E INTOLERÂNCIAS: ${cu.alergias.map((a) => a.nome).join(", ")}.` : cu?.sem_alergia ? "Sem alergias conhecidas." : "Alergias: não informadas.");
+  l.push(cu?.alergias.length ? `ALERGIAS E INTOLERÂNCIAS: ${cu.alergias.map((a) => a.nome).join(", ")}.` : cu?.sem_alergia ? "Sem alergias conhecidas." : cuida ? "Alergias: não informadas." : "Alergias e remédios: esta pessoa não tem acesso.");
   if (cu?.medicamentos.length || cu?.sem_medicamento) l.push(cu.medicamentos.length ? `REMÉDIOS EM USO: ${cu.medicamentos.map((m) => m.nome).join(", ")}.` : "Não usa remédios.");
   if (cu?.sem_peso) l.push("Combinado: acompanhar sem falar de peso, IMC ou calorias com a pessoa.");
   if (cu?.observar) l.push(`Observar no lugar: ${cu.observar}.`);

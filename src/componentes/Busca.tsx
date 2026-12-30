@@ -2,13 +2,13 @@
 import { ArrowRight, Plus, Search, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { Funcao } from "@/comum";
 import { achar, destinosDe } from "@/nucleo/busca";
+import type { Quem } from "@/nucleo/equipe";
 import { buscarPacientes, type Achado } from "@/servidor/acoes-busca";
 import { Janela } from "./Janela";
 export const abrirBusca = () => void window.dispatchEvent(new Event("busca"));
 /** Abre com Ctrl K, ou Command K no Mac. Acha paciente, tela ou ação sem tirar a mão do teclado. */
-export function Busca({ funcao, restricoes }: { funcao: Funcao; restricoes: string[] }) {
+export function Busca({ funcao, restricoes, liberacoes }: Quem) {
   const [aberta, setAberta] = useState(false);
   useEffect(() => {
     const abrir = () => { if (!document.querySelector("dialog[open]")) setAberta(true); };
@@ -16,12 +16,12 @@ export function Busca({ funcao, restricoes }: { funcao: Funcao; restricoes: stri
     window.addEventListener("busca", abrir); window.addEventListener("keydown", tecla);
     return () => { window.removeEventListener("busca", abrir); window.removeEventListener("keydown", tecla); };
   }, []);
-  return aberta ? <Janela titulo="Buscar" fechar={() => setAberta(false)}><Painel funcao={funcao} restricoes={restricoes} fechar={() => setAberta(false)} /></Janela> : null;
+  return aberta ? <Janela titulo="Buscar" fechar={() => setAberta(false)}><Painel funcao={funcao} restricoes={restricoes} liberacoes={liberacoes} fechar={() => setAberta(false)} /></Janela> : null;
 }
 type Linha = { chave: string; href: string; nome: string; nota?: string; grupo: string };
-function Painel({ funcao, restricoes, fechar }: { funcao: Funcao; restricoes: string[]; fechar: () => void }) {
+function Painel({ funcao, restricoes, liberacoes, fechar }: Quem & { fechar: () => void }) {
   const rotas = useRouter(), base = useId(), [termo, setTermo] = useState(""), [gente, setGente] = useState<{ de: string; l: Achado[] }>({ de: "", l: [] }), [n, setN] = useState(0), lista = useRef<HTMLUListElement>(null);
-  const destinos = useMemo(() => destinosDe({ funcao, restricoes }), [funcao, restricoes]), t = termo.trim();
+  const destinos = useMemo(() => destinosDe({ funcao, restricoes, liberacoes }), [funcao, restricoes, liberacoes]), t = termo.trim();
   useEffect(() => {
     if (t.length < 2) return;
     let vale = true;

@@ -1,12 +1,12 @@
 import "server-only";
-import { FUSO, dataISO, dataValida, somarDias, type Funcao } from "@/comum";
+import { FUSO, dataISO, dataValida, somarDias } from "@/comum";
 import { SQL_CONSULTAS, type LinhaConsulta } from "@/componentes/Consulta";
 import type { Bloqueio, DadosAgenda, Pessoa, Visao } from "@/componentes/Agenda";
 import { SQL_AVULSOS, type Avulso } from "@/nucleo/servicos";
-import { permite } from "@/nucleo/equipe";
+import { permite, type Quem } from "@/nucleo/equipe";
 import type { Consultavel } from "@/db/conexao";
 /** Tudo o que o quadro da agenda mostra no período pedido. */
-export async function agendaDe(tx: Consultavel, quem: { funcao: Funcao; restricoes: string[] }, pedido: { dia?: string; ver?: string }): Promise<DadosAgenda> {
+export async function agendaDe(tx: Consultavel, quem: Quem, pedido: { dia?: string; ver?: string }): Promise<DadosAgenda> {
   const hoje = dataISO(new Date()), dia = dataValida(pedido.dia) ? pedido.dia : hoje, visao: Visao = pedido.ver === "dia" || pedido.ver === "mes" ? pedido.ver : "semana";
   const segunda = (d: string) => somarDias(d, -((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7));
   const dias = visao === "dia" ? [dia] : visao === "semana" ? Array.from({ length: 7 }, (_, i) => somarDias(segunda(dia), i)) : Array.from({ length: 42 }, (_, i) => somarDias(segunda(`${dia.slice(0, 7)}-01`), i));

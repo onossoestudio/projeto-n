@@ -1,10 +1,10 @@
 import "server-only";
-import { dataISO, type Funcao } from "@/comum";
+import { dataISO } from "@/comum";
 import type { Consultavel } from "@/db/conexao";
-import { permite } from "@/nucleo/equipe";
+import { permite, type Quem } from "@/nucleo/equipe";
 import { SQL_A_COBRAR } from "@/nucleo/cobranca";
 /** O que espera por esta pessoa, para o sino da barra. Só contagens: nome de paciente não aparece aqui. */
-export async function pendenciasDe(tx: Consultavel, quem: { funcao: Funcao; restricoes: string[] }): Promise<{ href: string; texto: string }[]> {
+export async function pendenciasDe(tx: Consultavel, quem: Quem): Promise<{ href: string; texto: string }[]> {
   const l: { href: string; texto: string }[] = [], por = (n: number, href: string, um: string, varios: string) => { if (n) l.push({ href, texto: n === 1 ? um : varios.replace("#", String(n)) }); };
   // As contagens numa ida só: esta conta roda em toda troca de tela.
   const nutri = quem.funcao === "nutricionista", c = (await tx.query<Record<"cobrancas" | "pedidos" | "tarefas" | "diario" | "respondidos", number>>(`select

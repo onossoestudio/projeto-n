@@ -7,6 +7,7 @@ import { Aviso } from "./acao";
 import { dados } from "./contexto";
 import { FalhaGemini, perguntarGemini, type Resposta } from "./gemini";
 import { FalhaGPT, perguntarGPT } from "./gpt";
+import { permite } from "@/nucleo/equipe";
 import { MOTORES, type Motor } from "@/nucleo/motores";
 import { abrirSegredo } from "@/nucleo/segredo";
 
@@ -43,7 +44,8 @@ export async function gastoDoMes(tx: Consultavel) {
 /** Confere termo e limite, chama o modelo fora da transação e registra o uso. */
 export async function pedir<T extends z.ZodType>(p: Pedido<T>): Promise<{ valor: z.output<T>; simulado: boolean }> {
   const uso = await dados(async (tx, q) => {
-    if (q.funcao === "secretaria") throw new Error("sem_permissao");
+    // A secretária só conversa, e só com a chave ligada. Leitura de laudo, plano e prontuário continuam fora.
+    if (q.funcao === "secretaria" && !(p.funcao === "assistente" && permite(q, "assistente"))) throw new Error("sem_permissao");
     if (p.paciente && !(await tx.query<{ ok: boolean }>("select app.consentiu($1, 'uso_de_ia') ok", [p.paciente])).rows[0]!.ok) throw new Error("falta_uso_de_ia");
     const uso = await motorEmUso(tx);
     // Trava dos termos do Google e da OpenAI: sem contrato para dados de saúde, nada de paciente real.

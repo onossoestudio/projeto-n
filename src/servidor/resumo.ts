@@ -1,13 +1,13 @@
 import "server-only";
-import { FUSO, dataISO, type Funcao } from "@/comum";
+import { FUSO, dataISO } from "@/comum";
 import type { Consultavel } from "@/db/conexao";
-import { permite } from "@/nucleo/equipe";
+import { permite, type Quem } from "@/nucleo/equipe";
 import { feriado } from "@/nucleo/feriados";
 import { aniversarios, motivosDe, naPrimeiraSemana, quemChamar } from "./atencao";
 export type NoResumo = { id: string; paciente_id: string; nome: string; inicio: Date; situacao: string; online: boolean };
 export type Atencao = { id: string; nome: string; motivo: string };
 /** O dia de quem abriu o app. Cada função recebe só o que já poderia ver nas telas próprias. */
-export async function resumoDe(tx: Consultavel, quem: { funcao: Funcao; restricoes: string[] }) {
+export async function resumoDe(tx: Consultavel, quem: Quem) {
   const hoje = dataISO(new Date()), nutri = quem.funcao === "nutricionista", contato = quem.funcao !== "estagiaria";
   const consultas = (await tx.query<NoResumo>(`select c.id, c.paciente_id, p.nome, c.inicio, c.situacao, c.modalidade = 'online' online from app.consulta c join app.paciente p on p.id = c.paciente_id
     where (c.inicio at time zone $1)::date = $2::date and c.situacao <> 'cancelada' order by c.inicio`, [FUSO, hoje])).rows;

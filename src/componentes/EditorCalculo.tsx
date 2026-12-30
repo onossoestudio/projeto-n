@@ -6,8 +6,8 @@ import { Numero, novoId } from "./Campos";
 import { Etapas, type Etapa } from "./Etapas";
 import { Salvamento, useSalvar } from "./useSalvar";
 type V = { nome: string; data: string; entradas: Entradas };
-export function EditorCalculo({ id, inicial, versao, estado, nutri, paciente }: { id: string; inicial: V; versao: string; estado: string; nutri: boolean; paciente: string }) {
-  const pode = estado === "rascunho";
+export function EditorCalculo({ id, inicial, versao, estado, nutri, edita, paciente }: { id: string; inicial: V; versao: string; estado: string; nutri: boolean; edita: boolean; paciente: string }) {
+  const pode = edita && estado === "rascunho";
   const s = useSalvar("calculo_energetico", id, inicial, versao, pode), v = s.valor, e = v.entradas, r = calcular(e), f = FORMULAS[e.formula];
   const por = (x: Partial<Entradas>) => s.mudar((a) => ({ ...a, entradas: { ...a.entradas, ...x } }));
   const eer = f?.tipo === "total" && e.basal === "formula";
@@ -47,8 +47,8 @@ export function EditorCalculo({ id, inicial, versao, estado, nutri, paciente }: 
           {r.avisos.map((a) => <p key={a} className="aviso">{a}</p>)}
           <p className="suave pequeno">{r.referencia}</p>
         </aside>} />
-      <p className="acoes">{nutri && (pode ? <AcaoItem fazer={{ que: "estado", tabela: "calculo_energetico", id, estado: "aprovado" }} antes={s.enviar} botao="Aprovar cálculo" tipo="principal" /> : <AcaoItem fazer={{ que: "estado", tabela: "calculo_energetico", id, estado: "rascunho" }} botao="Voltar a rascunho" />)}
-        <AcaoItem fazer={{ que: "criar", tabela: "calculo_energetico", paciente, campos: { ...v, nome: `${v.nome} (cópia)`.slice(0, 120) }, ir: `/pacientes/${paciente}/calculo` }} botao="Duplicar" /></p>
+      {edita && <p className="acoes">{nutri && (pode ? <AcaoItem fazer={{ que: "estado", tabela: "calculo_energetico", id, estado: "aprovado" }} antes={s.enviar} botao="Aprovar cálculo" tipo="principal" /> : <AcaoItem fazer={{ que: "estado", tabela: "calculo_energetico", id, estado: "rascunho" }} botao="Voltar a rascunho" />)}
+        <AcaoItem fazer={{ que: "criar", tabela: "calculo_energetico", paciente, campos: { ...v, nome: `${v.nome} (cópia)`.slice(0, 120) }, ir: `/pacientes/${paciente}/calculo` }} botao="Duplicar" /></p>}
     </div>
   );
 }

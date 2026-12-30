@@ -2,7 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
-import { permite, type Area } from "@/nucleo/equipe";
+import { leClinica, leCuidado, permite, type Area } from "@/nucleo/equipe";
 import { dados, type Funcao } from "./contexto";
 
 export type PacienteFicha = {
@@ -16,10 +16,11 @@ export const ficha = cache(async (id: string) => {
     const p = (await tx.query<PacienteFicha>(
       `select id, nome, como_chamar, nascimento::text, sexo, email, telefone, anotacao_administrativa, aceita_whatsapp, aceita_email, recusa_estagiaria, arquivado_em, tags, demonstracao,
          extract(year from age(nascimento))::int idade, (extract(year from age(nascimento)) * 12 + extract(month from age(nascimento)))::int meses from app.paciente where id = $1`, [id])).rows[0];
-    return p && { p, funcao: quem.funcao as Funcao, restricoes: quem.restricoes };
+    return p && { p, funcao: quem.funcao as Funcao, restricoes: quem.restricoes, liberacoes: quem.liberacoes };
   });
   if (!d) notFound();
+  // "clinica" participa do atendimento; "le" só abre alguma parte dele.
   const clinica = d.funcao !== "secretaria";
   const pode = (a: Area) => permite(d, a);
-  return { ...d, pode, nutri: d.funcao === "nutricionista", clinica };
+  return { ...d, pode, nutri: d.funcao === "nutricionista", clinica, le: leClinica(d), cuida: leCuidado(d) };
 });

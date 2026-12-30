@@ -3,13 +3,14 @@ import { diaCurto, hora } from "@/comum";
 import { FaltaFinalizar } from "@/componentes/FaltaFinalizar";
 import { Formulario } from "@/componentes/Formulario";
 import { cancelarMensagem, enviarFila, ligarLembretes, prepararLembretes } from "@/servidor/acoes-conexoes";
-import { dados } from "@/servidor/contexto";
+import { dados, semEstagiaria } from "@/servidor/contexto";
 import { emailLigado } from "@/servidor/email";
 import { whatsappLigado } from "@/servidor/whatsapp";
 export const metadata = { title: "Mensagens" };
 const SIT: Record<string, [string, string]> = { na_fila: ["Na fila", "agendada"], enviada: ["Enviada", "realizada"], simulada: ["Envio simulado", "confirmada"], falhou: ["Falhou", "faltou"], cancelada: ["Cancelada", "cancelada"] };
 const CANAL: Record<string, string> = { whatsapp: "WhatsApp", email: "E-mail" };
 export default async function P() {
+  await semEstagiaria();
   const d = await dados(async (tx, q) => ({
     nutri: q.funcao === "nutricionista",
     ligado: (await tx.query<{ v: boolean }>("select coalesce(regras ->> 'lembrete_automatico' = 'true', false) v from app.consultorio")).rows[0]!.v,

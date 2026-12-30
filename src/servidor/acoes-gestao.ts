@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { dataISO, instante, somarDias, telefone } from "@/comum";
 import type { Consultavel } from "@/db/conexao";
-import { fechadas } from "@/nucleo/equipe";
+import { abertas, fechadas } from "@/nucleo/equipe";
 import { alterar, caixa, data, id, jsonDe, ler, numero, numeroOpcional, opcional, traduzir, type Estado } from "./acao";
 import { deposito } from "./arquivos";
 import { dados } from "./contexto";
@@ -214,5 +214,5 @@ export async function salvarTags(_: Estado, form: FormData): Promise<Estado> {
 export async function restringir(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({ membro: id, funcao: z.enum(["secretaria", "estagiaria"]) }), form);
   if ("erro" in r) return r;
-  return fazer("Permissões salvas.", (tx) => tx.query("select app.definir_restricoes($1, $2)", [r.valor.membro, fechadas(r.valor.funcao, lista(form, "pode"))]));
+  return fazer("Permissões salvas.", (tx) => tx.query("select app.definir_restricoes($1, $2, $3)", [r.valor.membro, fechadas(r.valor.funcao, lista(form, "pode")), abertas(r.valor.funcao, lista(form, "abre"))]));
 }

@@ -43,11 +43,11 @@ export function podeAbrir(email: string) {
 export const acesso = cache(async () => {
   const u = await pessoa();
   const lista = await comoUsuario(await banco(), { usuarioId: u.id }, async (tx) =>
-    (await tx.query<{ consultorio_id: string; consultorio: string; funcao: Funcao; restricoes: string[] }>("select * from app.meus_acessos()")).rows);
+    (await tx.query<{ consultorio_id: string; consultorio: string; funcao: Funcao; restricoes: string[]; liberacoes: string[] }>("select * from app.meus_acessos()")).rows);
   const a = lista[0];
   if (!a && (await convitesDaEquipe(u.id)).length) redirect("/convite");
   if (!a) redirect((await soPaciente(u.id)) ? "/app" : "/novo-consultorio");
-  return { usuarioId: u.id, nome: u.name, email: u.email, consultorioId: a.consultorio_id, consultorio: a.consultorio, funcao: a.funcao, restricoes: a.restricoes };
+  return { usuarioId: u.id, nome: u.name, email: u.email, consultorioId: a.consultorio_id, consultorio: a.consultorio, funcao: a.funcao, restricoes: a.restricoes, liberacoes: a.liberacoes };
 });
 
 export async function dados<T>(tarefa: (tx: Consultavel, quem: Awaited<ReturnType<typeof acesso>>) => Promise<T>): Promise<T> {
@@ -56,3 +56,5 @@ export async function dados<T>(tarefa: (tx: Consultavel, quem: Awaited<ReturnTyp
 }
 /** O banco já recusa o que está fechado para a pessoa; a tela nem abre. */
 export async function exigir(area: Area) { if (!permite(await acesso(), area)) notFound(); }
+/** Contato com paciente é da nutricionista e da secretária, mesmo quando a estagiária cuida das cobranças. */
+export async function semEstagiaria() { if ((await acesso()).funcao === "estagiaria") notFound(); }

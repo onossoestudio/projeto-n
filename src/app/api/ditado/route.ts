@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { permite } from "@/nucleo/equipe";
 import { traduzir } from "@/servidor/acao";
 import { PEDACO, tipoReal } from "@/servidor/arquivos";
 import { comPedido, mesmaOrigem, negar } from "@/servidor/rota";
@@ -13,7 +14,7 @@ export async function POST(r: Request) {
   const paciente = u.searchParams.get("paciente");
   if ([plano, paciente].some((x) => x !== null && !z.uuid().safeParse(x).success)) return negar(400, "Pedido inválido.");
   // Do plano, da ficha ligada ao assistente, ou de uma pergunta geral, que não é de ninguém.
-  const p = await comPedido(async (tx, q) => q.funcao === "secretaria" || (!plano && q.funcao !== "nutricionista") ? undefined : (await tx.query<{ paciente_id: string | null; ok: boolean; muitos: boolean }>(`select x.id paciente_id, x.id is null or app.consentiu(x.id, 'uso_de_ia') ok,
+  const p = await comPedido(async (tx, q) => (plano ? q.funcao === "secretaria" : !permite(q, "assistente")) ? undefined : (await tx.query<{ paciente_id: string | null; ok: boolean; muitos: boolean }>(`select x.id paciente_id, x.id is null or app.consentiu(x.id, 'uso_de_ia') ok,
     (select count(*) from app.uso_ia u where u.criado_por = app.usuario_atual() and u.funcao = 'ditado' and u.criado_em > now() - interval '1 hour') >= 30 muitos
     from ${plano ? "(select paciente_id id from app.plano where id = $1 and arquivado_em is null)" : paciente ? "(select id from app.paciente where id = $1)" : "(select $1::uuid id)"} x`, [plano ?? paciente])).rows[0]);
   if (p === null) return negar(401, "Entre de novo para continuar.");
