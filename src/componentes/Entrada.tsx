@@ -14,5 +14,5 @@ export function Entrada({ para, children }: { para: keyof typeof FALA; children:
     <div className="entrada-arte" aria-hidden><Agua />
       <div className="entrada-selo"><span>{[CalendarDays, Utensils, Camera, MessageCircle, ChartLine].map((I, i) => <i key={i}><I size={16} /></i>)}</span><p><b>{f.conta}</b><small>{f.nota}</small></p></div>
       <p className="entrada-frase">{f.frase[0]}<br />{f.frase[1]}</p></div>
-    <main><p className="entrada-marca"><i aria-hidden />Nutri App</p>{children}<p className="entrada-privacidade"><Link href={para === "paciente" ? "/app/privacidade" : "/privacidade"}>Política de privacidade</Link></p></main><BotaoTema classe="entrada-tema" /></div></div>;
+    <main><p className="entrada-marca"><i aria-hidden />Nutri App</p>{children}<p className="entrada-privacidade"><Link href={para === "paciente" ? "/app/privacidade" : "/privacidade"}>Política de privacidade</Link></p></main></div><BotaoTema classe="entrada-tema" /></div>;
 }
