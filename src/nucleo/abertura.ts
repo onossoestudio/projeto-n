@@ -17,3 +17,24 @@ export const pecasDe = (html: string) => [...new Set(html.match(/\/_next\/static
 export const diaDaAbertura = (agora: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(agora.getTime() - 6 * 3600_000);
 /** Toca uma vez por dia, das 06:00 em diante. `vista` é o último dia guardado neste navegador. */
 export const abreHoje = (agora: Date, vista?: string) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: FUSO, hour: "2-digit", hourCycle: "h23" }).format(agora)) >= 6 && vista !== diaDaAbertura(agora);
+
+export type Caixa = { x: number; y: number; w: number; h: number };
+/** Onde a logo tem tinta e, quando ela é símbolo seguido de nome, onde fica o símbolo. `cheio` diz se o ponto tem tinta.
+    Só conta como símbolo um bloco quase quadrado, separado do nome por um vão e mais alto do que ele: letra solta não passa. */
+export function partesDaLogo(cheio: (x: number, y: number) => boolean, larg: number, alt: number): { toda: Caixa; simbolo: Caixa | null } | null {
+  const caixa = (de: number, ate: number): Caixa | null => {
+    let x0 = ate, x1 = -1, y0 = alt, y1 = -1;
+    for (let x = de; x < ate; x++) for (let y = 0; y < alt; y++) if (cheio(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  };
+  const toda = caixa(0, larg); if (!toda) return null;
+  if (toda.w / toda.h < 1.8) return { toda, simbolo: null };
+  const vazia = (x: number) => { for (let y = 0; y < alt; y++) if (cheio(x, y)) return false; return true; };
+  for (let x = toda.x, vao = 0; x < toda.x + toda.w; x++) {
+    vao = vazia(x) ? vao + 1 : 0;
+    if (vao < toda.h * 0.15) continue;
+    const s = caixa(toda.x, x), nome = caixa(x, larg);
+    return { toda, simbolo: s && nome && s.w / s.h > 0.6 && s.w / s.h < 1.6 && s.h >= nome.h * 1.2 ? s : null };
+  }
+  return { toda, simbolo: null };
+}

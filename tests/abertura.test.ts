@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { PALAVRAS, abreHoje, diaDaAbertura, pecasDe } from "@/nucleo/abertura";
+import { PALAVRAS, abreHoje, diaDaAbertura, partesDaLogo, pecasDe } from "@/nucleo/abertura";
+/** Desenho de teste: cada bloco é [x, y, largura, altura]. */
+const desenho = (...b: [number, number, number, number][]) => (x: number, y: number) => b.some(([a, c, w, h]) => x >= a && x < a + w && y >= c && y < c + h);
 describe("abertura", () => {
+  it("separa o símbolo do nome, e só quando há símbolo mesmo", () => {
+    expect(partesDaLogo(desenho([6, 6, 84, 84], [120, 28, 220, 48]), 372, 96)).toEqual({ toda: { x: 6, y: 6, w: 334, h: 84 }, simbolo: { x: 6, y: 6, w: 84, h: 84 } });
+    // Só o nome, com a primeira letra afastada: fica inteiro.
+    expect(partesDaLogo(desenho([0, 20, 50, 50], [70, 20, 200, 50]), 300, 96)!.simbolo).toBeNull();
+    expect(partesDaLogo(desenho([10, 10, 70, 70]), 96, 96)!.simbolo).toBeNull();
+    expect(partesDaLogo(() => false, 96, 96)).toBeNull();
+  });
   it("a secretária não vê palavra de área clínica nem a estagiária de dinheiro", () => {
     expect(PALAVRAS.secretaria.filter((p) => /anamnese|prontu|exame|plano|diário|antropo|assistente/i.test(p))).toEqual([]);
     expect(PALAVRAS.estagiaria.filter((p) => /cobran|financ|receb|assistente/i.test(p))).toEqual([]);

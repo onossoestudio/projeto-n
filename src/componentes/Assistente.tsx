@@ -1,4 +1,5 @@
 "use client";
+import { useEscrito } from "./Rascunhos";
 import { FileText, Mic, Paperclip, Search, SendHorizontal, Sparkles, Square, UserRoundPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,7 +18,7 @@ const DA_FICHA = ["O que mudou desde a primeira consulta?", "O que falta pergunt
 const limpo = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 /** "paciente" é a ficha aberta na tela; "nome" vem junto quando a página já sabe. Com "fixa", a página é só daquela ficha. Com "saudacao", a tela é inteira. */
 export function Assistente({ paciente, nome = "", conversa, inicial, fixa, voz, saudacao, pessoas, funcao }: { funcao: Funcao; paciente: string | null; nome?: string; conversa: string | null; inicial: Mensagem[]; fixa?: boolean; voz?: boolean; saudacao?: string; pessoas?: Conectavel[] }) {
-  const [id, setId] = useState(conversa), [ms, setMs] = useState(inicial), [texto, setTexto] = useState(""), [indo, setIndo] = useState(false), [erro, setErro] = useState(""), rotas = useRouter();
+  const [id, setId] = useState(conversa), [ms, setMs] = useState(inicial), [texto, setTexto] = useEscrito("assistente", "", true), [indo, setIndo] = useState(false), [erro, setErro] = useState(""), rotas = useRouter();
   const [ficha, setFicha] = useState<FichaLigada | null>(paciente ? { id: paciente, nome } : null), [termo, setTermo] = useState<string | null>(null), [opcoes, setOpcoes] = useState<{ texto: string; lista: FichaLigada[] } | null>(null);
   const [anexo, setAnexo] = useState<File | null>(null), [escolhendo, setEscolhendo] = useState(false), campoArquivo = useRef<HTMLInputElement>(null), caixa = useRef<HTMLTextAreaElement>(null);
   const lista = useRef<HTMLOListElement>(null), atual = useRef(ficha); atual.current = ficha;

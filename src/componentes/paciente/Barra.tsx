@@ -7,11 +7,14 @@ import { iniciaisDe } from "@/comum";
 import { EM_ORDEM, abaDe } from "./funcoes";
 const ITENS: [string, string, LucideIcon][] = [["/app", "Início", Home], ["/app/plano", "Plano", Utensils], ["/app/diario", "Diário", Camera], ["/app/comunicacao", "Comunicação", MessageCircle], ["/app/acompanhamento", "Acompanhar", HeartPulse]];
 export function BarraPaciente({ consultorio, logo, nome, novos, recados, pendentes }: { consultorio: string; logo: string | null; nome: string; novos: number; recados: number; pendentes: number }) {
-  const rota = usePathname(), aqui = abaDe(rota), [menu, setMenu] = useState(false), conta: Record<string, number> = { "/app/conversa": recados, "/app/monitoramento": pendentes, "/app/avisos": novos };
+  const rota = usePathname(), aqui = abaDe(rota), [menu, setMenu] = useState(false), [olhou, setOlhou] = useState(0), conta: Record<string, number> = { "/app/conversa": recados, "/app/monitoramento": pendentes, "/app/avisos": novos };
+  // Um clique no sino zera o número. Se chegar aviso novo, ele volta.
+  if (novos < olhou) setOlhou(novos);
+  const noSino = novos > olhou ? novos - olhou : 0;
   return <>
     <header className="pac-topo"><button type="button" className="icone" aria-label="Abrir menu" aria-haspopup="dialog" onClick={() => setMenu(true)}><Menu size={20} aria-hidden /></button>
       <Link href="/app" className="marca">{logo ? <img src={`/api/app/logo?v=${logo}`} alt={consultorio} /> : consultorio}</Link>
-      <Link href="/app/avisos" className="icone" aria-label={novos ? `Avisos: ${novos} novos` : "Avisos"}><Bell size={20} aria-hidden />{novos > 0 && <span className="conta-sino">{novos > 9 ? "9+" : novos}</span>}</Link>
+      <Link href="/app/avisos" className="icone" onClick={() => setOlhou(novos)} aria-label={noSino ? `Avisos: ${noSino} novos` : "Avisos"}><Bell size={20} aria-hidden />{noSino > 0 && <span className="conta-sino">{noSino > 9 ? "9+" : noSino}</span>}</Link>
       <Link href="/app/conta" className="iniciais" aria-label="Sua conta">{iniciaisDe(nome)}</Link></header>
     <nav className="pac-nav" aria-label="Principal">{ITENS.map(([h, t, I]) => <Link key={h} href={h} aria-current={aqui === h ? "page" : undefined}><I size={20} aria-hidden /><span>{t}</span>{h === "/app/comunicacao" && recados + pendentes > 0 && <i className="ponto" aria-label="Há algo novo" />}</Link>)}</nav>
     {menu && <Gaveta rota={rota} conta={conta} fechar={() => setMenu(false)} />}

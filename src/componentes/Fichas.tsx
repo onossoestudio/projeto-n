@@ -1,4 +1,6 @@
 "use client";
+import { PontoDeVolta, useRetomar } from "./Rascunhos";
+import { Telefone } from "./Telefone";
 import { Archive, ArchiveRestore, Pencil, Search, Trash2, Upload, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -20,6 +22,7 @@ export function Fichas({ lista, pode, exclui, contato, busca, arquivados, novo }
   const [termo, setTermo] = useState(busca), [guardados, setGuardados] = useState(arquivados), [fazer, setFazer] = useState<Fazer | null>(null);
   const t = limpo(termo), numeros = t.replace(/\D/g, ""), fechar = () => setFazer(null);
   const achados = lista.filter((p) => p.arquivado === guardados && (!t || limpo(`${p.nome} ${p.dados?.como_chamar ?? ""} ${p.tags.join(" ")}`).includes(t) || (numeros.length > 3 && !!p.telefone?.includes(numeros))));
+  useRetomar("ficha", (e) => { const p = lista.find((x) => x.id === e && x.dados); if (p && pode) setFazer({ o: "alterar", p }); });
   const quantos = (a: boolean) => lista.filter((p) => p.arquivado === a).length;
   return <section className="cartela fichas" aria-label="Pacientes">
     <div className="ferramentas"><label className="lupa"><Search size={16} aria-hidden /><input type="search" placeholder={contato ? "Nome, etiqueta ou telefone" : "Nome ou etiqueta"} aria-label="Buscar paciente" value={termo} onChange={(e) => setTermo(e.target.value)} /></label>
@@ -34,7 +37,7 @@ export function Fichas({ lista, pode, exclui, contato, busca, arquivados, novo }
         {exclui && <button type="button" className="icone" title="Excluir" aria-label={`Excluir ${p.nome}`} onClick={() => setFazer({ o: "excluir", p })}><Trash2 size={16} aria-hidden /></button>}</span>}</li>)}</ul>
       : <Vazia icone={<UserRound size={24} />} titulo={t ? "Ninguém encontrado" : guardados ? "Nenhum arquivado" : "Comece pelos pacientes"}>{t ? "Tente outro nome ou etiqueta." : guardados ? "Quem você arquivar fica guardado aqui." : "Cadastre a primeira pessoa ou importe sua lista."}</Vazia>}
     {lista.length >= 2000 && <p className="suave pequeno">Mostrando os primeiros 2.000. Use a busca do topo para achar os outros.</p>}
-    {fazer?.o === "alterar" && <Janela fechar={fechar} sobre="Cadastro" titulo="Alterar paciente" icone={<Pencil size={20} />}><Alterar p={fazer.p} /></Janela>}
+    {fazer?.o === "alterar" && <PontoDeVolta chave="ficha" estado={fazer.p.id}><Janela fechar={fechar} sobre="Cadastro" titulo="Alterar paciente" icone={<Pencil size={20} />}><Alterar p={fazer.p} /></Janela></PontoDeVolta>}
     {fazer?.o === "arquivar" && <Janela fechar={fechar} sobre={fazer.p.nome} titulo={fazer.p.arquivado ? "Reativar paciente?" : "Arquivar paciente?"} icone={fazer.p.arquivado ? <ArchiveRestore size={20} /> : <Archive size={20} />}>
       <Formulario acao={arquivarPaciente} botao={fazer.p.arquivado ? "Reativar" : "Arquivar"} className="campos"><input type="hidden" name="id" value={fazer.p.id} /><input type="hidden" name="arquivar" value={fazer.p.arquivado ? "nao" : "sim"} />
         <p>{fazer.p.arquivado ? "Volta para a lista de ativos, com tudo o que já tinha." : "Sai da lista de ativos e dos lembretes. A ficha continua guardada em Arquivados."}</p></Formulario></Janela>}
@@ -50,7 +53,7 @@ function Alterar({ p }: { p: NaLista }) {
     <label className="campo">Nome completo<input name="nome" required minLength={2} maxLength={120} defaultValue={p.nome} data-foco /></label>
     <label className="campo">Como chamar<input name="como_chamar" maxLength={60} defaultValue={d.como_chamar ?? ""} /></label>
     <div className="par"><label className="campo">Nascimento<input name="nascimento" type="date" min="1900-01-02" defaultValue={d.nascimento ?? ""} /></label><label className="campo">Sexo<select name="sexo" defaultValue={d.sexo ?? ""}><option value="">Não informado</option><option value="feminino">Feminino</option><option value="masculino">Masculino</option></select></label></div>
-    <div className="par"><label className="campo">Telefone<input name="telefone" type="tel" defaultValue={p.telefone ? telefoneBR(p.telefone) : ""} placeholder="(51) 90000-0000" /></label><label className="campo">E-mail<input name="email" type="email" maxLength={254} defaultValue={d.email ?? ""} /></label></div>
+    <div className="par"><label className="campo">Telefone<Telefone name="telefone" defaultValue={p.telefone ? telefoneBR(p.telefone) : ""} /></label><label className="campo">E-mail<input name="email" type="email" maxLength={254} defaultValue={d.email ?? ""} /></label></div>
     <label className="campo">Anotação administrativa<textarea name="anotacao_administrativa" rows={2} maxLength={2000} defaultValue={d.anotacao_administrativa ?? ""} /><small>A secretária lê. Não escreva dado de saúde.</small></label>
     <label className="marcar"><input type="checkbox" name="aceita_whatsapp" defaultChecked={d.aceita_whatsapp} /><span>Autoriza contato por WhatsApp</span></label>
     <label className="marcar"><input type="checkbox" name="recusa_estagiaria" defaultChecked={d.recusa_estagiaria} /><span>Não quer participação de estagiária</span></label>

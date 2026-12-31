@@ -1,3 +1,4 @@
+import { erroTelefone, telefone } from "./nucleo/telefone";
 export const FUSO = "America/Sao_Paulo";
 
 const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, ...o });
@@ -16,12 +17,7 @@ export const TIPO: Record<string, string> = { primeira: "Primeira consulta", ret
 export const MODALIDADE: Record<string, string> = { presencial: "Presencial", online: "Online" };
 export const SITUACAO: Record<string, string> = { agendada: "Agendada", confirmada: "Confirmada", realizada: "Realizada", faltou: "Faltou", cancelada: "Cancelada" };
 
-/** Telefone só com números, com 55 na frente quando vier sem o código do país. */
-export function telefone(v: string) {
-  const n = v.replace(/\D/g, "");
-  return n.length === 10 || n.length === 11 ? `55${n}` : n;
-}
-export const telefoneBR = (n: string) => n.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
+export { telefone, telefoneBR } from "./nucleo/telefone";
 
 /** Lê CSV com aspas, separado por vírgula ou ponto e vírgula. */
 export function lerCSV(texto: string): string[][] {
@@ -61,7 +57,7 @@ export function pacientesDoCSV(texto: string): { validas: LinhaImportada[]; prob
     if (/^\d{2}\/\d{2}\/\d{4}$/.test(nasc)) nasc = nasc.split("/").reverse().join("-");
     if (nome.length < 2 || nome.length > 120) return void problemas.push(`${onde}: nome ausente ou longo demais.`);
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return void problemas.push(`${onde}: e-mail inválido.`);
-    if (tel && !/^\d{10,15}$/.test(tel)) return void problemas.push(`${onde}: telefone inválido.`);
+    const erro = erroTelefone(tel); if (erro) return void problemas.push(`${onde}: ${erro.charAt(0).toLowerCase()}${erro.slice(1)}`);
     if (nasc && (!dataValida(nasc) || nasc <= "1900-01-01" || nasc > new Date().toISOString().slice(0, 10)))
       return void problemas.push(`${onde}: data de nascimento inválida. Use dia/mês/ano.`);
     validas.push({ nome, email: email || null, telefone: tel || null, nascimento: nasc || null });

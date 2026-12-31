@@ -1,4 +1,5 @@
 "use client";
+import { useEscrito } from "./Rascunhos";
 import { Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -7,7 +8,7 @@ import type { Estado } from "@/servidor/acao";
 export type Recado = { id: string; equipe: boolean; texto: string; em: Date; lido: boolean };
 /** Conversa entre paciente e nutricionista. A mesma tela serve aos dois lados: muda só quem é "eu". */
 export function Conversa({ lista, eu, enviar, ler, fechada }: { lista: Recado[]; eu: "equipe" | "paciente"; enviar: (texto: string) => Promise<Estado>; ler: () => Promise<void>; fechada?: string }) {
-  const [texto, setTexto] = useState(""), [erro, setErro] = useState(""), [indo, setIndo] = useState(false), rotas = useRouter(), fim = useRef<HTMLDivElement>(null), campo = useRef<HTMLTextAreaElement>(null);
+  const [texto, setTexto, limpar] = useEscrito("conversa", ""), [erro, setErro] = useState(""), [indo, setIndo] = useState(false), rotas = useRouter(), fim = useRef<HTMLDivElement>(null), campo = useRef<HTMLTextAreaElement>(null);
   const meu = (r: Recado) => r.equipe === (eu === "equipe"), novos = lista.filter((r) => !meu(r) && !r.lido).map((r) => r.id).join(), ultima = lista.at(-1)?.id;
   useEffect(() => { fim.current?.scrollIntoView({ block: "end" }); }, [ultima]);
   // Só conta como lida com a tela à vista.
@@ -21,8 +22,8 @@ export function Conversa({ lista, eu, enviar, ler, fechada }: { lista: Recado[];
   async function mandar(e?: FormEvent) {
     e?.preventDefault(); const t = texto.trim(); if (!t || indo) return;
     setIndo(true); setErro("");
-    const r = await enviar(t).catch((): Estado => ({ erro: "Sem conexão. A mensagem não foi enviada." }));
-    if (r.erro) setErro(r.erro); else { setTexto(""); rotas.refresh(); }
+    const r = await enviar(t).catch((): Estado => ({ erro: "Sem conexão. A mensagem não foi enviada, mas continua aqui." }));
+    if (r.erro) setErro(r.erro); else { limpar(); rotas.refresh(); }
     setIndo(false); campo.current?.focus();
   }
   return <section className="papo">

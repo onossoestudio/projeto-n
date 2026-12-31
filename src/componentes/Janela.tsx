@@ -1,10 +1,13 @@
 "use client";
 import { X } from "lucide-react";
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { PontoDeVolta, useRetomar } from "./Rascunhos";
 
 /** Quem está dentro de uma janela recebe aqui como fechá-la. Fora dela, vem nulo. */
 const Fechar = createContext<(() => void) | null>(null);
 export const useJanela = () => useContext(Fechar);
+const Titulo = createContext<string | null>(null);
+export const useTituloDaJanela = () => useContext(Titulo);
 /** Aviso curto no rodapé da tela, some sozinho. */
 export const avisar = (texto: string) => void window.dispatchEvent(new CustomEvent("aviso", { detail: texto }));
 
@@ -21,14 +24,18 @@ export function Janela({ fechar, titulo, sobre, icone, larga, children }: Cara &
       <div className="janela-corpo">
         <header>{icone && <span className="selo" aria-hidden>{icone}</span>}<div>{sobre && <p className="sobre">{sobre}</p>}<h2 id={nome}>{titulo}</h2></div>
           <button type="button" className="icone" aria-label="Fechar" onClick={sair}><X size={20} aria-hidden /></button></header>
-        <Fechar.Provider value={fechar}>{children}</Fechar.Provider>
+        <Fechar.Provider value={fechar}><Titulo.Provider value={titulo}>{children}</Titulo.Provider></Fechar.Provider>
       </div>
     </dialog>
   );
 }
 export function BotaoJanela({ botao, rotulo, classe = "botao", inicial = false, travado, ...cara }: Cara & { botao: ReactNode; rotulo?: string; classe?: string; inicial?: boolean; travado?: boolean }) {
-  const [aberta, setAberta] = useState(inicial);
-  return <><button type="button" className={classe} aria-label={rotulo} title={rotulo} aria-haspopup="dialog" disabled={travado} onClick={() => setAberta(true)}>{botao}</button>{aberta && <Janela {...cara} fechar={() => setAberta(false)} />}</>;
+  const [aberta, setAberta] = useState(inicial), eu = useRef<HTMLButtonElement>(null), nome = `${cara.titulo}|${cara.sobre ?? ""}`;
+  // Botões iguais na mesma tela, como os de uma lista, se distinguem pela ordem.
+  const [chave, setChave] = useState(""), lugar = () => `janela|${nome}|${[...document.querySelectorAll<HTMLElement>("[data-janela]")].filter((x) => x.dataset.janela === nome).indexOf(eu.current!)}`;
+  const abrir = () => { setChave(lugar()); setAberta(true); };
+  useRetomar(lugar, abrir);
+  return <><button ref={eu} data-janela={nome} type="button" className={classe} aria-label={rotulo} title={rotulo} aria-haspopup="dialog" disabled={travado} onClick={abrir}>{botao}</button>{aberta && <PontoDeVolta chave={chave || `janela|${nome}|0`}><Janela {...cara} fechar={() => setAberta(false)} /></PontoDeVolta>}</>;
 }
 export function Avisos() {
   const [texto, setTexto] = useState("");
@@ -41,7 +48,7 @@ export function Avisos() {
   return <div className="avisos" role="status">{texto && <p className="pilula">{texto}<button type="button" className="icone" aria-label="Fechar aviso" onClick={() => setTexto("")}><X size={16} aria-hidden /></button></p>}</div>;
 }
 /** Botão que abre uma lista logo abaixo. Fecha ao clicar fora, em um link ou com Esc. */
-export function Suspenso({ botao, rotulo, classe = "icone", lado = "direita", children }: { botao: ReactNode; rotulo: string; classe?: string; lado?: "direita" | "esquerda"; children: ReactNode }) {
+export function Suspenso({ botao, rotulo, classe = "icone", lado = "direita", aoAbrir, children }: { botao: ReactNode; rotulo: string; classe?: string; lado?: "direita" | "esquerda"; aoAbrir?: () => void; children: ReactNode }) {
   const [aberto, abrir] = useState(false), [saindo, setSaindo] = useState(false), relogio = useRef<ReturnType<typeof setTimeout>>(undefined), caixa = useRef<HTMLDivElement>(null);
   /** A lista some com um esmaecer curto, como a janela. */
   const setAberto = (v: boolean) => { clearTimeout(relogio.current); if (v) { setSaindo(false); abrir(true); } else { setSaindo(true); relogio.current = setTimeout(() => { abrir(false); setSaindo(false); }, 140); } };
@@ -53,6 +60,6 @@ export function Suspenso({ botao, rotulo, classe = "icone", lado = "direita", ch
     document.addEventListener("pointerdown", fora); document.addEventListener("keydown", tecla); document.addEventListener("focusin", fora);
     return () => { document.removeEventListener("pointerdown", fora); document.removeEventListener("keydown", tecla); document.removeEventListener("focusin", fora); };
   }, [aberto, saindo]);
-  return <div className="suspenso" ref={caixa}><button type="button" className={classe} aria-label={rotulo} title={rotulo} aria-expanded={aberto && !saindo} onClick={() => setAberto(!aberto || saindo)}>{botao}</button>
+  return <div className="suspenso" ref={caixa}><button type="button" className={classe} aria-label={rotulo} title={rotulo} aria-expanded={aberto && !saindo} onClick={() => { const abre = !aberto || saindo; if (abre) aoAbrir?.(); setAberto(abre); }}>{botao}</button>
     {aberto && <div className={`cortina ${lado}${saindo ? " saindo" : ""}`} onClick={(e) => { if ((e.target as Element).closest("a, [data-fecha]")) setAberto(false); }}>{children}</div>}</div>;
 }

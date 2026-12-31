@@ -1,3 +1,7 @@
+import { Check, Minus } from "lucide-react";
+import { AutorizarFicha } from "@/componentes/Autorizar";
+import { AUTORIZACOES, TIPOS_AUTORIZACAO, type Autorizacao } from "@/nucleo/termos";
+import { novoDocumento } from "@/servidor/acoes-documento";
 import { notFound } from "next/navigation";
 import { cpfBR, dataBR, diaCurto, telefoneBR } from "@/comum";
 import { Cabeca } from "@/componentes/Cabeca";
@@ -5,15 +9,15 @@ import { Formulario } from "@/componentes/Formulario";
 import { BotaoJanela } from "@/componentes/Janela";
 import { LinhaCampo } from "@/componentes/LinhaCampo";
 import { LinksPaciente, Notas } from "@/componentes/PainelFicha";
-import { arquivarPaciente, excluirPaciente, registrarTermo, revogarTermo, salvarPermissoes } from "@/servidor/acoes";
+import { arquivarPaciente, excluirPaciente, registrarTermo, salvarPermissoes } from "@/servidor/acoes";
 import { salvarTags } from "@/servidor/acoes-gestao";
 import { dados } from "@/servidor/contexto";
 import { ficha } from "@/servidor/ficha";
 
 export const metadata = { title: "Dados cadastrais" };
-const TERMOS: Record<string, string> = { teleconsulta: "Teleconsulta", gravacao_presencial: "Gravação presencial", gravacao_online: "Gravação online", uso_de_ia: "Uso de inteligência artificial" };
+const MEIO: Record<string, string> = { assinado: "Assinado", verbal: "Aceite verbal", link: "Aceito pelo link" };
 const SEXO: Record<string, string> = { feminino: "Feminino", masculino: "Masculino" };
-type Termo = { id: string; tipo: string; meio: string; responsavel_nome: string | null; aceito_em: Date };
+type Termo = { id: string; tipo: Autorizacao; meio: string; responsavel_nome: string | null; aceito_em: Date };
 
 export default async function Cadastro({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -50,12 +54,13 @@ export default async function Cadastro({ params }: { params: Promise<{ id: strin
         {nutri && <Notas paciente={id} nutri />}
         <section className="cartela"><h2>Etiquetas</h2><Formulario acao={salvarTags} botao="Salvar etiquetas" tipo="discreto" className="campos"><input type="hidden" name="paciente" value={id} />
           <label className="campo"><span className="armadilha">Etiquetas, separadas por vírgula</span><input name="tags" maxLength={600} defaultValue={p.tags.join(", ")} placeholder="Separadas por vírgula" /><small>A secretária também vê. Não use diagnóstico como etiqueta.</small></label></Formulario></section>
-        <section className="cartela" id="termos"><div className="linha titulo"><h2>Termos aceitos</h2><BotaoJanela botao="Registrar aceite" classe="botao discreto" sobre="Termos" titulo="Registrar aceite"><Formulario acao={registrarTermo} botao="Registrar aceite" className="campos"><input type="hidden" name="paciente" value={id} />
-            <label className="campo">Termo<select name="tipo">{Object.entries(TERMOS).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
+        <section className="cartela" id="termos"><div className="linha titulo"><h2>Termo de atendimento</h2><BotaoJanela botao={d.termos.length ? "Alterar" : "Registrar aceite"} classe="botao discreto" sobre="Termo de atendimento" titulo={d.termos.length ? "Alterar autorizações" : "Registrar aceite"}><Formulario acao={registrarTermo} botao="Salvar" className="campos"><input type="hidden" name="paciente" value={id} />
+            <p className="suave">Marque só o que a pessoa autorizou. Desmarcar revoga na hora, e o histórico fica guardado.</p>
+            <AutorizarFicha tipos={TIPOS_AUTORIZACAO} inicial={d.termos.map((t) => t.tipo)} />
             <label className="campo">Como aceitou<select name="meio"><option value="assinado">Documento assinado</option><option value="verbal">Verbalmente</option></select></label>
             <label className="campo">Responsável<input name="responsavel" maxLength={120} /><small>Obrigatório para menor de 16 anos.</small></label></Formulario></BotaoJanela></div>
-          {d.termos.length ? <ul className="lista">{d.termos.map((t) => <li key={t.id} className="linha"><div><span className="nome">{TERMOS[t.tipo]}</span><p className="suave pequeno">{t.meio === "assinado" ? "Assinado" : "Aceite verbal"} em {diaCurto(t.aceito_em)}{t.responsavel_nome && `, por ${t.responsavel_nome}`}</p></div>
-            <Formulario acao={revogarTermo} botao="Revogar" tipo="discreto" confirmar="Revogar aceite"><input type="hidden" name="id" value={t.id} /><input type="hidden" name="paciente" value={id} /></Formulario></li>)}</ul> : <p className="vazio">Nenhum termo registrado.</p>}</section>
+          <ul className="limpo autorizadas">{TIPOS_AUTORIZACAO.map((x) => { const t = d.termos.find((y) => y.tipo === x); return <li key={x}>{t ? <Check size={16} aria-hidden /> : <Minus size={16} aria-hidden />}<span>{AUTORIZACOES[x][0]}<small>{t ? `${MEIO[t.meio]} em ${diaCurto(t.aceito_em)}${t.responsavel_nome ? `, por ${t.responsavel_nome}` : ""}` : "Não autorizado"}</small></span></li>; })}</ul>
+          {nutri && !p.arquivado_em && <><Formulario acao={novoDocumento} botao="Preparar termo para assinar" tipo="discreto"><input type="hidden" name="paciente" value={id} /><input type="hidden" name="comeco" value="atendimento" /></Formulario><p className="suave pequeno">Um documento só, com as quatro autorizações. A pessoa aceita pelo link ou assina no papel.</p></>}</section>
         {clinica && !p.arquivado_em && <LinksPaciente p={p} nutri={nutri} pre />}
         <section className="cartela"><h2>{p.arquivado_em ? "Paciente arquivado" : "Arquivar"}</h2><p className="suave">{p.arquivado_em ? "Reative para voltar à lista." : "Sai da lista de ativos. Nada é apagado."}</p>
           <div className="acoes"><Formulario acao={arquivarPaciente} botao={p.arquivado_em ? "Reativar paciente" : "Arquivar paciente"} tipo="discreto" confirmar={p.arquivado_em ? undefined : "Confirmar arquivamento"}><input type="hidden" name="id" value={id} /><input type="hidden" name="arquivar" value={p.arquivado_em ? "nao" : "sim"} /></Formulario>

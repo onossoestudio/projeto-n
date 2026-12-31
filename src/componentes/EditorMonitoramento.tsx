@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useGuardado } from "./campos-guardados";
 import { num } from "@/comum";
 import { TIPOS_PERGUNTA, type Pergunta } from "@/nucleo/formulario";
 import { FREQUENCIA } from "@/nucleo/paciente";
@@ -11,7 +11,7 @@ type Modelo = { id: string; nome: string; perguntas: Pergunta[] };
 const PRAZOS: [number, string][] = [[12, "12 horas"], [24, "1 dia"], [48, "2 dias"], [72, "3 dias"], [168, "7 dias"], [336, "14 dias"]];
 const COMECO = (): Pergunta[] => [{ id: novoId(), tipo: "escala", texto: "De 0 a 10, quanto você conseguiu seguir o plano?" }, { id: novoId(), tipo: "longo", texto: "O que foi mais difícil?" }];
 export function EditorMonitoramento({ paciente, pacientes, m, modelos, hoje }: { paciente?: string; pacientes?: { id: string; nome: string }[]; m?: Monitor; modelos: Modelo[]; hoje: string }) {
-  const [ps, setPs] = useState<Pergunta[]>(() => m?.perguntas ?? COMECO()), [titulo, setTitulo] = useState(m?.titulo ?? "Como foi a semana");
+  const [ps, setPs] = useGuardado<Pergunta[]>("perguntas", () => m?.perguntas ?? COMECO()), [titulo, setTitulo] = useGuardado("titulo", m?.titulo ?? "Como foi a semana");
   const muda = (i: number, x: Partial<Pergunta>) => setPs(ps.map((p, j) => (j === i ? { ...p, ...x } : p)));
   return <Formulario acao={salvarMonitoramento} botao={m ? "Salvar" : "Criar monitoramento"} className="campos">
     {m && <input type="hidden" name="id" value={m.id} />}<input type="hidden" name="perguntas" value={JSON.stringify(ps)} />

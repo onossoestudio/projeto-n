@@ -1,4 +1,5 @@
 "use client";
+import { esquecerTudo } from "@/nucleo/rascunho";
 import { Camera, PenLine, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -24,6 +25,7 @@ const largarFoto = async (dono: string) => { if (temCaixa()) await caches.open(C
 const largar = async (dono: string) => { try { localStorage.removeItem(marca(dono)); } catch { /* nada guardado */ } await largarFoto(dono); };
 /** Ao sair da conta: nenhum registro pela metade fica no aparelho. */
 export async function esquecerRascunhos() {
+  esquecerTudo();
   try { for (const k of Object.keys(localStorage)) if (k.startsWith("rascunho-")) localStorage.removeItem(k); } catch { /* nada guardado */ }
   if (temCaixa()) await caches.delete(CAIXA).catch(() => undefined);
 }

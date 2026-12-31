@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { useGuardado } from "./campos-guardados";
+import { useEffect, useLayoutEffect, useRef, type ChangeEvent, type ReactNode } from "react";
 import { digitarPreco, fecharPreco, precoNumero, precoTexto } from "@/nucleo/preco";
 
 type Props = { rotulo: string; nome?: string; inicial?: number | string | null; valor?: string; mudar?: (t: string) => void; obrigatorio?: boolean; vazio?: string; leitura?: string; children?: ReactNode };
 /** Campo de preço. Mostra R$ na frente e só aceita números. O formulário recebe o número limpo, em um campo escondido. */
 export function Preco({ rotulo, nome, inicial, valor, mudar, obrigatorio, vazio, leitura, children }: Props) {
-  const [solto, setSolto] = useState(() => precoTexto(inicial)), texto = valor ?? solto;
+  const [solto, setSolto] = useGuardado(valor === undefined ? `preco:${nome ?? rotulo}` : null, () => precoTexto(inicial)), texto = valor ?? solto;
   const campo = useRef<HTMLInputElement>(null), direita = useRef<number | null>(null);
   const trocar = (t: string) => { if (valor === undefined) setSolto(t); mudar?.(t); };
   // Os pontos entram sozinhos: o cursor fica à mesma distância do fim.

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useGuardado } from "./campos-guardados";
 import { dataBR, reais } from "@/comum";
 import { contratar, salvarPrograma } from "@/servidor/acoes-gestao";
 import { montarParcelas, type Parcela } from "@/nucleo/cobranca";
@@ -17,8 +17,8 @@ const MODELOS: [string, Campos][] = [
 ];
 
 export function FormServico({ s }: { s?: Servico }) {
-  const [c, setC] = useState<Campos>(s ? { nome: s.nome, formato: s.formato, modalidade: s.modalidade ?? "", consultas: String(s.consultas), validade: String(s.validade_meses ?? s.validade_dias), unidade: s.validade_meses ? "meses" : "dias", intervalo: String(s.intervalo_dias), parcelas: String(s.parcelas) } : MODELOS[0]![1]);
-  const [escolhido, setEscolhido] = useState(0), avulsa = c.formato === "avulsa";
+  const [c, setC] = useGuardado<Campos>("servico", s ? { nome: s.nome, formato: s.formato, modalidade: s.modalidade ?? "", consultas: String(s.consultas), validade: String(s.validade_meses ?? s.validade_dias), unidade: s.validade_meses ? "meses" : "dias", intervalo: String(s.intervalo_dias), parcelas: String(s.parcelas) } : MODELOS[0]![1]);
+  const [escolhido, setEscolhido] = useGuardado("modelo", 0), avulsa = c.formato === "avulsa";
   const por = (k: keyof Campos) => ({ value: c[k], onChange: (e: { target: { value: string } }) => setC({ ...c, [k]: e.target.value }) });
   // Troca o modelo sem apagar um nome que a pessoa já escreveu.
   const usar = (i: number) => { setEscolhido(i); const m = MODELOS[i]![1]; setC({ ...m, nome: !c.nome.trim() || MODELOS.some(([, x]) => x.nome === c.nome) ? m.nome : c.nome }); };
@@ -37,8 +37,8 @@ export function FormServico({ s }: { s?: Servico }) {
 }
 
 export function FormContratar({ paciente, servicos, inicio, inicial }: { paciente: string; servicos: Servico[]; inicio: string; inicial?: string }) {
-  const [id, setId] = useState(servicos.some((s) => s.id === inicial) ? inicial! : servicos[0]!.id), s = servicos.find((x) => x.id === id)!;
-  const [quando, setQuando] = useState(inicio), [primeiro, setPrimeiro] = useState(inicio), [entrada, setEntrada] = useState(""), [ajuste, setAjuste] = useState<{ valor: string; vencimento: string; entrada?: boolean }[] | null>(null), [valor, setValor] = useState(precoTexto(s.valor)), [parcelas, setParcelas] = useState(String(s.parcelas));
+  const [id, setId] = useGuardado("programa", servicos.some((s) => s.id === inicial) ? inicial! : servicos[0]!.id), s = servicos.find((x) => x.id === id)!;
+  const [quando, setQuando] = useGuardado("quando", inicio), [primeiro, setPrimeiro] = useGuardado("primeiro", inicio), [entrada, setEntrada] = useGuardado("entrada", ""), [ajuste, setAjuste] = useGuardado<{ valor: string; vencimento: string; entrada?: boolean }[] | null>("ajuste", null), [valor, setValor] = useGuardado("valor", precoTexto(s.valor)), [parcelas, setParcelas] = useGuardado("parcelas", String(s.parcelas));
   const trocar = (novo: string) => { const x = servicos.find((y) => y.id === novo)!; setId(novo); setAjuste(null); setValor(precoTexto(x.valor)); setParcelas(String(x.parcelas)); };
   const lido = precoNumero, total = lido(valor), n = Number(parcelas), sinal = entrada ? lido(entrada) : 0;
   const iguais = montarParcelas(total, n, primeiro, sinal), lista: Parcela[] = ajuste ? ajuste.map((p) => ({ ...p, valor: lido(p.valor) })) : iguais;

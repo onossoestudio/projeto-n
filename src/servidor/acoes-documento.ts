@@ -6,6 +6,7 @@ import { z } from "zod";
 import { dataBR, dataISO } from "@/comum";
 import { conteudoInicial, TIPO_MODELO, type TipoModelo } from "@/nucleo/biblioteca";
 import { CATEGORIAS, TEXTOS, preencher, type Categoria } from "@/nucleo/documentos";
+import { TERMO_UNICO, TIPOS_AUTORIZACAO, TITULO_TERMO } from "@/nucleo/termos";
 import { LICENCIADOS, montarLicenciado } from "@/nucleo/licenciados";
 import { caixa, id, ler, traduzir, type Estado } from "./acao";
 import { dados } from "./contexto";
@@ -19,7 +20,9 @@ export async function novoDocumento(_: Estado, form: FormData): Promise<Estado> 
       const p = (await tx.query<{ nome: string }>("select nome from app.paciente where id = $1", [r.valor.paciente])).rows[0];
       if (!p) throw new Error("nao_encontrado");
       let categoria: Categoria = "livre", titulo = "Documento", texto = "";
-      if (Object.hasOwn(CATEGORIAS, r.valor.comeco)) { categoria = r.valor.comeco as Categoria; titulo = CATEGORIAS[categoria]; texto = TEXTOS[categoria]; }
+      const unico = r.valor.comeco === "atendimento";
+      if (unico) { categoria = "termo"; titulo = TITULO_TERMO; texto = TERMO_UNICO; }
+      else if (Object.hasOwn(CATEGORIAS, r.valor.comeco)) { categoria = r.valor.comeco as Categoria; titulo = CATEGORIAS[categoria]; texto = TEXTOS[categoria]; }
       else {
         const m = (await tx.query<{ tipo: string; nome: string; conteudo: { texto?: string } }>("select tipo, nome, conteudo from app.modelo where id = $1 and tipo in ('documento', 'pedido_exames')", [id.parse(r.valor.comeco)])).rows[0];
         if (!m) throw new Error("nao_encontrado");
@@ -27,7 +30,7 @@ export async function novoDocumento(_: Estado, form: FormData): Promise<Estado> 
         if (m.tipo === "pedido_exames") { categoria = "pedido_exames"; texto = `Solicito para {paciente} os exames abaixo.\n\n${texto.split("\n").filter((l) => l.trim()).map((l) => `- ${l.replace(/^[-•*]\s*/, "")}`).join("\n")}\n\nIndicação: [indicação].`; }
       }
       const final = preencher(texto, { paciente: p.nome, data: dataBR(dataISO(new Date())), profissional: q.nome });
-      return (await tx.query<{ id: string }>("insert into app.documento (consultorio_id, criado_por, paciente_id, categoria, titulo, texto) values ($1,$2,$3,$4,$5,$6) returning id", [q.consultorioId, q.usuarioId, r.valor.paciente, categoria, titulo, final])).rows[0]!.id;
+      return (await tx.query<{ id: string }>("insert into app.documento (consultorio_id, criado_por, paciente_id, categoria, titulo, texto, autorizacoes) values ($1,$2,$3,$4,$5,$6,$7) returning id", [q.consultorioId, q.usuarioId, r.valor.paciente, categoria, titulo, final, unico ? TIPOS_AUTORIZACAO : null])).rows[0]!.id;
     });
   } catch (e) { return traduzir(e); }
   revalidatePath("/", "layout");

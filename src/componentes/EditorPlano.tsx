@@ -1,4 +1,5 @@
 "use client";
+import { PontoDeVolta, useRetomar } from "./Rascunhos";
 import { ArrowLeft, ChevronDown, ChevronUp, Clock, CopyPlus, Droplet, Ellipsis, FlaskConical, GripVertical, Image, Mic, PanelRightClose, PanelRightOpen, PieChart, Plus, Redo2, Stethoscope, Target, Trash2, TriangleAlert, Undo2, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
@@ -32,6 +33,7 @@ export function EditorPlano({ id, paciente, inicial, versao, despensa: d0, grupo
   const s = useSalvar("plano", id, inicial, versao, editavel), v = s.valor, c = v.conteudo;
   const [d, setD] = useState(d0), passado = useRef<V[]>([]), futuro = useRef<V[]>([]), marca = useRef(0), [historia, setHistoria] = useState({ antes: 0, depois: 0 });
   const [aba, setAba] = useState<Aba | null>("analise"), arrastada = useRef<number | null>(null), [ditando, setDitando] = useState(false);
+  useRetomar("voz", () => setDitando(true));
   const contar = () => setHistoria({ antes: passado.current.length, depois: futuro.current.length });
   /** Digitação seguida conta como um passo só no desfazer. */
   const mudar = (n: V) => { if (Date.now() - marca.current > 800 || !passado.current.length) passado.current = [...passado.current.slice(-60), v]; marca.current = Date.now(); futuro.current = []; contar(); s.mudar(n); };
@@ -79,8 +81,8 @@ export function EditorPlano({ id, paciente, inicial, versao, despensa: d0, grupo
           </div>}
         </aside>
       </div>
-      {ditando && <PlanoPorVoz plano={id} alergias={alergias} vagas={12 - c.refeicoes.length} vazio={c.refeicoes.every((r) => r.opcoes.every((o) => !o.itens.length && !o.texto))} fechar={() => setDitando(false)}
-        usar={(x) => { guardar(...x.comidas); marca.current = 0; mudar({ ...v, com_ia: true, conteudo: { ...c, refeicoes: [...(x.trocar ? [] : c.refeicoes), ...x.refeicoes].slice(0, 12), agua: x.agua ?? c.agua, observacoes: [c.observacoes.trim(), x.observacoes].filter(Boolean).join("\n").slice(0, 6000) } }); }} />}
+      {ditando && <PontoDeVolta chave="voz"><PlanoPorVoz plano={id} alergias={alergias} vagas={12 - c.refeicoes.length} vazio={c.refeicoes.every((r) => r.opcoes.every((o) => !o.itens.length && !o.texto))} fechar={() => setDitando(false)}
+        usar={(x) => { guardar(...x.comidas); marca.current = 0; mudar({ ...v, com_ia: true, conteudo: { ...c, refeicoes: [...(x.trocar ? [] : c.refeicoes), ...x.refeicoes].slice(0, 12), agua: x.agua ?? c.agua, observacoes: [c.observacoes.trim(), x.observacoes].filter(Boolean).join("\n").slice(0, 6000) } }); }} /></PontoDeVolta>}
       <div className="totais" role="status" aria-label="Total do dia">{(["kcal", "ptn", "cho", "lip"] as const).map((k) => { const m = v.meta[k]; return <span key={k}><small>{{ kcal: "Energia", ptn: "Proteína", cho: "Carboidrato", lip: "Gordura" }[k]}</small><b>{num(dia[k].valor, 0)}{m ? <i> / {num(m, 0)}</i> : null} {NUTRIENTES[k][1]}</b><small>{peso ? `${num(dia[k].valor / peso, 1)} por kg` : k !== "kcal" && macrosKcal > 0 ? `${num((dia[k].valor * (k === "lip" ? 9 : 4) * 100) / macrosKcal, 0)}%` : ""}</small></span>; })}</div>
     </div>
   );

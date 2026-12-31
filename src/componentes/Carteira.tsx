@@ -1,4 +1,5 @@
 "use client";
+import { Telefone } from "./Telefone";
 import { Archive, ArchiveRestore, Check, ChevronRight, ListChecks, Search, Tag, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -46,6 +47,6 @@ export function NovoPaciente({ botao, inicial }: { botao?: string; inicial?: boo
   return <BotaoJanela inicial={inicial} botao={botao ? <><UserPlus size={16} aria-hidden />{botao}</> : <UserPlus size={16} aria-hidden />} rotulo={botao ? undefined : "Novo paciente"} classe={botao ? "botao" : "icone cheio"} titulo="Novo paciente" sobre="Cadastro" icone={<UserPlus size={20} />}>
     <Formulario acao={salvarPaciente} botao="Cadastrar" className="campos"><label className="campo">Nome completo<input name="nome" required minLength={2} maxLength={120} autoFocus data-foco /></label>
       <details><summary>Dados adicionais</summary><div className="campos"><div className="par"><label className="campo">Nascimento<input name="nascimento" type="date" min="1900-01-02" /></label><label className="campo">Sexo<select name="sexo" defaultValue=""><option value="">Não informado</option><option value="feminino">Feminino</option><option value="masculino">Masculino</option></select><small>Usado nas fórmulas de cálculo.</small></label></div>
-        <div className="par"><label className="campo">Telefone<input name="telefone" type="tel" placeholder="(51) 90000-0000" /></label><label className="campo">E-mail<input name="email" type="email" maxLength={254} /></label></div>
+        <div className="par"><label className="campo">Telefone<Telefone name="telefone" /></label><label className="campo">E-mail<input name="email" type="email" maxLength={254} /></label></div>
         <label className="marcar"><input type="checkbox" name="aceita_whatsapp" /><span>Autoriza contato por WhatsApp</span></label><label className="marcar"><input type="checkbox" name="recusa_estagiaria" /><span>Não quer participação de estagiária</span></label></div></details></Formulario></BotaoJanela>;
 }

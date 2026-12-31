@@ -93,7 +93,7 @@ export async function responderPedido(_: Estado, form: FormData): Promise<Estado
 
 const Turnos = z.array(z.object({ dia: z.number().int().min(0).max(6), de: z.string().regex(/^\d{2}:\d{2}$/), ate: z.string().regex(/^\d{2}:\d{2}$/) }));
 export async function salvarPagina(_: Estado, form: FormData): Promise<Estado> {
-  const r = ler(z.object({ endereco: z.string().trim().toLowerCase().regex(/^[a-z0-9](-?[a-z0-9]){2,58}$/, "Endereço: use letras sem acento, números e hífen, com 3 a 59 caracteres."), cidade: opcional(z.string().trim().max(80)), uf: opcional(z.enum(UFS as [string])),
+  const r = ler(z.object({ endereco: z.string().trim().toLowerCase().regex(/^[a-z0-9](-?[a-z0-9]){2,58}$/, "Link da página: use pelo menos 3 letras ou números."), cidade: opcional(z.string().trim().max(80)), uf: opcional(z.enum(UFS as [string])),
     areas: z.string().max(600), apresentacao: z.string().trim().max(3000), duracao: z.coerce.number().int().min(20).max(180), antecedencia: z.coerce.number().int().min(1).max(336), publicada: caixa, na_busca: caixa, aceita_pedidos: caixa }), form);
   if ("erro" in r) return r;
   const v = r.valor, turnos: unknown[] = [];
@@ -113,12 +113,11 @@ export async function salvarPagina(_: Estado, form: FormData): Promise<Estado> {
     [q.consultorioId, q.usuarioId, v.endereco, v.cidade, v.uf, areas, modalidades, v.apresentacao, JSON.stringify(t.data), v.duracao, v.antecedencia, v.publicada, v.na_busca, v.aceita_pedidos]));
 }
 export async function salvarPix(_: Estado, form: FormData): Promise<Estado> {
-  const r = ler(z.object({ chave: z.string().trim().max(77), nome: z.string().trim().max(25, "Nome: máximo 25 letras."), cidade: z.string().trim().max(15, "Cidade: máximo 15 letras.") }), form);
+  const r = ler(z.object({ chave: z.string().trim().max(77) }), form);
   if ("erro" in r) return r;
   const v = r.valor, chave = v.chave ? chavePix(v.chave) : null;
   if (v.chave && !chave) return { erro: "Chave Pix inválida. Telefone começa com +55." };
-  if (chave && (!v.nome || !v.cidade)) return { erro: "Informe o nome de quem recebe e a cidade." };
-  return fazer(chave ? "Pix salvo. Teste com um valor baixo antes de usar com pacientes." : "Pix removido.", (tx) => alterar(tx, "update app.consultorio set regras = regras || $1::jsonb returning id", [JSON.stringify({ pix: chave ? { chave, nome: v.nome, cidade: v.cidade } : null })]));
+  return fazer(chave ? "Pix salvo. Teste com um valor baixo antes de usar com pacientes." : "Pix removido.", (tx) => alterar(tx, "update app.consultorio set regras = regras || $1::jsonb returning id", [JSON.stringify({ pix: chave ? { chave } : null })]));
 }
 export async function salvarMarca(_: Estado, form: FormData): Promise<Estado> {
   const t = (n: number) => opcional(z.string().trim().max(n)), arquivo = opcional(z.uuid());

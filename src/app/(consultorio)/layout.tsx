@@ -1,3 +1,5 @@
+import { Rascunhos } from "@/componentes/Rascunhos";
+import { chaveDoRascunho } from "@/nucleo/segredo";
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { AberturaDoDia } from "@/componentes/Abertura";
@@ -17,11 +19,12 @@ import { transcricaoLigada } from "@/servidor/transcricao";
 import { pendenciasDe } from "@/servidor/pendencias";
 
 export default async function Consultorio({ children }: { children: ReactNode }) {
-  const a = await acesso(), { pendencias, marca, motor } = await dados(async (tx, q) => ({ motor: permite(q, "assistente") ? await nomeDoMotor(tx) : null, pendencias: await pendenciasDe(tx, q), marca: (await tx.query<{ fonte: Fonte; logo: string | null }>("select fonte, logo_id logo from app.consultorio")).rows[0]! }));
+  const a = await acesso(), biscoitos = await cookies(), { pendencias, marca, motor } = await dados(async (tx, q) => ({ motor: permite(q, "assistente") ? await nomeDoMotor(tx) : null, pendencias: await pendenciasDe(tx, q), marca: (await tx.query<{ fonte: Fonte; logo: string | null }>("select fonte, logo_id logo from app.consultorio")).rows[0]! }));
   return (
     <Gravacao>
       <div className="casca" data-fonte={marca.fonte}>
-        <Topo funcao={a.funcao} restricoes={a.restricoes} liberacoes={a.liberacoes} consultorio={a.consultorio} logo={marca.logo} nome={a.nome} pendencias={pendencias} />
+        <Topo funcao={a.funcao} restricoes={a.restricoes} liberacoes={a.liberacoes} consultorio={a.consultorio} logo={marca.logo} nome={a.nome} pendencias={pendencias} vistos={biscoitos.get("sino")?.value} />
+        <Rascunhos {...chaveDoRascunho(process.env.BETTER_AUTH_SECRET ?? "", `equipe:${a.usuarioId}:${a.consultorioId}`)} />
         <main className="pagina">{children}</main>
         <Dicas />
       </div>
@@ -29,7 +32,7 @@ export default async function Consultorio({ children }: { children: ReactNode })
       <Busca funcao={a.funcao} restricoes={a.restricoes} liberacoes={a.liberacoes} />
       <Suporte />
       <Avisos />
-      <AberturaDoDia vence={abreHoje(new Date(), (await cookies()).get("abertura")?.value)} funcao={a.funcao} consultorio={a.consultorio} logo={marca.logo} fonte={marca.fonte} />
+      <AberturaDoDia vence={abreHoje(new Date(), biscoitos.get("abertura")?.value)} funcao={a.funcao} consultorio={a.consultorio} logo={marca.logo} fonte={marca.fonte} />
     </Gravacao>
   );
 }

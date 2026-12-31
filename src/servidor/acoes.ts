@@ -1,4 +1,5 @@
 "use server";
+import { erroTelefone } from "@/nucleo/telefone";
 import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -9,6 +10,7 @@ import { alterar, caixa, data, id, ler, opcional, traduzir, type Estado } from "
 import { banco } from "./banco";
 import { abertas, fechadas } from "@/nucleo/equipe";
 import { VERSAO_SIGILO } from "@/nucleo/sigilo";
+import { TIPOS_AUTORIZACAO } from "@/nucleo/termos";
 import { emailLigado, enviarEmail } from "./email";
 import type { DadosAbertura } from "@/nucleo/abertura";
 import { NOME_FUNCAO, acesso, dados, dispensada, pessoa, podeAbrir, sessao, type Funcao } from "./contexto";
@@ -88,7 +90,7 @@ const Paciente = z.object({
   nascimento: opcional(data.refine((d) => d > "1900-01-01" && d <= new Date().toISOString().slice(0, 10), "Data de nascimento inválida.")),
   sexo: opcional(z.enum(["feminino", "masculino"])),
   email: opcional(z.email("E-mail inválido.").max(254)),
-  telefone: opcional(z.string().transform(telefone).refine((t) => /^\d{10,15}$/.test(t), "Telefone inválido. Inclua o DDD.")),
+  telefone: opcional(z.string().transform(telefone).superRefine((t, c) => { const message = erroTelefone(t) || (t ? "" : "Informe o telefone com DDD."); if (message) c.addIssue({ code: "custom", message }); })),
   anotacao_administrativa: opcional(z.string().trim().max(2000, "Anotação longa demais.")),
   aceita_whatsapp: caixa,
   recusa_estagiaria: caixa,
@@ -280,33 +282,30 @@ export async function liberarHorario(_: Estado, form: FormData): Promise<Estado>
   return { ok: "Horário liberado." };
 }
 
+/** Um registro só para as quatro autorizações. O que foi marcado passa a valer, o que foi desmarcado é revogado e o resto não muda. */
 export async function registrarTermo(_: Estado, form: FormData): Promise<Estado> {
-  const r = ler(z.object({
-    paciente: id, tipo: z.enum(["teleconsulta", "gravacao_presencial", "gravacao_online", "uso_de_ia"]),
-    meio: z.enum(["assinado", "verbal"]), responsavel: opcional(z.string().trim().min(2).max(120)),
-  }), form);
+  const r = ler(z.object({ paciente: id, meio: z.enum(["assinado", "verbal"]), responsavel: opcional(z.string().trim().min(2).max(120)) }), form), marcados = z.array(z.enum(TIPOS_AUTORIZACAO)).max(4).safeParse(form.getAll("tipo"));
   if ("erro" in r) return r;
+  if (!marcados.success) return { erro: "Autorização inválida." };
   const t = r.valor;
+  let mudou = false;
   try {
     await dados(async (tx, quem) => {
-      const { rows } = await tx.query<{ menor: boolean | null }>("select nascimento > current_date - interval '16 years' menor from app.paciente where id = $1", [t.paciente]);
+      const { rows } = await tx.query<{ menor: boolean | null }>("select nascimento > current_date - interval '16 years' menor from app.paciente where id = $1 for update", [t.paciente]);
       if (!rows[0]) throw new Error("sem_permissao");
-      if (rows[0].menor === null) throw new Error("falta_nascimento");
-      if (rows[0].menor && !t.responsavel) throw new Error("falta_responsavel");
-      await tx.query(
+      const vale = new Set((await tx.query<{ tipo: string }>("select tipo from app.termo_aceite where paciente_id = $1 and revogado_em is null", [t.paciente])).rows.map((x) => x.tipo));
+      const novos = [...new Set(marcados.data)].filter((x) => !vale.has(x)), fora = [...vale].filter((x) => !(marcados.data as string[]).includes(x));
+      if (novos.length && rows[0].menor === null) throw new Error("falta_nascimento");
+      if (novos.length && rows[0].menor && !t.responsavel) throw new Error("falta_responsavel");
+      if (fora.length) await tx.query("update app.termo_aceite set revogado_em = now() where paciente_id = $1 and tipo = any($2) and revogado_em is null", [t.paciente, fora]);
+      if (novos.length) await tx.query(
         `insert into app.termo_aceite (consultorio_id, paciente_id, tipo, versao, meio, responsavel_nome, registrado_por)
-         values ($1,$2,$3,'2026-12',$4,$5,$6)`, [quem.consultorioId, t.paciente, t.tipo, t.meio, t.responsavel, quem.usuarioId]);
+         select $1::uuid, $2::uuid, x, '2026-12-unico', $4::text, $5::text, $6::text from unnest($3::text[]) x`, [quem.consultorioId, t.paciente, novos, t.meio, t.responsavel, quem.usuarioId]);
+      mudou = novos.length + fora.length > 0;
     });
   } catch (e) { return traduzir(e); }
-  revalidatePath(`/pacientes/${t.paciente}`);
-  return { ok: "Aceite registrado." };
-}
-export async function revogarTermo(_: Estado, form: FormData): Promise<Estado> {
-  const r = ler(z.object({ id, paciente: id }), form);
-  if ("erro" in r) return r;
-  try { await dados((tx) => alterar(tx, "update app.termo_aceite set revogado_em = now() where id = $1 and revogado_em is null returning id", [r.valor.id])); } catch (e) { return traduzir(e); }
-  revalidatePath(`/pacientes/${r.valor.paciente}`);
-  return { ok: "Aceite revogado." };
+  revalidatePath(`/pacientes/${t.paciente}`, "layout");
+  return { ok: mudou ? "Autorizações atualizadas." : "Nada mudou." };
 }
 
 export async function criarTarefa(_: Estado, form: FormData): Promise<Estado> {

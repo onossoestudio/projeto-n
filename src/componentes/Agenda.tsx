@@ -1,4 +1,6 @@
 "use client";
+import { useGuardado } from "./campos-guardados";
+import { PontoDeVolta, useRetomar } from "./Rascunhos";
 import { feriado } from "@/nucleo/feriados";
 import { Ban, CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Columns3, Copy, Grid3x3, Link2, Pause, Play, Plus, Printer, RectangleVertical, Search, Settings } from "lucide-react";
 import Link from "next/link";
@@ -31,6 +33,7 @@ export function Agenda({ a, base, completa, abrir = null }: { a: DadosAgenda; ba
   const [novo, setNovo] = useState<Abrir>(abrir), [aberta, setAberta] = useState<string | null>(null), [bloqueio, setBloqueio] = useState<Bloqueio | null>(null), [filtro, setFiltro] = useState("todos"), [termo, setTermo] = useState(""), [buscando, setBuscando] = useState(false);
   const rotas = useRouter(), pode = a.pode, consulta = a.consultas.find((c) => c.id === aberta);
   const ir = (dia: string, ver: Visao = a.visao) => `${base}?dia=${dia}&ver=${ver}`;
+  useRetomar("agendar", (e) => setNovo(e as Abrir)); useRetomar("consulta", (e) => setAberta(e as string));
   const fecharNovo = () => { setNovo(null); if (abrir) rotas.replace(ir(a.dia), { scroll: false }); };
   // Cancelada libera o horário, então só aparece quando alguém filtra por ela.
   const visiveis = a.consultas.filter((c) => (filtro === "todos" ? c.situacao !== "cancelada" : c.situacao === filtro) && (!termo || c.nome.toLowerCase().includes(termo.toLowerCase())));
@@ -107,20 +110,20 @@ function MenuLink({ pagina, nutri }: { pagina: PaginaPublica; nutri: boolean }) 
 }
 
 export function EscolherPessoa({ pessoas, inicial }: { pessoas: Pessoa[]; inicial?: string }) {
-  const [id, setId] = useState(inicial && pessoas.some((p) => p.id === inicial) ? inicial : ""), [termo, setTermo] = useState(""), escolhida = pessoas.find((p) => p.id === id);
+  const [id, setId] = useGuardado("pessoa", inicial && pessoas.some((p) => p.id === inicial) ? inicial : ""), [termo, setTermo] = useState(""), escolhida = pessoas.find((p) => p.id === id);
   const limpo = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), achadas = pessoas.filter((p) => limpo(p.nome).includes(limpo(termo))).slice(0, 6);
-  if (escolhida) return <div className="campo"><span>Paciente</span><div className="escolhida"><input type="hidden" name="paciente" value={id} /><b>{escolhida.nome}</b><button type="button" className="texto" onClick={() => setId("")}>Trocar</button></div></div>;
+  if (escolhida) return <div className="campo"><span>Paciente</span><div className="escolhida"><input type="hidden" data-livre name="paciente" value={id} /><b>{escolhida.nome}</b><button type="button" className="texto" onClick={() => setId("")}>Trocar</button></div></div>;
   return <div className="campo"><label htmlFor="quem-busca">Paciente</label><input id="quem-busca" type="search" autoFocus autoComplete="off" placeholder="Buscar por nome" value={termo} onChange={(e) => setTermo(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (achadas[0]) setId(achadas[0].id); } }} />
     <ul className="sugestoes">{achadas.map((p) => <li key={p.id}><button type="button" onClick={() => setId(p.id)}>{p.nome}</button></li>)}{!achadas.length && <li className="suave pequeno">Ninguém com esse nome.</li>}<li><Link href="/pacientes/novo">Cadastrar novo paciente</Link></li></ul></div>;
 }
 function Quando({ dia, de, ate, duracoes = true }: { dia: string; de: string; ate: string; duracoes?: boolean }) {
-  const [quando, setQuando] = useState(dia), festa = feriado(quando), [i, setI] = useState(de), [f, setF] = useState(ate), dura = (Number(f.slice(0, 2)) - Number(i.slice(0, 2))) * 60 + Number(f.slice(3)) - Number(i.slice(3));
+  const [quando, setQuando] = useState(dia), festa = feriado(quando), [i, setI] = useGuardado("inicio", de), [f, setF] = useGuardado("fim", ate), dura = (Number(f.slice(0, 2)) - Number(i.slice(0, 2))) * 60 + Number(f.slice(3)) - Number(i.slice(3));
   return <><div className="par tres"><label className="campo">Data<input name="dia" type="date" required defaultValue={dia} onChange={(e) => setQuando(e.target.value)} /></label><label className="campo">Início<input name="de" type="time" required step={300} value={i} onChange={(e) => { const v = e.target.value; if (v && i && dura > 0) setF(somarMin(v, dura)); setI(v); }} /></label><label className="campo">Fim<input name="ate" type="time" required step={300} value={f} onChange={(e) => setF(e.target.value)} /></label></div>
     {festa && <p className="aviso" role="status">{festa.lei ? "Feriado" : "Dia sem banco"}: {festa.nome}. Dá para marcar mesmo assim.</p>}
     {duracoes && <div className="dias" role="group" aria-label="Duração">{[[30, "30 min"], [45, "45 min"], [60, "1 h"], [90, "1 h 30"]].map(([m, n]) => <button type="button" key={m} aria-pressed={dura === m} disabled={!i} onClick={() => setF(somarMin(i, Number(m)))}>{n}</button>)}</div>}</>;
 }
 function Modalidade({ inicial, link }: { inicial: string; link?: string | null }) {
-  const [m, setM] = useState(inicial);
+  const [m, setM] = useGuardado("modalidade", inicial);
   return <><fieldset className="limpo"><legend className="rotulo">Atendimento</legend><div className="dias"><input type="hidden" name="modalidade" value={m} />{Object.entries(MODALIDADE).map(([v, n]) => <button type="button" key={v} aria-pressed={m === v} onClick={() => setM(v)}>{n}</button>)}</div></fieldset>
     {m === "online" && <label className="campo">Link da videochamada<input name="link" type="url" placeholder="https://" maxLength={500} defaultValue={link ?? ""} /><small>Em branco, a chamada acontece aqui no app. O botão aparece depois do termo de teleconsulta.</small></label>}</>;
 }
@@ -134,20 +137,20 @@ const Observacao = ({ inicial }: { inicial?: string | null }) => <label classNam
 
 export function NovoAtendimento({ pessoas, avulsos, hoje, inicio, fechar }: { pessoas: Pessoa[]; avulsos: Avulso[]; hoje: string; inicio: NonNullable<Abrir>; fechar: () => void }) {
   const [aba, setAba] = useState(inicio.aba ?? "consulta"), dia = inicio.dia ?? hoje, de = inicio.de ?? "09:00";
-  return <Janela titulo={aba === "consulta" ? "Novo atendimento" : "Bloquear horário"} sobre="Agenda" icone={aba === "consulta" ? <CalendarPlus size={20} /> : <Ban size={20} />} fechar={fechar}>
+  return <PontoDeVolta chave="agendar" estado={{ ...inicio, aba }}><Janela titulo={aba === "consulta" ? "Novo atendimento" : "Bloquear horário"} sobre="Agenda" icone={aba === "consulta" ? <CalendarPlus size={20} /> : <Ban size={20} />} fechar={fechar}>
     <div className="alternar largo" role="group" aria-label="O que marcar">{(["consulta", "bloquear"] as const).map((x) => <button type="button" key={x} aria-pressed={aba === x} onClick={() => setAba(x)}>{x === "consulta" ? "Consulta" : "Bloquear horário"}</button>)}</div>
     {aba === "consulta" ? <Formulario key="c" acao={marcarConsulta} botao="Agendar" className="campos"><EscolherPessoa pessoas={pessoas} inicial={inicio.paciente} /><Tipo inicial="retorno" /><Cobranca avulsos={avulsos} /><Quando dia={dia} de={de} ate={somarMin(de, 60)} /><Modalidade inicial="presencial" /><Observacao /></Formulario>
       : <Formulario key="b" acao={bloquearHorario} botao="Bloquear" className="campos"><Quando dia={dia} de={de} ate={somarMin(de, 60)} /><label className="campo">Motivo<input name="motivo" maxLength={120} /><small>Opcional. A equipe consegue ver.</small></label></Formulario>}
-  </Janela>;
+  </Janela></PontoDeVolta>;
 }
 export function Detalhe({ c, avulsos, funcao, pode, fechar }: { c: LinhaConsulta; avulsos: Avulso[]; funcao: Funcao; pode: boolean; fechar: () => void }) {
   const aberta = c.situacao === "agendada" || c.situacao === "confirmada", muda = aberta && pode;
-  return <Janela titulo={c.nome} sobre="Agendamento" icone={<CalendarDays size={20} />} fechar={fechar}>
+  return <PontoDeVolta chave="consulta" estado={c.id}><Janela titulo={c.nome} sobre="Agendamento" icone={<CalendarDays size={20} />} fechar={fechar}>
     <div className="linha"><span className={`situacao ${c.situacao}`}>{SITUACAO[c.situacao]}</span><Link href={`/pacientes/${c.paciente_id}`}>Abrir ficha</Link></div>
     <AcoesConsulta c={c} funcao={funcao} pode={pode} />
     {muda ? <Formulario acao={editarConsulta} botao="Salvar" className="campos"><input type="hidden" name="id" value={c.id} /><Tipo inicial={c.tipo} /><Cobranca avulsos={avulsos} id={c.servico_id} nome={c.servico} /><Quando dia={dataISO(c.inicio)} de={hora(c.inicio)} ate={hora(c.fim)} /><Modalidade inicial={c.modalidade} link={c.link_chamada} /><Observacao inicial={c.observacao} /></Formulario>
       : <dl><div><dt>Quando</dt><dd>{maiuscula(diaLongo(c.inicio))}, {hora(c.inicio)} a {hora(c.fim)}</dd></div><div><dt>Tipo</dt><dd>{TIPO[c.tipo]}, {MODALIDADE[c.modalidade]!.toLowerCase()}</dd></div>{c.servico && <div><dt>Serviço</dt><dd>{c.servico}</dd></div>}{c.observacao && <div><dt>Observação</dt><dd>{c.observacao}</dd></div>}</dl>}
-  </Janela>;
+  </Janela></PontoDeVolta>;
 }
 /** Botão que abre o agendamento já com a pessoa escolhida. */
 export function BotaoAgendar({ pessoa, avulsos, hoje, botao = "Marcar consulta", classe = "botao" }: { pessoa: Pessoa; avulsos: Avulso[]; hoje: string; botao?: string; classe?: string }) {

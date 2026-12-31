@@ -1,4 +1,5 @@
 "use client";
+import { useEscrito } from "./Rascunhos";
 import { Mic, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { num } from "@/comum";
@@ -14,7 +15,7 @@ export type Ditado = { refeicoes: Refeicao[]; comidas: Comida[]; agua: number | 
 type Passo = "falar" | "conferir";
 /** Dita ou escreve, confere alimento por alimento e só então põe no plano. */
 export function PlanoPorVoz({ plano, alergias, vagas, vazio, usar, fechar }: { plano: string; alergias: Alergia[]; /** Quantas refeições ainda cabem. */ vagas: number; vazio: boolean; usar: (d: Ditado) => void; fechar: () => void }) {
-  const g = useGravador(), [texto, setTexto] = useState(""), [passo, setPasso] = useState<Passo>("falar"), [indo, setIndo] = useState(""), [erro, setErro] = useState(""), [previa, setPrevia] = useState<Previa | null>(null), [escolha, setEscolha] = useState<Record<string, string>>({}), [trocar, setTrocar] = useState(vazio), som = useRef<MediaStream | null>(null);
+  const g = useGravador(), [texto, setTexto, limparTexto] = useEscrito(`voz|${plano}`, ""), [passo, setPasso] = useState<Passo>("falar"), [indo, setIndo] = useState(""), [erro, setErro] = useState(""), [previa, setPrevia] = useState<Previa | null>(null), [escolha, setEscolha] = useState<Record<string, string>>({}), [trocar, setTrocar] = useState(vazio), som = useRef<MediaStream | null>(null);
   useEffect(() => () => som.current?.getTracks().forEach((t) => t.stop()), []);
   useEffect(() => { if (g.estado === "gravando" && g.segundos >= 600) g.parar(); }, [g]);
   const { fita, limpar } = g;
@@ -45,7 +46,7 @@ export function PlanoPorVoz({ plano, alergias, vagas, vazio, usar, fechar }: { p
       const soltos = o.itens.filter((i) => !comida(i)).map((i) => [i.dito, i.medida || (i.gramas ? `${num(i.gramas, 0)} g` : "")].filter(Boolean).join(", "));
       return { id: novoId(), nome: o.nome, texto: soltos.join("\n"), observacao: o.observacao, foto: null, itens: o.itens.flatMap((i) => { const c = comida(i); if (!c) return []; comidas.set(c.id, c); return [{ chave: novoId(), tipo: c.tipo, id: c.id, gramas: i.gramas, medida: i.medida, subs: [] }]; }) };
     }) }));
-    usar({ refeicoes, comidas: [...comidas.values()], agua: previa.agua, observacoes: previa.observacoes, trocar }); fechar();
+    usar({ refeicoes, comidas: [...comidas.values()], agua: previa.agua, observacoes: previa.observacoes, trocar }); limparTexto(); fechar();
   }
   return <Janela titulo={passo === "falar" ? "Montar por voz" : "Conferir antes de usar"} sobre="Plano alimentar" icone={<Mic size={20} />} fechar={fechar} larga>
     {passo === "falar" ? <>

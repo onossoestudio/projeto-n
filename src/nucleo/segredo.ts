@@ -10,3 +10,9 @@ export function abrirSegredo(segredo: string, lugar: string, cifrado: string) {
   const b = Buffer.from(cifrado, "base64"), d = createDecipheriv("aes-256-gcm", chave(segredo), b.subarray(0, 12), { authTagLength: 16 }).setAAD(Buffer.from(lugar)).setAuthTag(b.subarray(12, 28));
   return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8");
 }
+/** Chave do rascunho no aparelho. Cada pessoa tem a sua, em cada consultório, e o nome do lugar não revela quem é. */
+export function chaveDoRascunho(segredo: string, quem: string) {
+  if (segredo.length < 32) throw new Error("segredo ausente ou curto");
+  const b = Buffer.from(hkdfSync("sha256", segredo, "nutri-app", `rascunho-v1:${quem}`, 44));
+  return { chave: b.subarray(0, 32).toString("base64"), dono: b.subarray(32).toString("base64url") };
+}

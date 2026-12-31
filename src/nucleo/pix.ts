@@ -9,6 +9,7 @@ export function crc16(t: string) {
   }
   return c.toString(16).toUpperCase().padStart(4, "0");
 }
+/** O padrão exige nome e cidade no código. O app preenche: quem paga vê no banco o titular da chave. */
 export type Pix = { chave: string; nome: string; cidade: string };
 export function pixCopiaCola(p: Pix, valor: number, id = "***") {
   const corpo = campo("00", "01") + campo("26", campo("00", "br.gov.bcb.pix") + campo("01", p.chave)) + campo("52", "0000") + campo("53", "986") + campo("54", valor.toFixed(2)) +

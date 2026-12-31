@@ -1,4 +1,5 @@
 "use server";
+import { erroTelefone } from "@/nucleo/telefone";
 import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -163,7 +164,7 @@ export async function adiarRetorno(_: Estado, form: FormData): Promise<Estado> {
     [r.valor.paciente, q.consultorioId, q.usuarioId, somarDias(dataISO(new Date()), r.valor.dias)]));
 }
 export async function novoInteressado(_: Estado, form: FormData): Promise<Estado> {
-  const r = ler(z.object({ nome: z.string().trim().min(2, "Informe o nome.").max(120), telefone: opcional(z.string().transform(telefone).refine((t) => /^\d{10,15}$/.test(t), "Telefone inválido. Inclua o DDD.")), email: opcional(z.email("E-mail inválido.").max(200)),
+  const r = ler(z.object({ nome: z.string().trim().min(2, "Informe o nome.").max(120), telefone: opcional(z.string().transform(telefone).superRefine((t, c) => { const message = erroTelefone(t) || (t ? "" : "Informe o telefone com DDD."); if (message) c.addIssue({ code: "custom", message }); })), email: opcional(z.email("E-mail inválido.").max(200)),
     origem: z.enum(["indicacao", "instagram", "site", "busca", "whatsapp", "outro"]), recado: opcional(z.string().trim().max(1000)) }), form);
   if ("erro" in r) return r;
   const v = r.valor;

@@ -1,4 +1,7 @@
 "use client";
+import { esquecerTudo } from "@/nucleo/rascunho";
+import { marcarVistos, naoVistos } from "@/nucleo/sino";
+import { useState } from "react";
 import { Bell, BookOpen, CalendarDays, Camera, ClipboardPen, Compass, Download, Ellipsis, Eye, EyeOff, Home, ListChecks, LogOut, MessageSquare, MessagesSquare, Moon, Palette, Plug, Search, Settings, Smartphone, Sparkles, Sun, Trash2, Upload, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -26,9 +29,12 @@ function ativo(itens: Item[], rota: string) {
   return achados[0]?.[0] ?? (rota === "/" || rota.startsWith("/pacientes") ? "/" : null);
 }
 export type Pendencia = { href: string; texto: string };
-export function Topo({ funcao, restricoes, liberacoes, consultorio, logo, nome, pendencias }: Quem & { consultorio: string; logo: string | null; nome: string; pendencias: Pendencia[] }) {
+export function Topo({ funcao, restricoes, liberacoes, consultorio, logo, nome, pendencias, vistos }: Quem & { vistos?: string; consultorio: string; logo: string | null; nome: string; pendencias: Pendencia[] }) {
   const rota = usePathname(), quem = { funcao, restricoes, liberacoes }, itens = ITENS[funcao].filter(([h]) => { const a = h === "/gestao" && funcao === "estagiaria" ? "recebimentos" : AREA_DO_ITEM[h]; return !a || permite(quem, a); }), aqui = ativo(itens, rota), nutri = funcao === "nutricionista";
   const elo = ([href, texto, Icone]: Item) => <Link key={href} href={href} aria-current={href === aqui ? "page" : undefined} title={texto} aria-label={texto}><Icone size={16} aria-hidden /><span>{texto}</span></Link>;
+  // Um clique no sino zera o número. Ele volta só quando chega algo novo.
+  const eu = `${funcao}|${consultorio}|${nome}`, [visto, setVisto] = useState(vistos), novos = naoVistos(eu, pendencias, visto);
+  const olhar = () => { const v = marcarVistos(eu, pendencias); setVisto(v); document.cookie = `sino=${v}; path=/; max-age=2592000; samesite=lax`; };
   return <>
     <header className="cabine">
       <Link href="/" className="marca">{logo ? <img src={`/api/arquivos/${logo}`} alt={consultorio} /> : consultorio}</Link>
@@ -39,7 +45,7 @@ export function Topo({ funcao, restricoes, liberacoes, consultorio, logo, nome, 
         {nutri && <Link className="botao so-largo so-folga" href="/ajustes/dados"><Download size={16} aria-hidden />Meus dados</Link>}
         {permite(quem, "assistente") && <button type="button" className="icone orbe-mini" aria-label="Abrir assistente" title="Assistente" onClick={abrirAssistente}><Sparkles size={16} aria-hidden /></button>}
         <button type="button" className="icone" aria-label="Esconder nomes e valores" title="Modo privacidade" onClick={esconder}><Eye size={20} aria-hidden className="visto" /><EyeOff size={20} aria-hidden className="oculto" /></button>
-        <Suspenso rotulo={pendencias.length ? `Pendências: ${pendencias.length}` : "Pendências"} botao={<><Bell size={20} aria-hidden />{pendencias.length > 0 && <span className="conta-sino">{pendencias.length}</span>}</>}>
+        <Suspenso aoAbrir={olhar} rotulo={novos ? `Pendências: ${novos} ${novos === 1 ? "nova" : "novas"}` : "Pendências"} botao={<><Bell size={20} aria-hidden />{novos > 0 && <span className="conta-sino">{novos}</span>}</>}>
           <p className="sobre">Pendências</p>{pendencias.length ? <div className="menu">{pendencias.map((p) => <Link key={p.href + p.texto} href={p.href}>{p.texto}</Link>)}</div> : <p className="suave pequeno">Nada esperando por você.</p>}</Suspenso>
         <Suspenso rotulo="Conta" classe="cracha" botao={<><span className="iniciais" aria-hidden>{iniciaisDe(nome)}</span><span className="so-largo"><b>{nome.split(" ")[0]}</b><small>{NOME_FUNCAO[funcao]}</small></span></>}><MenuConta nutri={nutri} lixeira={permite(quem, "lixeira")} /></Suspenso>
       </div>
@@ -61,7 +67,7 @@ function esconder() {
   if (liga) r.dataset.privado = "sim"; else delete r.dataset.privado;
   document.cookie = `privado=${liga ? "sim" : ""}; path=/; max-age=${liga ? 31536000 : 0}; samesite=lax`;
 }
-async function sair() { await conta.signOut(); window.location.assign("/entrar"); }
+async function sair() { esquecerTudo(); await conta.signOut(); window.location.assign("/entrar"); }
 function MenuConta({ nutri, lixeira }: { nutri: boolean; lixeira: boolean }) {
   return <div className="menu">
     {nutri && <Link href="/ajustes"><UserRound size={16} aria-hidden />Perfil</Link>}

@@ -1,4 +1,6 @@
 "use client";
+import { pareceTelefone } from "@/nucleo/telefone";
+import { arrumarTelefone } from "./Telefone";
 import { useState } from "react";
 import { FONTES, type Fonte } from "@/nucleo/identidade";
 import { salvarMarca } from "@/servidor/acoes-conexoes";
@@ -8,7 +10,7 @@ type M = { nome: string; registro: string; nome_profissional: string; contato: s
 /** Opções à esquerda, folha de exemplo ao vivo à direita. O PDF é montado no servidor com os mesmos dados. */
 export function Personalizar({ inicial }: { inicial: M }) {
   const [m, setM] = useState(inicial), por = (x: Partial<M>) => setM((a) => ({ ...a, ...x }));
-  const texto = (k: "nome_profissional" | "contato" | "endereco" | "rodape", rotulo: string, max: number) => <label className="campo">{rotulo}<input name={k} maxLength={max} value={m[k]} onChange={(e) => por({ [k]: e.target.value })} /></label>;
+  const texto = (k: "nome_profissional" | "contato" | "endereco" | "rodape", rotulo: string, max: number) => <label className="campo">{rotulo}<input name={k} maxLength={max} value={m[k]} onChange={(e) => por({ [k]: k === "contato" && pareceTelefone(e.target.value) ? arrumarTelefone(e.target, (e.nativeEvent as InputEvent).inputType) : e.target.value })} /></label>;
   const marca = (k: "paisagem" | "quebrar" | "marcaDagua", rotulo: string) => <label className="marcar"><input type="checkbox" name={k} checked={m[k]} onChange={(e) => por({ [k]: e.target.checked })} />{rotulo}</label>;
   return <div className="metades"><section className="cartela"><h2>No app e nos documentos</h2><Formulario acao={salvarMarca} botao="Salvar marca" className="campos">
       <EnviarMarca nome="logo" rotulo="Logo" inicial={inicial.logo} aoMudar={(logo) => por({ logo })} /><p className="suave pequeno">Sem logo, aparece o nome do consultório. Prefira fundo transparente e desenho escuro: no modo escuro ela fica sobre uma placa branca.</p>

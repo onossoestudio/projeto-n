@@ -1,3 +1,4 @@
+import { escolhas, type Autorizacao } from "@/nucleo/termos";
 import "server-only";
 import { dataBR, dataISO, diaCurto, num } from "@/comum";
 import type { Consultavel } from "@/db/conexao";
@@ -12,10 +13,10 @@ const hoje = () => dataBR(dataISO(new Date()));
 const um = async <T extends Record<string, unknown>>(tx: Consultavel, sql: string, id: string) => { const l = (await tx.query<T>(sql, [id])).rows[0]; if (!l) throw new Error("nao_encontrado"); return l; };
 
 export async function montarDocumento(tx: Consultavel, id: string): Promise<Folha> {
-  const d = await um<{ titulo: string; texto: string; com_ia: boolean; codigo: string | null; emitido_em: Date | null; estado: string; nome: string; aceito_em: Date | null; aceito_nome: string | null }>(tx, "select d.titulo, d.texto, d.com_ia, d.codigo, d.emitido_em, d.estado, d.aceito_em, d.aceito_nome, p.nome from app.documento d join app.paciente p on p.id = d.paciente_id where d.id = $1", id);
+  const d = await um<{ titulo: string; texto: string; com_ia: boolean; codigo: string | null; emitido_em: Date | null; estado: string; nome: string; aceito_em: Date | null; aceito_nome: string | null; aceito_autorizacoes: Autorizacao[] | null; autorizacoes: Autorizacao[] | null }>(tx, "select d.autorizacoes, d.aceito_autorizacoes, d.titulo, d.texto, d.com_ia, d.codigo, d.emitido_em, d.estado, d.aceito_em, d.aceito_nome, p.nome from app.documento d join app.paciente p on p.id = d.paciente_id where d.id = $1", id);
   const b = emBlocos(d.texto);
   if (d.estado !== "emitido") b.unshift({ t: "nota", texto: d.estado === "anulado" ? "DOCUMENTO ANULADO. Não tem validade." : "RASCUNHO. Este documento ainda não foi emitido." });
-  if (d.aceito_em) b.push({ t: "nota", texto: `Aceito por ${d.aceito_nome} em ${diaCurto(d.aceito_em)}, pelo link enviado.` });
+  if (d.aceito_em) b.push({ t: "nota", texto: `Aceito por ${d.aceito_nome} em ${diaCurto(d.aceito_em)}, pelo link enviado.${escolhas(d.autorizacoes, d.aceito_autorizacoes)}` });
   return { titulo: d.titulo, paciente: d.nome, data: d.emitido_em ? diaCurto(d.emitido_em) : hoje(), blocos: b, comIA: d.com_ia, codigo: d.codigo, endereco: `${process.env.APP_URL}/verificar`, assinar: d.estado === "emitido" };
 }
 /** Tudo o que está marcado para sair na conduta do paciente. */

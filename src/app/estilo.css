@@ -31,6 +31,8 @@
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { :root:root:root { --fosco: none; --vidro: var(--fundo); --vidro-denso: var(--fundo); --vidro-escuro: var(--texto); --gelo: 0 0 #0000; --luz-1: var(--mesa); --luz-2: var(--mesa); --luz-3: var(--mesa); } }
 * { box-sizing: border-box; margin: 0; }
 html { -webkit-text-size-adjust: 100%; }
+/* A página só anda para cima e para baixo, e para no começo e no fim. Tabela e faixa largas rolam de lado dentro delas, sem levar a página junto. */
+html, body { overflow-x: clip; overscroll-behavior: none; } body * { overscroll-behavior-x: contain; }
 body {
   background: var(--mesa); color: var(--texto); font: 14px/24px var(--corpo);
   -webkit-font-smoothing: antialiased;
@@ -260,7 +262,12 @@ textarea { min-height: 96px; resize: vertical; }
 .preco { position: relative; display: block; } .preco > span { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--texto-2); font-weight: 400; pointer-events: none; } .preco > input { padding-left: 48px; font-variant-numeric: tabular-nums; }
 input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--texto); margin: 4px 0 0; flex: none; }
 .marcar { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 24px; }
-.marcar span { display: grid; }
+.retomado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.parou { position: fixed; z-index: 30; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; border: 1px solid var(--linha); border-radius: 16px; background: var(--fundo); box-shadow: 0 16px 48px rgb(0 0 0 / .24); }
+.parou p { margin: 0; } .parou .acoes { margin: 0; }
+@media (max-width: 1023px) { .parou { bottom: calc(96px + env(safe-area-inset-bottom)); } }
+.marcar span { display: grid; } .autorizar { display: grid; gap: 16px; } .autorizar .texto { justify-self: start; }
+.autorizadas { display: grid; gap: 16px; margin: 16px 0; } .autorizadas li { display: flex; gap: 8px; font-size: 14px; line-height: 24px; } .autorizadas svg { flex: none; margin-top: 4px; } .autorizadas span { display: grid; } .autorizadas small { color: var(--texto-2); font-size: 13px; line-height: 20px; }
 .aviso { border: 1px solid var(--linha); border-radius: 8px; padding: 8px 16px; font-size: 14px; line-height: 24px; max-width: 624px; }
 .aviso.erro { border: 1px solid var(--texto); font-weight: 550; }
 form > .aviso { margin-bottom: 8px; }
@@ -685,7 +692,7 @@ html[data-abrindo] { overflow: hidden; } html:is([data-abrindo], :has(> body .ca
 .abertura.capa { z-index: 99; animation: sair-capa .4s ease 9s forwards; } @keyframes sair-capa { to { opacity: 0; visibility: hidden; } }
 .abertura-marca { position: relative; flex: none; animation: do-fundo 1.9s var(--suave) both; }
 @keyframes do-fundo { from { opacity: 0; transform: scale(.18); filter: blur(28px); } 45% { opacity: 1; } to { opacity: 1; transform: none; filter: blur(0); } }
-.abertura-cena { height: 128px; max-width: min(320px, 72vw); margin: auto; perspective: 880px; } .abertura-cena.placa { height: 144px; }
+.abertura-cena { height: 128px; max-width: min(320px, 72vw); margin: auto; perspective: 880px; } .abertura-cena.placa { height: 144px; } .abertura-marca.larga .abertura-cena { max-width: min(480px, 72vw); } .abertura-marca.larga .abertura-sombra { width: 320px; max-width: 56vw; }
 .abertura-giro, .abertura-solido { width: 100%; height: 100%; transform-style: preserve-3d; } .abertura-giro { animation: virar 2.6s var(--suave) both; } .abertura-solido { animation: flutuar 8s ease-in-out infinite; }
 @keyframes virar { from { transform: rotateY(-72deg) rotateX(16deg); } to { transform: none; } }
 @keyframes flutuar { 0%, 100% { transform: translateY(4px) rotateX(7deg) rotateY(-20deg); } 50% { transform: translateY(-8px) rotateX(-5deg) rotateY(20deg); } }
