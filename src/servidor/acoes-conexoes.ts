@@ -1,4 +1,5 @@
 "use server";
+import { falaCom } from "@/nucleo/equipe";
 import { revalidatePath } from "next/cache";
 import { IDS_FONTE } from "@/nucleo/identidade";
 import { z } from "zod";
@@ -151,7 +152,7 @@ export async function prepararLembretes(_: Estado): Promise<Estado> {
 export async function enviarFila(_: Estado): Promise<Estado> {
   if (whatsappLigado()) {
     try {
-      if ((await acesso()).funcao === "estagiaria") throw new Error("sem_permissao");
+      if (!falaCom(await acesso())) throw new Error("sem_permissao");
       const c = await enviarWhatsapps();
       revalidatePath("/", "layout");
       if (c.falhas) return { erro: `${c.enviadas} enviadas e ${c.falhas} com falha. Veja a lista abaixo.` };

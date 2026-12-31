@@ -1,3 +1,4 @@
+import { RECEPCAO } from "./papeis";
 import { createHash } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { abrirLocal, comoUsuario, type Banco, type Quem } from "../src/db/conexao";
@@ -13,7 +14,7 @@ beforeAll(async () => {
   for (const p of ["ana", "sol", "eva"]) await banco.transacao((tx) => tx.query("insert into identidade.usuario (id, name, email, email_verified, two_factor_enabled) values ($1, $1, $2, true, true)", [p, `${p}@teste.test`]));
   const casa = async (u: string) => (await q({ usuarioId: u }, "select app.criar_consultorio('Casa', 'CRN 0000') id"))[0]!.id as string;
   nutri = { usuarioId: "ana", consultorioId: await casa("ana") }; outra = { usuarioId: "eva", consultorioId: await casa("eva") }; sec = { usuarioId: "sol", consultorioId: nutri.consultorioId };
-  await q(nutri, "select app.criar_convite('sol@teste.test', 'secretaria', null, $1)", [hash("sol")]); await q({ usuarioId: "sol" }, "select app.aceitar_convite($1, '2026-12')", [hash("sol")]);
+  await q(nutri, "select app.criar_convite('sol@teste.test', 'equipe', null, $1, null, '{}', $2)", [hash("sol"), RECEPCAO]); await q({ usuarioId: "sol" }, "select app.aceitar_convite($1, '2026-12')", [hash("sol")]);
 });
 describe("excluir paciente", () => {
   it("vai para a Lixeira e volta; arquivado não aparece nela", async () => {
@@ -31,7 +32,7 @@ describe("excluir paciente", () => {
     await q(nutri, EXCLUIR, [p]);
     await expect(q(sec, "update app.paciente set arquivado_em = null where id = $1", [p])).rejects.toThrow(/paciente_na_lixeira/);
     await expect(q(sec, VOLTAR, [p])).rejects.toThrow(/sem_permissao/);
-    await q(nutri, "select app.definir_restricoes((select id from app.membro where usuario_id = 'sol'), '{}', array['lixeira'])");
+    await q(nutri, "select app.definir_restricoes((select id from app.membro where usuario_id = 'sol'), '{}', array['cadastro', 'lixeira'])");
     expect(await q(sec, VOLTAR, [p])).toHaveLength(1);
     await expect(q(sec, "select app.apagar_paciente($1)", [p])).rejects.toThrow(/sem_permissao/);
   });

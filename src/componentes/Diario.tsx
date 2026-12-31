@@ -10,7 +10,7 @@ import type { NoFeed } from "@/servidor/espaco";
 import { Formulario } from "./Formulario";
 import { BotaoJanela, avisar } from "./Janela";
 const ICONE = { gostei: ThumbsUp, forca: HeartHandshake, atencao: MessageCircleWarning };
-/** Mural do diário. Só a nutricionista reage e comenta; a estagiária acompanha. */
+/** Mural do diário. Só a nutricionista reage e comenta; a equipe acompanha. */
 export function Mural({ lista, nutri, comNome }: { lista: NoFeed[]; nutri: boolean; comNome?: boolean }) {
   return <ul className="mural">{lista.map((r) => <Foto key={r.id} r={r} nutri={nutri} comNome={comNome} />)}</ul>;
 }

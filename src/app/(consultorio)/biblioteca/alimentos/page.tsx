@@ -1,3 +1,4 @@
+import { permite } from "@/nucleo/equipe";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { num } from "@/comum";
@@ -11,7 +12,7 @@ export const maxDuration = 300;
 export const metadata = { title: "Alimentos" };
 export default async function P({ searchParams }: { searchParams: Promise<{ busca?: string }> }) {
   const termo = String((await searchParams).busca ?? "").slice(0, 80);
-  const d = await dados(async (tx, q) => q.funcao === "secretaria" ? null : { achados: termo ? await buscar(tx, termo, "alimento") : [], meus: (await tx.query<{ id: string; nome: string; fonte: string }>("select id, nome, fonte from app.alimento where consultorio_id is not null and arquivado_em is null order by nome")).rows });
+  const d = await dados(async (tx, q) => !permite(q, "biblioteca") ? null : { achados: termo ? await buscar(tx, termo, "alimento") : [], meus: (await tx.query<{ id: string; nome: string; fonte: string }>("select id, nome, fonte from app.alimento where consultorio_id is not null and arquivado_em is null order by nome")).rows });
   if (!d) notFound();
   return (
     <>

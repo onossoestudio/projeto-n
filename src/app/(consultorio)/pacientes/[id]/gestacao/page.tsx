@@ -11,7 +11,7 @@ import { ficha } from "@/servidor/ficha";
 export const metadata = { title: "Gestação" };
 type G = Base & { id: string; peso_anterior: string | null; altura: string | null; gemelar: boolean; encerrada_em: string | null; versao: string };
 export default async function P({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params, { pode, p, clinica } = await ficha(id);
+  const { id } = await params, { pode, p } = await ficha(id);
   if (!pode("avaliacoes")) notFound();
   const { todas, pesos } = await dados(async (tx) => ({
     todas: (await tx.query<G>("select id, base, data_base::text, semanas, dias, peso_anterior, altura, gemelar, encerrada_em::text, atualizado_em::text versao from app.gestacao where paciente_id = $1 order by encerrada_em is not null, criado_em desc", [id])).rows,
@@ -21,7 +21,7 @@ export default async function P({ params }: { params: Promise<{ id: string }> })
   const antigas = todas.filter((x) => x.encerrada_em);
   const n = (v: string | null) => (v === null ? null : Number(v));
   if (!g) return (
-    <><Cabeca sobre="Gestação" titulo={p.nome} /><section className="cartela"><Vazia icone={<Baby size={24} />} titulo="Nenhum acompanhamento aberto" acoes={clinica && <AcaoItem fazer={{ que: "criar", tabela: "gestacao", paciente: id, campos: { base: "dum", data_base: hoje, semanas: null, dias: null, peso_anterior: null, altura: pesos.at(-1)?.altura ? Number(pesos.at(-1)!.altura) : null, gemelar: false, encerrada_em: null } }} botao="Abrir acompanhamento" tipo="principal" />}>Ao abrir, o app calcula a idade gestacional e acompanha o ganho de peso.</Vazia>
+    <><Cabeca sobre="Gestação" titulo={p.nome} /><section className="cartela"><Vazia icone={<Baby size={24} />} titulo="Nenhum acompanhamento aberto" acoes={<AcaoItem fazer={{ que: "criar", tabela: "gestacao", paciente: id, campos: { base: "dum", data_base: hoje, semanas: null, dias: null, peso_anterior: null, altura: pesos.at(-1)?.altura ? Number(pesos.at(-1)!.altura) : null, gemelar: false, encerrada_em: null } }} botao="Abrir acompanhamento" tipo="principal" />}>Ao abrir, o app calcula a idade gestacional e acompanha o ganho de peso.</Vazia>
       {antigas.length > 0 && <ul className="lista">{antigas.map((a) => <li key={a.id}>Encerrada em {dataBR(a.encerrada_em!)}</li>)}</ul>}</section></>
   );
   const ig = idadeGestacional(g, hoje), peso0 = n(g.peso_anterior), alt = n(g.altura), imc0 = peso0 && alt ? peso0 / (alt / 100) ** 2 : null;
@@ -42,7 +42,7 @@ export default async function P({ params }: { params: Promise<{ id: string }> })
           <p className="suave pequeno">{REFERENCIA_GANHO}. Os marcos são o fim das semanas 13, 27 e 40.</p></>
           : <p className="suave">{g.gemelar ? "A referência de ganho não vale para mais de um bebê." : (p.idade ?? 0) < 18 ? "A referência de ganho vale para adultas." : "Informe peso anterior e altura para ver a faixa de ganho."}</p>}
       </section>
-      <section className="cartela"><h2>Dados da gestação</h2><EditorGestacao editavel={clinica} id={g.id} versao={g.versao} inicial={{ base: g.base, data_base: g.data_base, semanas: g.semanas, dias: g.dias, peso_anterior: peso0, altura: alt, gemelar: g.gemelar, encerrada_em: g.encerrada_em }} /></section></div>
+      <section className="cartela"><h2>Dados da gestação</h2><EditorGestacao editavel={true} id={g.id} versao={g.versao} inicial={{ base: g.base, data_base: g.data_base, semanas: g.semanas, dias: g.dias, peso_anterior: peso0, altura: alt, gemelar: g.gemelar, encerrada_em: g.encerrada_em }} /></section></div>
     </>
   );
 }

@@ -23,13 +23,13 @@ export async function GET(r: Request, { params }: { params: Promise<{ tipo: stri
   if (!montar || !z.uuid().safeParse(id).success) return negar(404, "Não encontrado.");
   try {
     const saida = await comPedido(async (tx, q) => {
-      // Sai com a assinatura dela: quem exporta é a nutricionista. Exceções: documento já emitido, na recepção ou para quem tem a chave, e receita da biblioteca.
-      if (q.funcao !== "nutricionista" && !(tipo === "documento" && (q.funcao === "secretaria" || permite(q, "documentos"))) && !(q.funcao === "estagiaria" && tipo === "receita")) return "negado" as const;
+      // Sai com a assinatura dela: quem exporta é a nutricionista. Exceções, com a chave ligada: documento já emitido e receita da biblioteca.
+      if (q.funcao !== "nutricionista" && !(tipo === "documento" && permite(q, "documentos")) && !(tipo === "receita" && (permite(q, "biblioteca") || permite(q, "planos")))) return "negado" as const;
       const f = await montar(tx, id), { marca, chaves } = await marcaDe(tx);
       return { f, marca, img: await imagensDe(tx, f, chaves) };
     });
     if (!saida) return negar(401, "Entre de novo para continuar.");
-    if (saida === "negado") return negar(403, "Sua função não permite abrir este documento.");
+    if (saida === "negado") return negar(403, "Você não tem acesso a este documento.");
     const b = await (word ? paraWord : paraPDF)(saida.f, saida.marca, saida.img);
     const nome = `${saida.f.titulo} ${dataISO(new Date())}.${word ? "docx" : "pdf"}`.replace(/[/\\]/g, " ");
     return new Response(b as BodyInit, { headers: { "content-type": word ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/pdf",

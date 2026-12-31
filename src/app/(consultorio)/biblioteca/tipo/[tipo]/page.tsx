@@ -1,3 +1,4 @@
+import { permite } from "@/nucleo/equipe";
 import { BookOpen } from "lucide-react";
 import { notFound } from "next/navigation";
 import { AcaoItem } from "@/componentes/AcaoItem";
@@ -27,7 +28,7 @@ export default async function P({ params }: { params: Promise<{ tipo: string }> 
   const t = (await params).tipo as TipoModelo, cara = Object.hasOwn(CARA, t) ? CARA[t] : undefined;
   if (!cara) notFound();
   const tipos: TipoModelo[] = t === "suplemento" ? ["suplemento", "manipulado", "fitoterapico"] : [t];
-  const d = await dados(async (tx, q) => q.funcao === "secretaria" && t !== "mensagem" ? null : { nutri: q.funcao === "nutricionista", ms: (await tx.query<{ id: string; tipo: TipoModelo; nome: string; perfil: string | null }>("select id, tipo, nome, perfil from app.modelo where tipo = any($1) and arquivado_em is null order by nome", [tipos])).rows });
+  const d = await dados(async (tx, q) => !permite(q, "biblioteca") && t !== "mensagem" ? null : { nutri: q.funcao === "nutricionista", ms: (await tx.query<{ id: string; tipo: TipoModelo; nome: string; perfil: string | null }>("select id, tipo, nome, perfil from app.modelo where tipo = any($1) and arquivado_em is null order by nome", [tipos])).rows });
   if (!d) notFound();
   const { nutri, ms } = d, faltam = LICENCIADOS.filter((l) => !ms.some((m) => m.nome === l.nome)), criaveis = CRIAVEIS.filter((x) => (tipos as string[]).includes(x));
   const novo = (classe: string) => nutri && criaveis.length > 0 && <BotaoJanela botao={<>{Mais}Novo modelo</>} classe={classe} sobre={cara[0]} titulo="Novo modelo"><Formulario acao={novoModelo} botao="Criar modelo" className="campos">{criaveis.length > 1 ? <label className="campo">Tipo<select name="tipo">{criaveis.map((x) => <option key={x} value={x}>{TIPO_MODELO[x]}</option>)}</select></label> : <input type="hidden" name="tipo" value={t} />}<label className="campo">Nome<input name="nome" required minLength={2} maxLength={120} autoFocus data-foco /></label></Formulario></BotaoJanela>;

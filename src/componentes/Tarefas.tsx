@@ -34,7 +34,7 @@ export function NovaTarefa({ paciente, funcoes }: { paciente?: string; funcoes: 
     <BotaoJanela botao={<><ListPlus size={16} aria-hidden />Nova tarefa</>} classe="botao discreto" titulo="Nova tarefa" sobre="Equipe" icone={<ListPlus size={20} />}>
       <Formulario acao={criarTarefa} botao="Criar tarefa" className="campos">
         {paciente && <input type="hidden" name="paciente" value={paciente} />}
-        <label className="campo">O que precisa ser feito<input name="titulo" required maxLength={160} autoFocus data-foco /><small>A secretária também pode ler. Não escreva dado clínico aqui.</small></label>
+        <label className="campo">O que precisa ser feito<input name="titulo" required maxLength={160} autoFocus data-foco /><small>A equipe também pode ler. Não escreva dado clínico aqui.</small></label>
         <div className="par">
           <label className="campo">Para<select name="para">{funcoes.map((f) => <option key={f} value={f}>{NOME_FUNCAO[f]}</option>)}</select></label>
           <label className="campo">Prazo<input name="prazo" type="date" /></label>

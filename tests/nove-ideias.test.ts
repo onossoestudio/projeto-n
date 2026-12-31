@@ -1,3 +1,4 @@
+import { ATENDIMENTO, RECEPCAO } from "./papeis";
 import { describe, expect, it } from "vitest";
 import { achar, destinosDe } from "@/nucleo/busca";
 import { diaUtil, feriado, pascoa } from "@/nucleo/feriados";
@@ -14,14 +15,14 @@ describe("feriados", () => {
 });
 describe("busca rápida", () => {
   const nomes = (l: { nome: string }[]) => l.map((x) => x.nome), tudo = { restricoes: [] as string[], liberacoes: [] as string[] };
-  it("cada função acha só o que abre", () => {
-    const sec = destinosDe({ funcao: "secretaria", ...tudo }), est = destinosDe({ funcao: "estagiaria", ...tudo }), nutri = destinosDe({ funcao: "nutricionista", ...tudo });
+  it("cada pessoa acha só o que abre", () => {
+    const sec = destinosDe({ funcao: "equipe", restricoes: [], liberacoes: RECEPCAO }), est = destinosDe({ funcao: "equipe", restricoes: [], liberacoes: ATENDIMENTO }), nutri = destinosDe({ funcao: "nutricionista", ...tudo });
     for (const h of ["/biblioteca", "/diario", "/assistente", "/lixeira", "/gestao/satisfacao", "/ajustes"]) expect(sec.some((d) => d.href === h)).toBe(false);
     expect(est.some((d) => d.href.startsWith("/gestao") || d.href === "/agenda/nova" || d.href === "/pacientes/novo")).toBe(false);
     expect(nutri.length).toBeGreaterThan(sec.length);
   });
-  it("função desligada pela nutricionista some da busca", () => {
-    const l = destinosDe({ funcao: "secretaria", restricoes: ["recebimentos", "agenda"], liberacoes: [] });
+  it("o que a nutricionista desliga some da busca", () => {
+    const l = destinosDe({ funcao: "equipe", restricoes: [], liberacoes: ["cadastro"] });
     expect(l.some((d) => ["/gestao", "/gestao/cobrancas", "/agenda/nova", "/gestao/espera"].includes(d.href))).toBe(false); expect(l.some((d) => d.href === "/agenda")).toBe(true);
   });
   it("procura sem acento, por sinônimo e com o nome na frente", () => {

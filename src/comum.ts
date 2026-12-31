@@ -9,7 +9,7 @@ export const diaCurto = (d: Date) => f({ day: "2-digit", month: "2-digit", year:
 export const dataISO = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(d);
 export const somarDias = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 export const dataValida = (v: unknown): v is string =>
-  typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`)) &&
+  typeof v === "string" && /^(1[89]|2[01])\d{2}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`)) &&
   new Date(`${v}T12:00:00Z`).toISOString().slice(0, 10) === v;
 export const dataBR = (iso: string) => iso.split("-").reverse().join("/");
 
@@ -79,8 +79,8 @@ export const instante = (dia: string, h: string) => new Date(`${dia}T${h}:00-03:
 export const zap = (tel: string, texto: string) => `https://wa.me/${tel}?text=${encodeURIComponent(texto)}`;
 export const primeiroNome = (p: { nome: string; como_chamar?: string | null }) => p.como_chamar || p.nome.split(" ")[0]!;
 
-export type Funcao = "nutricionista" | "secretaria" | "estagiaria";
-export const NOME_FUNCAO: Record<Funcao, string> = { nutricionista: "Nutricionista", secretaria: "Secretária", estagiaria: "Estagiária" };
+export type Funcao = "nutricionista" | "equipe";
+export const NOME_FUNCAO: Record<Funcao, string> = { nutricionista: "Nutricionista", equipe: "Equipe" };
 export const maiuscula = (t: string) => t.replace(/^./, (l) => l.toUpperCase());
 export const idadeTexto = (p: { idade: number | null; meses?: number | null }) => (p.idade === null ? "Idade não informada" : p.idade < 2 && p.meses != null ? `${p.meses} meses` : `${p.idade} anos`);
 export function cpfValido(n: string) {

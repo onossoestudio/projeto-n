@@ -18,6 +18,6 @@ export async function guiaDe(tx: Consultavel): Promise<{ passos: Passo[]; fechad
     { href: "/pacientes/novo", nome: "Cadastre o primeiro paciente", texto: "Também dá para trazer uma planilha em Importar dados.", feito: c.paciente },
     { href: "/agenda/nova", nome: "Marque a primeira consulta", texto: "Ela aparece no resumo do dia, com o preparo a um toque.", feito: c.consulta },
     { href: "/ajustes/pagina", nome: "Publique sua página", texto: "Quem recebe o link pede um horário, e você confirma.", feito: c.pagina, opcional: true },
-    { href: "/equipe", nome: "Convide sua equipe", texto: "Você escolhe o que a secretária e a estagiária podem fazer.", feito: c.equipe, opcional: true },
+    { href: "/equipe", nome: "Convide sua equipe", texto: "Você escolhe o que cada pessoa pode fazer.", feito: c.equipe, opcional: true },
   ] };
 }

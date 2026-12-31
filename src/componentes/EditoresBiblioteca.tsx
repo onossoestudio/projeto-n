@@ -21,7 +21,7 @@ export function EditorModelo({ id, inicial, versao, editavel }: { id: string; in
     <div className="editor">{editavel && <Salvamento s={s} />}
       <fieldset className="limpo campos largo" disabled={!editavel}>
         <div className="par"><label className="campo">Nome<input value={v.nome} maxLength={120} onChange={(e) => s.mudar({ ...v, nome: e.target.value })} /></label><label className="campo">Perfil de paciente<input value={v.perfil ?? ""} maxLength={80} onChange={(e) => s.mudar({ ...v, perfil: e.target.value || null })} /></label></div>
-        <Area rotulo="Instruções para a estagiária" ajuda="Quando usar, o que ajustar e o que nunca mudar." linhas={2} max={4000} valor={v.instrucoes ?? ""} mudar={(x) => s.mudar((a) => ({ ...a, instrucoes: x || null }))} />
+        <Area rotulo="Instruções para a equipe" ajuda="Quando usar, o que ajustar e o que nunca mudar." linhas={2} max={4000} valor={v.instrucoes ?? ""} mudar={(x) => s.mudar((a) => ({ ...a, instrucoes: x || null }))} />
         {ps && <><h3 className="secao">Perguntas</h3>
           {ps.map((p, i) => <div className="pergunta" key={p.id}><div className="par"><label className="campo">Pergunta {i + 1}<input value={p.texto} maxLength={600} onChange={(e) => muda(i, { texto: e.target.value })} /></label>
             <label className="campo">Resposta<select value={p.tipo} onChange={(e) => muda(i, { tipo: e.target.value as Pergunta["tipo"], ...(["unica", "multipla"].includes(e.target.value) && !p.opcoes && { opcoes: ["Opção 1", "Opção 2"] }) })}>{Object.entries(TIPOS_PERGUNTA).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label></div>

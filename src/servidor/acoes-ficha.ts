@@ -30,7 +30,7 @@ export async function encaminhar(_: Estado, form: FormData): Promise<Estado> {
   if ("erro" in r) return r;
   return gravar(async (tx, q) => {
     await tx.query("insert into app.encaminhamento (consultorio_id, criado_por, paciente_id, duvida) values ($1,$2,$3,$4)", [q.consultorioId, q.usuarioId, r.valor.paciente, r.valor.duvida]);
-    await tx.query("insert into app.tarefa (consultorio_id, criado_por, paciente_id, destinada_a, titulo) values ($1,$2,$3,'nutricionista','Responder dúvida da estagiária')", [q.consultorioId, q.usuarioId, r.valor.paciente]);
+    await tx.query("insert into app.tarefa (consultorio_id, criado_por, paciente_id, destinada_a, titulo) values ($1,$2,$3,'nutricionista','Responder dúvida da equipe')", [q.consultorioId, q.usuarioId, r.valor.paciente]);
   }, "Dúvida encaminhada.");
 }
 export async function responderDuvida(_: Estado, form: FormData): Promise<Estado> {

@@ -23,7 +23,7 @@ export function Convite({ logado, pendente, abre }: { logado: boolean; pendente?
   if (!codigo && !pendente && !erro) return <><h1>Convite não encontrado</h1><p className="suave">Abra de novo o link completo que você recebeu.</p></>;
   return (
     <>
-      <div><h1>Convite para a equipe</h1><p className="suave">{pendente ? `${pendente.consultorio} convidou você como ${NOME_FUNCAO[pendente.funcao].toLowerCase()}.` : "Use uma conta com o mesmo e-mail que recebeu o convite."}</p></div>
+      <div><h1>Convite para a equipe</h1><p className="suave">{pendente ? `${pendente.consultorio} convidou você para a equipe.` : "Use uma conta com o mesmo e-mail que recebeu o convite."}</p></div>
       {erro && <p className="aviso erro" role="alert">{erro}</p>}
       {logado ? <><h2>Termo de sigilo</h2><ul className="passos">{SIGILO.map((t) => <li key={t}>{t}</li>)}</ul><label className="marcar"><input type="checkbox" checked={li} onChange={(e) => setLi(e.target.checked)} /><span>Li e aceito o termo de sigilo.</span></label><button className="botao" disabled={!li || indo} onClick={aceitar}>{indo ? "Um instante…" : "Aceitar e entrar"}</button>{abre && pendente && <Link href="/novo-consultorio?proprio=1">Abrir meu próprio consultório</Link>}</> : <p className="acoes"><Link className="botao" href="/criar-conta">Criar conta</Link><Link className="botao discreto" href="/entrar">Já tenho conta</Link></p>}
     </>

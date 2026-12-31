@@ -1,15 +1,21 @@
 import { FUSO, type Funcao } from "@/comum";
+import type { Area } from "./equipe";
 export type QuemAbre = Funcao | "paciente";
-/** O que aparece na abertura, depois de entrar. Cada função vê só o que de fato acessa. */
-export const PALAVRAS: Record<QuemAbre, string[]> = {
+/** O que aparece na abertura, depois de entrar. Cada pessoa vê só o que de fato acessa. */
+const PALAVRAS: Record<Exclude<QuemAbre, "equipe">, string[]> = {
   nutricionista: ["Pacientes", "Agenda", "Gestão financeira", "Acompanhamento", "Planos alimentares", "Pré-consulta", "Teleconsulta", "Anamnese", "Prontuário", "Exames", "Antropometria", "Gasto energético", "Suplementação", "Receitas", "Questionários", "Diário alimentar", "Monitoramentos", "Evolução", "Gravação da consulta", "Documentos", "Biblioteca", "Programas", "Cobranças", "Assistente", "Equipe", "Espaço do paciente"],
-  secretaria: ["Agenda", "Pacientes", "Consultas", "Cadastro", "Pré-consulta", "Recebimentos", "Cobranças", "Programas", "Retornos", "Lista de espera", "Primeiro contato", "Mensagens"],
-  estagiaria: ["Agenda", "Pacientes", "Anamnese", "Prontuário", "Exames", "Antropometria", "Planos alimentares", "Diário alimentar", "Monitoramentos", "Biblioteca", "Alimentos", "Receitas"],
   paciente: ["Plano alimentar", "Diário", "Chat", "Evolução", "Avaliações", "Exames", "Receitas", "Lista de compras", "Substituições", "Consultas", "Videochamada", "Questionários", "Prescrições", "Materiais", "Água"],
 };
+const DA_AREA: Partial<Record<Area, string[]>> = {
+  agenda: ["Consultas", "Retornos", "Lista de espera"], cadastro: ["Cadastro", "Primeiro contato", "Mensagens"], pre_consulta: ["Pré-consulta"], recebimentos: ["Recebimentos", "Cobranças", "Programas"],
+  anamnese: ["Anamnese", "Questionários"], prontuario: ["Prontuário"], avaliacoes: ["Antropometria", "Gasto energético"], exames: ["Exames"], planos: ["Planos alimentares", "Suplementação"], diario: ["Diário alimentar", "Monitoramentos"],
+  documentos: ["Documentos"], biblioteca: ["Biblioteca", "Alimentos", "Receitas"], assistente: ["Assistente"],
+};
+/** As palavras da equipe saem das chaves ligadas para a pessoa. */
+export const palavrasDe = (d: Pick<DadosAbertura, "funcao" | "liberacoes">) => d.funcao !== "equipe" ? PALAVRAS[d.funcao] : ["Agenda", "Pacientes", "Tarefas", ...(d.liberacoes ?? []).flatMap((a) => DA_AREA[a as Area] ?? [])];
 /** Cada espaço guarda o próprio dia: quem é da equipe e também paciente vê as duas. */
 export const espacoDe = (f: QuemAbre) => (f === "paciente" ? { raiz: "/app", biscoito: "abertura-app", logo: "/api/app/logo?v=" } : { raiz: "/", biscoito: "abertura", logo: "/api/arquivos/" });
-export type DadosAbertura = { funcao: QuemAbre; consultorio: string; logo: string | null; fonte: string };
+export type DadosAbertura = { funcao: QuemAbre; liberacoes?: string[]; consultorio: string; logo: string | null; fonte: string };
 /** Endereços de código e estilo citados numa página. Só arquivos fixos do app: nada de dado de paciente. */
 export const pecasDe = (html: string) => [...new Set(html.match(/\/_next\/static\/[\w./~%()[\]-]+?\.(?:js|css)/g) ?? [])];
 

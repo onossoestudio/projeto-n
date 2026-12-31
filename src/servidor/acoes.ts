@@ -8,7 +8,7 @@ import { FUSO, cpfValido, dataBR, pacientesDoCSV, telefone } from "@/comum";
 import { comoUsuario } from "@/db/conexao";
 import { alterar, caixa, data, id, ler, opcional, traduzir, type Estado } from "./acao";
 import { banco } from "./banco";
-import { abertas, fechadas } from "@/nucleo/equipe";
+import { abertas } from "@/nucleo/equipe";
 import { VERSAO_SIGILO } from "@/nucleo/sigilo";
 import { TIPOS_AUTORIZACAO } from "@/nucleo/termos";
 import { emailLigado, enviarEmail } from "./email";
@@ -33,30 +33,28 @@ export async function convidar(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({
     nome: z.string().trim().min(2, "Informe o nome.").max(120),
     email: z.email("E-mail inválido.").max(254),
-    funcao: z.enum(["secretaria", "estagiaria"]),
     termino: opcional(data),
   }), form);
   if ("erro" in r) return r;
-  if (r.valor.funcao === "estagiaria" && !r.valor.termino) return { erro: "Informe até quando vai o estágio." };
   const codigo = randomBytes(32).toString("base64url");
   try {
     await dados((tx) => tx.query("select app.criar_convite($1, $2, $3, $4, $5, $6, $7)",
-      [r.valor.email, r.valor.funcao, r.valor.termino, createHash("sha256").update(codigo).digest("hex"), r.valor.nome, fechadas(r.valor.funcao, form.getAll("pode").map(String)), abertas(r.valor.funcao, form.getAll("abre").map(String))]));
+      [r.valor.email, "equipe", r.valor.termino, createHash("sha256").update(codigo).digest("hex"), r.valor.nome, [], abertas(form.getAll("abre").map(String))]));
   } catch (e) { return traduzir(e); }
   revalidatePath("/equipe");
   const link = `${process.env.APP_URL}/convite#${codigo}`, quem = await acesso();
   // O convite já existe: se o e-mail falhar, o link na tela continua valendo.
-  const foi = await enviarEmail(r.valor.email, `Convite para a equipe de ${quem.consultorio}`, `Olá, ${r.valor.nome}.\n${quem.nome} convidou você para a equipe de ${quem.consultorio}, como ${NOME_FUNCAO[r.valor.funcao].toLowerCase()}.\nAbra o link em até 7 dias:\n${link}\nUse uma conta com este mesmo e-mail. Se você não esperava este convite, ignore.`, quem.consultorio).then(() => true, () => false);
+  const foi = await enviarEmail(r.valor.email, `Convite para a equipe de ${quem.consultorio}`, `Olá, ${r.valor.nome}.\n${quem.nome} convidou você para a equipe de ${quem.consultorio}.\nAbra o link em até 7 dias:\n${link}\nUse uma conta com este mesmo e-mail. Se você não esperava este convite, ignore.`, quem.consultorio).then(() => true, () => false);
   return { ok: foi && emailLigado() ? "Convite enviado por e-mail. Se preferir, copie o link: ele vale por 7 dias e aparece uma única vez." : "Convite criado. Envie o link só para essa pessoa. Ele vale por 7 dias e aparece uma única vez.", link };
 }
 /** Marca e função para a abertura. Vazio para quem ainda não trabalha em um consultório: essa pessoa segue pelo caminho comum. */
 export async function abertura(): Promise<DadosAbertura | null> {
   const u = await sessao();
   if (!u || (!u.twoFactorEnabled && !(await dispensada(u.id)))) return null;
-  const b = await banco(), a = await comoUsuario(b, { usuarioId: u.id }, async (tx) => (await tx.query<{ consultorio_id: string; consultorio: string; funcao: Funcao }>("select * from app.meus_acessos()")).rows[0]);
+  const b = await banco(), a = await comoUsuario(b, { usuarioId: u.id }, async (tx) => (await tx.query<{ consultorio_id: string; consultorio: string; funcao: Funcao; liberacoes: string[] }>("select * from app.meus_acessos()")).rows[0]);
   if (!a) return null;
   const m = await comoUsuario(b, { usuarioId: u.id, consultorioId: a.consultorio_id }, async (tx) => (await tx.query<{ fonte: string; logo: string | null }>("select fonte, logo_id logo from app.consultorio")).rows[0]);
-  return m ? { funcao: a.funcao, consultorio: a.consultorio, logo: m.logo, fonte: m.fonte } : null;
+  return m ? { funcao: a.funcao, liberacoes: a.liberacoes, consultorio: a.consultorio, logo: m.logo, fonte: m.fonte } : null;
 }
 /** Recebe o código do link ou, para quem já entrou com o e-mail convidado, o id do convite. */
 export async function aceitarConvite(codigo: string, aceitou: boolean): Promise<Estado> {
@@ -311,7 +309,7 @@ export async function registrarTermo(_: Estado, form: FormData): Promise<Estado>
 export async function criarTarefa(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({
     titulo: z.string().trim().min(2, "Escreva a tarefa.").max(160),
-    para: z.enum(["nutricionista", "secretaria", "estagiaria"]),
+    para: z.enum(["nutricionista", "equipe"]),
     paciente: opcional(id), prazo: opcional(data),
   }), form);
   if ("erro" in r) return r;

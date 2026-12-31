@@ -28,11 +28,11 @@ export default async function Consultorio({ children }: { children: ReactNode })
         <main className="pagina">{children}</main>
         <Dicas />
       </div>
-      {permite(a, "assistente") && <Orbe funcao={a.funcao} motor={motor} voz={!!transcricaoLigada()} />}
+      {permite(a, "assistente") && <Orbe nutri={a.funcao === "nutricionista"} cadastra={permite(a, "cadastro")} anexa={permite(a, "prontuario")} motor={motor} voz={!!transcricaoLigada()} />}
       <Busca funcao={a.funcao} restricoes={a.restricoes} liberacoes={a.liberacoes} />
       <Suporte />
       <Avisos />
-      <AberturaDoDia vence={abreHoje(new Date(), biscoitos.get("abertura")?.value)} funcao={a.funcao} consultorio={a.consultorio} logo={marca.logo} fonte={marca.fonte} />
+      <AberturaDoDia vence={abreHoje(new Date(), biscoitos.get("abertura")?.value)} funcao={a.funcao} liberacoes={a.liberacoes} consultorio={a.consultorio} logo={marca.logo} fonte={marca.fonte} />
     </Gravacao>
   );
 }

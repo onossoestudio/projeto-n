@@ -7,11 +7,11 @@ import { MensagemPronta } from "@/componentes/MensagemPronta";
 import { feriado } from "@/nucleo/feriados";
 import { parabens } from "@/nucleo/voz";
 import { aniversarios, type Aniversario } from "@/servidor/atencao";
-import { dados, semEstagiaria } from "@/servidor/contexto";
+import { dados, exigirContato } from "@/servidor/contexto";
 import { vozDe } from "@/servidor/cuidados";
 export const metadata = { title: "Aniversários" };
 export default async function P() {
-  await semEstagiaria();
+  await exigirContato();
   const hoje = dataISO(new Date()), { l, voz } = await dados(async (tx) => ({ l: await aniversarios(tx, hoje, 30), voz: await vozDe(tx) }));
   const feriados = Array.from({ length: 91 }, (_, i) => somarDias(hoje, i)).flatMap((d) => { const f = feriado(d); return f ? [{ d, ...f }] : []; });
   const linha = (a: Aniversario) => <li key={a.id + a.dia} className="linha"><div><Link className="nome" href={`/pacientes/${a.id}`}>{a.nome}</Link><p className="suave">{a.dia === hoje ? "Hoje" : dataBR(a.dia).slice(0, 5)}, faz {a.faz} {a.faz === 1 ? "ano" : "anos"}.{a.telefone && !a.aceita_whatsapp && " Não autorizou contato por WhatsApp."}</p></div>

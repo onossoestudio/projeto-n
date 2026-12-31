@@ -21,9 +21,9 @@ export async function pendenciasDe(tx: Consultavel, quem: Quem): Promise<{ href:
     por(c.recados, "/conversas", "1 mensagem de paciente sem ler", "# mensagens de pacientes sem ler");
     por(c.diario, "/diario?ver=abertos", "1 registro no diário sem resposta", "# registros no diário sem resposta");
     por(c.respondidos, "/monitoramentos", "1 monitoramento respondido", "# monitoramentos respondidos");
-    for (const p of (await tx.query<{ paciente_id: string; n: string }>("select paciente_id, count(*) n from app.encaminhamento where resposta is null group by 1 limit 5")).rows) por(Number(p.n), `/pacientes/${p.paciente_id}`, "1 dúvida da estagiária", "# dúvidas da estagiária");
+    for (const p of (await tx.query<{ paciente_id: string; n: string }>("select paciente_id, count(*) n from app.encaminhamento where resposta is null group by 1 limit 5")).rows) por(Number(p.n), `/pacientes/${p.paciente_id}`, "1 dúvida da equipe", "# dúvidas da equipe");
     for (const p of (await tx.query<{ id: string; paciente_id: string }>("select id, paciente_id from app.plano where estado = 'em_revisao' and arquivado_em is null limit 5")).rows) l.push({ href: `/pacientes/${p.paciente_id}/planos/${p.id}`, texto: "Plano para revisar" });
   }
-  if (quem.funcao === "estagiaria") for (const p of (await tx.query<{ id: string; paciente_id: string }>("select id, paciente_id from app.plano where estado = 'rascunho' and comentario is not null and arquivado_em is null limit 5")).rows) l.push({ href: `/pacientes/${p.paciente_id}/planos/${p.id}`, texto: "Plano devolvido para correção" });
+  if (!nutri && permite(quem, "planos")) for (const p of (await tx.query<{ id: string; paciente_id: string }>("select id, paciente_id from app.plano where estado = 'rascunho' and comentario is not null and arquivado_em is null limit 5")).rows) l.push({ href: `/pacientes/${p.paciente_id}/planos/${p.id}`, texto: "Plano devolvido para correção" });
   return l;
 }

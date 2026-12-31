@@ -13,7 +13,8 @@ type L = { id: string; tipo: "entrada" | "saida"; descricao: string; valor: stri
 type F = { id: string; nome: string; valor: string; vencimento: string; fim: string | null; categoria: string | null };
 const vizinho = (m: string, n: number) => { const [a, b] = m.split("-").map(Number) as [number, number]; return new Date(Date.UTC(a, b - 1 + n, 1)).toISOString().slice(0, 7); };
 export default async function Mes({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
-  if (!permite(await acesso(), "recebimentos")) redirect("/gestao/retornos");
+  const q = await acesso();
+  if (!permite(q, "recebimentos")) redirect(permite(q, "agenda") ? "/gestao/retornos" : "/gestao/aniversarios");
   const hoje = dataISO(new Date()), pedido = (await searchParams).mes ?? "";
   const mes = /^20\d{2}-(0[1-9]|1[0-2])$/.test(pedido) ? pedido : hoje.slice(0, 7), dia1 = `${mes}-01`;
   const d = await dados(async (tx, quem) => {

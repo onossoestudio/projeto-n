@@ -7,7 +7,7 @@ export type Cuidado = { alergias: Alergia[]; sem_alergia: boolean; sem_peso: boo
 export const SEM_CUIDADO: Cuidado = { alergias: [], sem_alergia: false, sem_peso: false, observar: "", medicamentos: [], sem_medicamento: false };
 export const LIMITE = "A lista é curta e não cobre tudo. Não substitui a bula nem quem prescreveu o remédio.";
 export const Fonte = ({ id }: { id: keyof typeof FONTES }) => <a className="suave" href={FONTES[id][1]} target="_blank" rel="noopener noreferrer">Fonte: {FONTES[id][0]}</a>;
-/** Alergias, remédios e o combinado sobre peso. Só a nutricionista muda; a estagiária lê. */
+/** Alergias, remédios e o combinado sobre peso. Só a nutricionista muda; a equipe lê. */
 export function Cuidados({ paciente, c, nutri, naAnamnese }: { paciente: string; c: Cuidado; nutri: boolean; naAnamnese: string | null }) {
   const falta = !c.alergias.length && !c.sem_alergia, ids = new Set(c.alergias.map((a) => a.id)), dicas = orientacoesDe(c.medicamentos), semRegra = c.medicamentos.filter((m) => !conhecido(m));
   return <section className="cartela" id="cuidados"><h2>Alergias e cuidados</h2>

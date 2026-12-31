@@ -1,4 +1,4 @@
-import { permite, type Area, type DaEquipe, type Quem } from "./equipe";
+import { permite, type Area, type Quem } from "./equipe";
 /** O que vai para a Lixeira. "apaga": pode sair de vez, porque não é registro clínico. */
 export const LIXEIRA: Record<string, { rotulo: string; titulo: string; paciente: boolean; apaga?: boolean; icone: string; quando?: string; volta?: string }> = {
   paciente: { rotulo: "Paciente", titulo: "x.nome", paciente: false, icone: "paciente", quando: "excluido_em",
@@ -20,11 +20,8 @@ export const LIXEIRA: Record<string, { rotulo: string; titulo: string; paciente:
   grupo_equivalente: { rotulo: "Lista de equivalentes", titulo: "x.nome", paciente: false, icone: "grupo" },
   programa: { rotulo: "Serviço", titulo: "x.nome", paciente: false, icone: "programa" },
 };
-/** O que cada função devolve da Lixeira: só o que ela mesma já pode mudar. Apagar de vez é da nutricionista. */
-const DA_EQUIPE: Record<DaEquipe, Record<string, Area>> = {
-  secretaria: { paciente: "cadastro", conversa: "assistente" },
-  estagiaria: { plano: "planos", avaliacao: "avaliacoes", calculo_energetico: "avaliacoes", coleta: "exames", receita: "biblioteca", alimento: "biblioteca", grupo_equivalente: "biblioteca", conversa: "assistente" },
-};
-export const naLixeiraDe = (q: Quem): string[] => q.funcao === "nutricionista" ? Object.keys(LIXEIRA) : !permite(q, "lixeira") ? [] : Object.entries(DA_EQUIPE[q.funcao]).filter(([, a]) => permite(q, a)).map(([t]) => t);
+/** O que a equipe devolve da Lixeira: só o que ela mesma já pode mudar. Apagar de vez é da nutricionista. */
+const DA_EQUIPE: Record<string, Area> = { paciente: "cadastro", plano: "planos", avaliacao: "avaliacoes", calculo_energetico: "avaliacoes", coleta: "exames", receita: "biblioteca", alimento: "biblioteca", grupo_equivalente: "biblioteca", conversa: "assistente" };
+export const naLixeiraDe = (q: Quem): string[] => q.funcao === "nutricionista" ? Object.keys(LIXEIRA) : !permite(q, "lixeira") ? [] : Object.entries(DA_EQUIPE).filter(([, a]) => permite(q, a)).map(([t]) => t);
 /** Uma lista só, da exclusão mais nova para a mais antiga. */
 export const sqlLixeira = (tabelas: string[]) => `select * from (${tabelas.map((t) => { const d = LIXEIRA[t]!; return `select '${t}' tabela, x.id, ${d.titulo} titulo, ${d.paciente ? "p.nome" : "null::text"} paciente, x.${d.quando ?? "arquivado_em"} em from app.${t} x${d.paciente ? " left join app.paciente p on p.id = x.paciente_id" : ""} where x.${d.quando ?? "arquivado_em"} is not null`; }).join(" union all ")}) l order by em desc limit 500`;

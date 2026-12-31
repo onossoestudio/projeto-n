@@ -7,7 +7,7 @@ import { banco } from "./banco";
 import { login } from "./login";
 
 import type { Funcao } from "@/comum";
-import { permite, type Area } from "@/nucleo/equipe";
+import { falaCom, permite, type Area } from "@/nucleo/equipe";
 export { NOME_FUNCAO, type Funcao } from "@/comum";
 
 export const sessao = cache(async () => {
@@ -56,5 +56,5 @@ export async function dados<T>(tarefa: (tx: Consultavel, quem: Awaited<ReturnTyp
 }
 /** O banco já recusa o que está fechado para a pessoa; a tela nem abre. */
 export async function exigir(area: Area) { if (!permite(await acesso(), area)) notFound(); }
-/** Contato com paciente é da nutricionista e da secretária, mesmo quando a estagiária cuida das cobranças. */
-export async function semEstagiaria() { if ((await acesso()).funcao === "estagiaria") notFound(); }
+/** Falar com paciente pede agenda, cadastro ou pré-consulta. Quem só cuida das cobranças não entra. */
+export async function exigirContato() { if (!falaCom(await acesso())) notFound(); }

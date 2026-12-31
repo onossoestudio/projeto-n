@@ -56,6 +56,6 @@ function Alterar({ p }: { p: NaLista }) {
     <div className="par"><label className="campo">Telefone<Telefone name="telefone" defaultValue={p.telefone ? telefoneBR(p.telefone) : ""} /></label><label className="campo">E-mail<input name="email" type="email" maxLength={254} defaultValue={d.email ?? ""} /></label></div>
     <label className="campo">Anotação administrativa<textarea name="anotacao_administrativa" rows={2} maxLength={2000} defaultValue={d.anotacao_administrativa ?? ""} /><small>A secretária lê. Não escreva dado de saúde.</small></label>
     <label className="marcar"><input type="checkbox" name="aceita_whatsapp" defaultChecked={d.aceita_whatsapp} /><span>Autoriza contato por WhatsApp</span></label>
-    <label className="marcar"><input type="checkbox" name="recusa_estagiaria" defaultChecked={d.recusa_estagiaria} /><span>Não quer participação de estagiária</span></label>
+    <label className="marcar"><input type="checkbox" name="recusa_estagiaria" defaultChecked={d.recusa_estagiaria} /><span>Não quer a equipe no atendimento</span></label>
     <Link href={`/pacientes/${p.id}/cadastro`}>CPF, endereço, etiquetas e termos</Link></Formulario>;
 }

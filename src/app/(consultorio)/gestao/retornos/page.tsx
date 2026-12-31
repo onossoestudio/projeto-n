@@ -8,10 +8,10 @@ import { concluirTarefa } from "@/servidor/acoes";
 import { motivosDe, naPrimeiraSemana, quemChamar } from "@/servidor/atencao";
 import { vozDe } from "@/servidor/cuidados";
 import { adiarRetorno } from "@/servidor/acoes-gestao";
-import { dados, semEstagiaria } from "@/servidor/contexto";
+import { dados, exigir } from "@/servidor/contexto";
 export const metadata = { title: "Retornos" };
 export default async function Retornos() {
-  await semEstagiaria();
+  await exigir("agenda");
   const hoje = dataISO(new Date());
   const { lista, novos, voz } = await dados(async (tx) => ({ lista: await quemChamar(tx, hoje), voz: await vozDe(tx), novos: await naPrimeiraSemana(tx, hoje) }));
   return (<>

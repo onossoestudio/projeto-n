@@ -65,3 +65,9 @@ describe("Prescrição", () => {
     expect(emBranco("orientacao", "Orientação", { ...VAZIA, texto: "Comer devagar" })).toBe(false);
   });
 });
+
+it("data fora de um ano possível não vale: o banco recusaria a semana seguinte a 9999", async () => {
+  const { dataValida } = await import("../src/comum");
+  for (const d of ["9999-12-31", "0000-00-00", "2026-02-31", "2200-01-01", "2026-13-45", "", null]) expect(dataValida(d), String(d)).toBe(false);
+  for (const d of ["1899-12-31", "2026-12-31", "2028-02-29", "2199-12-31"]) expect(dataValida(d), d).toBe(true);
+});

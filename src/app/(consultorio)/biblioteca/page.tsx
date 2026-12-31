@@ -1,3 +1,4 @@
+import { permite } from "@/nucleo/equipe";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
@@ -12,7 +13,7 @@ const PARTES: [string, Parte[]][] = [
   ["Avaliação", [["anamnese", "Anamneses", "Começam uma anamnese na ficha", "tipo/anamnese"], ["pre_consulta", "Pré-consulta", "Vão por link para a pessoa", "tipo/pre_consulta"], ["questionario", "Questionários", "Na ficha ou por link, com pontuação", "tipo/questionario"]]],
 ];
 export default async function P() {
-  const d = await dados(async (tx, q) => q.funcao === "secretaria" ? null : { nutri: q.funcao === "nutricionista", n: Object.fromEntries((await tx.query<{ tipo: string; n: number }>(`select case when tipo in ('manipulado', 'fitoterapico') then 'suplemento' else tipo end tipo, count(*)::int n from app.modelo where arquivado_em is null group by 1
+  const d = await dados(async (tx, q) => !permite(q, "biblioteca") ? null : { nutri: q.funcao === "nutricionista", n: Object.fromEntries((await tx.query<{ tipo: string; n: number }>(`select case when tipo in ('manipulado', 'fitoterapico') then 'suplemento' else tipo end tipo, count(*)::int n from app.modelo where arquivado_em is null group by 1
     union all select 'receita', count(*)::int from app.receita where arquivado_em is null union all select 'grupo', count(*)::int from app.grupo_equivalente where arquivado_em is null union all select 'alimento', count(*)::int from app.alimento where arquivado_em is null`)).rows.map((x) => [x.tipo, x.n])) as Record<string, number> });
   if (!d) redirect("/biblioteca/tipo/mensagem");
   return <>

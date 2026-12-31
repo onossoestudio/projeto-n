@@ -1,13 +1,13 @@
 import { FUSO } from "@/comum";
 import { Cabeca } from "@/componentes/Cabeca";
 import { Fichas, type NaLista } from "@/componentes/Fichas";
-import { permite } from "@/nucleo/equipe";
+import { falaCom, permite } from "@/nucleo/equipe";
 import { dados } from "@/servidor/contexto";
 export const metadata = { title: "Pacientes" };
 export default async function Pacientes({ searchParams }: { searchParams: Promise<{ busca?: string; arquivados?: string; novo?: string }> }) {
   const p = await searchParams;
   const d = await dados(async (tx, quem) => {
-    const pode = permite(quem, "cadastro"), contato = quem.funcao !== "estagiaria";
+    const pode = permite(quem, "cadastro"), contato = falaCom(quem) || permite(quem, "recebimentos");
     return { pode, contato, exclui: quem.funcao === "nutricionista", lista: (await tx.query<NaLista>(
       `select p.id, p.nome, p.tags, extract(year from age(p.nascimento))::int idade, p.arquivado_em is not null arquivado, case when $2::boolean then p.telefone end telefone,
          case when $3::boolean then jsonb_build_object('como_chamar', p.como_chamar, 'nascimento', p.nascimento, 'sexo', p.sexo, 'email', p.email,

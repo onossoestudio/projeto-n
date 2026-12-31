@@ -13,14 +13,14 @@ export const metadata = { title: "Preparo da consulta" };
 const plural = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
 /** O que mudou desde a última consulta, em uma tela. Cada parte só é lida por quem tem acesso a ela. */
 export default async function Preparo({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params, { p, clinica, nutri, pode } = await ficha(id), hoje = dataISO(new Date());
-  if (!clinica) notFound();
+  const { id } = await params, { p, le, cuida, pode } = await ficha(id), hoje = dataISO(new Date());
+  if (!le) notFound();
   const d = await dados(async (tx) => {
     const um = async <T extends Record<string, unknown>>(ok: boolean, sql: string, v: unknown[] = [id]) => (ok ? (await tx.query<T>(sql, v)).rows : []);
     const ultima = (await um<{ dia: string; tipo: string }>(true, "select (inicio at time zone $2)::date::text dia, tipo from app.consulta where paciente_id = $1 and situacao = 'realizada' and (inicio at time zone $2)::date < $3::date order by inicio desc limit 1", [id, FUSO, hoje]))[0];
     const proxima = (await um<{ inicio: Date; tipo: string; online: boolean }>(true, "select inicio, tipo, modalidade = 'online' online from app.consulta where paciente_id = $1 and situacao in ('agendada', 'confirmada') and fim > now() order by inicio limit 1"))[0];
     const desde = ultima?.dia ?? "1900-01-01", des = [id, desde];
-    return { ultima, proxima, cuidado: await cuidadoDe(tx, id),
+    return { ultima, proxima, cuidado: cuida ? await cuidadoDe(tx, id) : null,
       registro: (await um<{ id: string; data: string; conduta: string; retomar: string }>(pode("prontuario"), "select id, data::text, conduta, retomar from app.registro_clinico where paciente_id = $1 and data < $2::date order by data desc, criado_em desc limit 1", [id, hoje]))[0],
       avaliacoes: await um<{ id: string; data: string; medidas: Record<string, number>; metodo: string; protocolo: string | null; gordura: string | null }>(pode("avaliacoes"), "select id, data::text, medidas, metodo, protocolo, gordura from app.avaliacao where paciente_id = $1 and arquivado_em is null and metodo <> 'foto' order by data desc, criado_em desc limit 2"),
       coletas: await um<{ id: string; data: string; laboratorio: string | null; resultados: Resultado[] }>(pode("exames"), "select id, data::text, laboratorio, resultados from app.coleta where paciente_id = $1 and arquivado_em is null and (criado_em at time zone 'America/Sao_Paulo')::date >= $2::date order by data desc limit 3", des),
@@ -30,7 +30,7 @@ export default async function Preparo({ params }: { params: Promise<{ id: string
       respostas: await um<{ id: string; titulo: string; data: string; tipo: string }>(pode("anamnese"), "select id, titulo, data::text, tipo from app.formulario where paciente_id = $1 and arquivado_em is null and (criado_em at time zone 'America/Sao_Paulo')::date >= $2::date order by data desc limit 5", des),
       plano: (await um<{ id: string; nome: string; em: string }>(pode("planos"), "select id, nome, (liberado_em at time zone 'America/Sao_Paulo')::date::text em from app.plano where paciente_id = $1 and liberado_em is not null and arquivado_em is null order by liberado_em desc limit 1"))[0],
       tarefas: await um<{ id: string; titulo: string }>(true, "select id, titulo from app.tarefa where paciente_id = $1 and concluida_em is null order by prazo nulls last limit 6"),
-      programa: (await um<{ nome: string; fim: string; saldo: number }>(nutri, "select x.nome, x.fim::text, x.consultas - (select count(*) from app.programa_uso u where u.programa_paciente_id = x.id)::int saldo from app.programa_paciente x where x.paciente_id = $1 and x.encerrado_em is null and x.fim >= $2::date order by x.fim limit 1", [id, hoje]))[0] };
+      programa: (await um<{ nome: string; fim: string; saldo: number }>(pode("recebimentos"), "select x.nome, x.fim::text, x.consultas - (select count(*) from app.programa_uso u where u.programa_paciente_id = x.id)::int saldo from app.programa_paciente x where x.paciente_id = $1 and x.encerrado_em is null and x.fim >= $2::date order by x.fim limit 1", [id, hoje]))[0] };
   });
   const base = `/pacientes/${id}`, par = [...d.avaliacoes].reverse().map((a): Avaliada => ({ ...a, gordura: a.gordura === null ? null : Number(a.gordura) }));
   const mudou = par.length === 2 ? parear(montarQuadro(par, CAMPOS, []), 0, 1) : null, atual = d.avaliacoes[0], linhas = (mudou?.linhas ?? []).filter((l) => l.diferenca !== 0);
@@ -52,10 +52,10 @@ export default async function Preparo({ params }: { params: Promise<{ id: string
         {!!d.envios?.total && <p className="suave">Monitoramento: {d.envios.respondidos} de {d.envios.total} respondidos.</p>}</section>}
       {pode("exames") && <section className="cartela"><div className="linha titulo"><h2>Exames</h2><Link href={`${base}/exames`}>Ver tudo</Link></div>
         {d.coletas.length ? <ul className="lista">{d.coletas.map((x) => { const f = fora(x); return <li key={x.id}><Link className="nome" href={`${base}/exames?coleta=${x.id}`}>{x.laboratorio ?? "Coleta"}, {dataBR(x.data)}</Link><p className="suave">{f.length ? `Fora da faixa do laudo: ${f.slice(0, 6).map((r) => `${r.nome} ${r.valor !== null ? num(r.valor, 2) : r.texto} ${r.unidade}`.trim()).join("; ")}${f.length > 6 ? ` e mais ${f.length - 6}` : ""}.` : "Tudo dentro da faixa do laudo."}</p></li>; })}</ul> : <p className="vazio">Nenhum exame novo.</p>}</section>}
-      <section className="cartela"><div className="linha titulo"><h2>Atenção</h2><Link href={`${base}#cuidados`}>Abrir cuidados</Link></div>
+      {cuida && <section className="cartela"><div className="linha titulo"><h2>Atenção</h2><Link href={`${base}#cuidados`}>Abrir cuidados</Link></div>
         <dl className="mudancas"><div><dt>Alergias</dt><dd>{c?.alergias.length ? c.alergias.map((a) => a.nome).join(", ") : c?.sem_alergia ? "Nenhuma conhecida" : "Não informadas"}</dd></div>
           <div><dt>Remédios em uso</dt><dd>{remedios.length ? remedios.map((m) => m.nome).join(", ") : c?.sem_medicamento ? "Nenhum" : "Não informados"}</dd></div>{c?.observar && <div><dt>Observar</dt><dd>{c.observar}</dd></div>}</dl>
-        {lembretes.length > 0 && <ul className="itens suave">{lembretes.map((l) => <li key={l.remedio + l.texto}><b>{l.remedio}:</b> {l.texto}</li>)}</ul>}</section>
+        {lembretes.length > 0 && <ul className="itens suave">{lembretes.map((l) => <li key={l.remedio + l.texto}><b>{l.remedio}:</b> {l.texto}</li>)}</ul>}</section>}
       {(d.plano || d.programa || d.respostas.length > 0 || d.tarefas.length > 0) && <section className="cartela"><h2>Acompanhamento</h2><ul className="lista">
         {d.plano && <li><Link className="nome" href={`${base}/planos/${d.plano.id}`}>{d.plano.nome}</Link><p className="suave">Plano liberado em {dataBR(d.plano.em)}</p></li>}
         {d.programa && <li><Link className="nome" href={`${base}/programa`}>{d.programa.nome}</Link><p className="suave">Vai até {dataBR(d.programa.fim)}, {plural(Math.max(0, d.programa.saldo), "consulta no saldo", "consultas no saldo")}</p></li>}

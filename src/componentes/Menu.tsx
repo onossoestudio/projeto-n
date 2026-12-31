@@ -6,21 +6,20 @@ import { Bell, BookOpen, CalendarDays, Camera, ClipboardPen, Compass, Download, 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NOME_FUNCAO, iniciaisDe, type Funcao } from "@/comum";
-import { permite, type Area, type Quem } from "@/nucleo/equipe";
+import { falaCom, permite, type Area, type Quem } from "@/nucleo/equipe";
 import { abrirBusca } from "./Busca";
 import { conta } from "./cliente-login";
 import { SeloGravacao } from "./Gravacao";
 import { Suspenso } from "./Janela";
 import { abrirAssistente } from "./Orbe";
-import { virarTema } from "./virar";
+import { trocarTema } from "./virar";
 
 type Item = [href: string, nome: string, Icone: LucideIcon];
 const INICIO: Item = ["/", "Início", Home], AGENDA: Item = ["/agenda", "Agenda", CalendarDays], PACIENTES: Item = ["/pacientes", "Pacientes", UserRound], BIBLIOTECA: Item = ["/biblioteca", "Biblioteca", BookOpen], GESTAO: Item = ["/gestao", "Gestão", Wallet];
 const DIARIO: Item = ["/diario", "Diário", Camera], MONITOR: Item = ["/monitoramentos", "Monitoramentos", ListChecks], ASSISTENTE: Item = ["/assistente", "Assistente", MessageSquare];
 const ITENS: Record<Funcao, Item[]> = {
   nutricionista: [INICIO, AGENDA, PACIENTES, ["/pre-consulta", "Pré-consulta", ClipboardPen], ["/conversas", "Chat", MessagesSquare], DIARIO, MONITOR, BIBLIOTECA, ["/aplicativo", "Aplicativo", Smartphone], ["/personalizacao", "Personalização", Palette], ["/pacientes/importar", "Importar dados", Upload], GESTAO, ASSISTENTE],
-  secretaria: [INICIO, AGENDA, PACIENTES, DIARIO, MONITOR, GESTAO, ASSISTENTE],
-  estagiaria: [INICIO, AGENDA, PACIENTES, DIARIO, MONITOR, BIBLIOTECA, GESTAO, ASSISTENTE],
+  equipe: [INICIO, AGENDA, PACIENTES, DIARIO, MONITOR, BIBLIOTECA, GESTAO, ASSISTENTE],
 };
 const AREA_DO_ITEM: Record<string, Area> = { "/diario": "diario", "/monitoramentos": "diario", "/biblioteca": "biblioteca", "/assistente": "assistente" };
 /** O item mais específico que combina com a rota. A ficha pertence ao Início, ou a Pacientes, para quem tem esse item. */
@@ -30,7 +29,7 @@ function ativo(itens: Item[], rota: string) {
 }
 export type Pendencia = { href: string; texto: string };
 export function Topo({ funcao, restricoes, liberacoes, consultorio, logo, nome, pendencias, vistos }: Quem & { vistos?: string; consultorio: string; logo: string | null; nome: string; pendencias: Pendencia[] }) {
-  const rota = usePathname(), quem = { funcao, restricoes, liberacoes }, itens = ITENS[funcao].filter(([h]) => { const a = h === "/gestao" && funcao === "estagiaria" ? "recebimentos" : AREA_DO_ITEM[h]; return !a || permite(quem, a); }), aqui = ativo(itens, rota), nutri = funcao === "nutricionista";
+  const rota = usePathname(), quem = { funcao, restricoes, liberacoes }, itens = ITENS[funcao].filter(([h]) => { if (h === "/gestao") return falaCom(quem) || permite(quem, "recebimentos"); const a = AREA_DO_ITEM[h]; return !a || permite(quem, a); }), aqui = ativo(itens, rota), nutri = funcao === "nutricionista";
   const elo = ([href, texto, Icone]: Item) => <Link key={href} href={href} aria-current={href === aqui ? "page" : undefined} title={texto} aria-label={texto}><Icone size={16} aria-hidden /><span>{texto}</span></Link>;
   // Um clique no sino zera o número. Ele volta só quando chega algo novo.
   const eu = `${funcao}|${consultorio}|${nome}`, [visto, setVisto] = useState(vistos), novos = naoVistos(eu, pendencias, visto);
@@ -54,13 +53,6 @@ export function Topo({ funcao, restricoes, liberacoes, consultorio, logo, nome, 
     <nav className="menu principal" aria-label="Principal, celular">{itens.slice(0, itens.length > 5 ? 4 : 5).map(elo)}
       {itens.length > 5 && <Suspenso rotulo="Mais" classe={itens.slice(4).some(([h]) => h === aqui) ? "mais atual" : "mais"} botao={<><Ellipsis size={16} aria-hidden /><span>Mais</span></>}><div className="menu">{itens.slice(4).map(elo)}</div></Suspenso>}</nav>
   </>;
-}
-function trocarTema() {
-  const r = document.documentElement;
-  const escuro = r.dataset.tema ? r.dataset.tema === "escuro" : matchMedia("(prefers-color-scheme: dark)").matches;
-  const novo = escuro ? "claro" : "escuro";
-  virarTema(() => { r.dataset.tema = novo; });
-  document.cookie = `tema=${novo}; path=/; max-age=31536000; samesite=lax`;
 }
 function esconder() {
   const r = document.documentElement, liga = r.dataset.privado !== "sim";

@@ -10,7 +10,7 @@ import { ficha } from "@/servidor/ficha";
 
 export default async function LayoutFicha({ params, children }: { params: Promise<{ id: string }>; children: ReactNode }) {
   const { id } = await params;
-  const { p, funcao, pode, clinica, nutri, le, cuida } = await ficha(id);
+  const { p, pode, nutri, le, cuida } = await ficha(id);
   const d = await dados(async (tx) => {
     await tx.query("select app.registrar_leitura($1)", [id]);
     return {
@@ -24,12 +24,12 @@ export default async function LayoutFicha({ params, children }: { params: Promis
   if (!le) return <div data-ficha>{children}</div>;
   const se = (ok: boolean, ...l: ItemMenu[]) => (ok ? l : []), fertil = p.sexo !== "masculino" && (p.idade ?? 20) >= 10 && (p.idade ?? 20) < 60;
   const grupos: [string, ItemMenu[]][] = [
-    ["Cadastro", [...(clinica ? [] : [["", "Contato e agenda", "consultas"] as ItemMenu]), ...se(nutri || (!clinica && pode("cadastro")), ["cadastro", "Dados cadastrais"]), ...se(clinica, ["agenda", "Agenda"]), ...se(!clinica || pode("recebimentos"), ["programa", "Serviços e pagamentos"])]],
-    ["Atendimento", [...se(clinica, ["", "Consultas", "consultas"], ["preparo", "Preparo da consulta", "prepara"]), ...se(pode("anamnese"), ["anamnese", "Anamnese"], ["questionarios", "Questionários"]), ...se(pode("prontuario"), ["prontuario", "Prontuário"]), ...se(nutri, ["gravacoes", "Gravações"]), ["linha", "Linha do tempo"], ...se(pode("assistente"), ["assistente", "Assistente"])]],
+    ["Cadastro", [...se(pode("cadastro"), ["cadastro", "Dados cadastrais"]), ["agenda", "Agenda"], ...se(pode("recebimentos") || pode("cadastro"), ["programa", pode("recebimentos") ? "Serviços e pagamentos" : "Família"])]],
+    ["Atendimento", [["", "Consultas", "consultas"], ["preparo", "Preparo da consulta", "prepara"], ...se(pode("anamnese"), ["anamnese", "Anamnese"], ["questionarios", "Questionários"]), ...se(pode("prontuario"), ["prontuario", "Prontuário"]), ...se(nutri, ["gravacoes", "Gravações"]), ["linha", "Linha do tempo"], ...se(pode("assistente"), ["assistente", "Assistente"])]],
     ["Avaliação", [...se(pode("avaliacoes") && fertil, ["gestacao", "Gestação"]), ...se(pode("avaliacoes"), ["avaliacoes", "Avaliação física"], ["calculo", "Cálculo energético"]), ...se(pode("exames"), ["exames", "Exames"]), ...se(nutri, ["relatorio", "Relatório de evolução"])]],
     ["Plano", se(pode("planos"), ["planos", "Prescrição alimentar"], ["suplementacao", "Suplementação"], ["orientacoes", "Orientações"])],
     ["Aplicativo", [...se(nutri, ["conversa", "Chat"]), ...se(pode("diario"), ["diario", "Diário"], ["monitoramento", "Monitoramento"]), ...se(nutri, ["aplicativo", "Acesso e entregas"])]],
-    ["Arquivos", [...se(pode("documentos"), ["documentos", "Documentos"]), ...se(clinica, ["arquivos", "Anexos e fotos"]), ...se(!clinica && (pode("avaliacoes") || pode("exames")), ["arquivos", "Fotos e laudos"])]],
+    ["Arquivos", [...se(pode("documentos"), ["documentos", "Documentos"]), ...se(pode("prontuario") || pode("avaliacoes") || pode("exames"), ["arquivos", "Anexos e fotos"])]],
   ];
   const alergias = d.cuidado?.alergias ?? [];
   return (

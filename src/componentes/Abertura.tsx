@@ -1,7 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PALAVRAS, abreHoje, espacoDe, diaDaAbertura, partesDaLogo, pecasDe, type DadosAbertura } from "@/nucleo/abertura";
+import { palavrasDe, abreHoje, espacoDe, diaDaAbertura, partesDaLogo, pecasDe, type DadosAbertura } from "@/nucleo/abertura";
 
 /** `silhueta`: a marca vira uma cor só, para aparecer no fundo claro ou escuro. `placa`: imagem sem transparência. */
 type Marca = { src: string; razao: number; silhueta: boolean; placa: boolean };
@@ -143,7 +143,7 @@ export function Abertura() {
         </div>
         <div className="abertura-sombra" />
       </div>
-      <ul className="abertura-tags" ref={tags} aria-hidden>{PALAVRAS[cena.funcao].map((p) => <li key={p}>{p}</li>)}</ul>
+      <ul className="abertura-tags" ref={tags} aria-hidden>{palavrasDe(cena).map((p) => <li key={p}>{p}</li>)}</ul>
     </div>
   );
 }

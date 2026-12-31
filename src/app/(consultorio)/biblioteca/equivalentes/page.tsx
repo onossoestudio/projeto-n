@@ -1,3 +1,4 @@
+import { permite } from "@/nucleo/equipe";
 import { Layers } from "lucide-react";
 import { notFound } from "next/navigation";
 import { AcaoItem } from "@/componentes/AcaoItem";
@@ -7,7 +8,7 @@ import { Prontos } from "@/componentes/Prontos";
 import { dados } from "@/servidor/contexto";
 export const metadata = { title: "Grupos equivalentes" };
 export default async function P() {
-  const r = await dados(async (tx, q) => q.funcao === "secretaria" ? null : { nutri: q.funcao === "nutricionista", l: (await tx.query<{ id: string; nome: string }>("select id, nome from app.grupo_equivalente where arquivado_em is null order by nome")).rows });
+  const r = await dados(async (tx, q) => !permite(q, "biblioteca") ? null : { nutri: q.funcao === "nutricionista", l: (await tx.query<{ id: string; nome: string }>("select id, nome from app.grupo_equivalente where arquivado_em is null order by nome")).rows });
   if (!r) notFound();
   const { l, nutri } = r;
   const novo = <AcaoItem tipo="principal" botao="Novo grupo" fazer={{ que: "criar", tabela: "grupo_equivalente", paciente: null, ir: "/biblioteca/equivalentes", campos: { nome: "Novo grupo", itens: [] } }} />;

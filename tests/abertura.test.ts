@@ -1,5 +1,6 @@
+import { ATENDIMENTO, RECEPCAO } from "./papeis";
 import { describe, expect, it } from "vitest";
-import { PALAVRAS, abreHoje, diaDaAbertura, partesDaLogo, pecasDe } from "@/nucleo/abertura";
+import { abreHoje, diaDaAbertura, palavrasDe, partesDaLogo, pecasDe } from "@/nucleo/abertura";
 /** Desenho de teste: cada bloco é [x, y, largura, altura]. */
 const desenho = (...b: [number, number, number, number][]) => (x: number, y: number) => b.some(([a, c, w, h]) => x >= a && x < a + w && y >= c && y < c + h);
 describe("abertura", () => {
@@ -10,10 +11,12 @@ describe("abertura", () => {
     expect(partesDaLogo(desenho([10, 10, 70, 70]), 96, 96)!.simbolo).toBeNull();
     expect(partesDaLogo(() => false, 96, 96)).toBeNull();
   });
-  it("a secretária não vê palavra de área clínica nem a estagiária de dinheiro", () => {
-    expect(PALAVRAS.secretaria.filter((p) => /anamnese|prontu|exame|plano|diário|antropo|assistente/i.test(p))).toEqual([]);
-    expect(PALAVRAS.estagiaria.filter((p) => /cobran|financ|receb|assistente/i.test(p))).toEqual([]);
-    for (const l of Object.values(PALAVRAS)) expect(new Set(l).size).toBe(l.length);
+  it("as palavras da equipe seguem as chaves, sem repetir", () => {
+    const de = (...liberacoes: string[]) => palavrasDe({ funcao: "equipe", liberacoes });
+    expect(de(...RECEPCAO).filter((p) => /anamnese|prontu|exame|plano|diário|antropo|assistente/i.test(p))).toEqual([]);
+    expect(de(...ATENDIMENTO).filter((p) => /cobran|receb|assistente/i.test(p))).toEqual([]);
+    expect(de()).toEqual(["Agenda", "Pacientes", "Tarefas"]);
+    for (const l of [de(...RECEPCAO, ...ATENDIMENTO, "documentos", "assistente"), palavrasDe({ funcao: "nutricionista" }), palavrasDe({ funcao: "paciente" })]) expect(new Set(l).size).toBe(l.length);
   });
   it("toca uma vez por dia, das 06:00 em diante, no horário de Brasília", () => {
     const em = (h: string) => new Date(`2026-12-30T${h}:00-03:00`);

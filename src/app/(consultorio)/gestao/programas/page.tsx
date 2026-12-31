@@ -5,9 +5,10 @@ import { BotaoJanela } from "@/componentes/Janela";
 import { FormServico } from "@/componentes/Servicos";
 import { SQL_SERVICOS, resumoServico, type Servico } from "@/nucleo/servicos";
 import { arquivarPrograma } from "@/servidor/acoes-gestao";
-import { dados } from "@/servidor/contexto";
+import { dados, exigir } from "@/servidor/contexto";
 export const metadata = { title: "Serviços e programas" };
 export default async function Programas() {
+  await exigir("recebimentos");
   const d = await dados(async (tx, q) => { const nutri = q.funcao === "nutricionista"; return { nutri,
     lista: (await tx.query<Servico>(SQL_SERVICOS)).rows,
     // Soma o que veio de contratação e o que veio de consulta avulsa marcada na agenda.

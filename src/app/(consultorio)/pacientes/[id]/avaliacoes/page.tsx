@@ -17,7 +17,7 @@ export const metadata = { title: "Avaliação física" };
 type L = { id: string; data: string; medidas: Medidas; metodo: Metodo; protocolo: string | null; gordura: string | null };
 const delta = (a: number, b: number, c = 1) => { const d = a - b; return `${d > 0 ? "+" : ""}${num(d, c)}`; };
 export default async function P({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ comparar?: string }> }) {
-  const { id } = await params, { comparar } = await searchParams, { p, pode, nutri, clinica } = await ficha(id);
+  const { id } = await params, { comparar } = await searchParams, { p, pode, nutri } = await ficha(id);
   if (!pode("avaliacoes")) notFound();
   const l = await dados(async (tx) => (await tx.query<L>("select id, data::text, medidas, metodo, protocolo, gordura from app.avaliacao where paciente_id = $1 and arquivado_em is null order by data desc, criado_em desc", [id])).rows);
   const x = (d: string) => Date.parse(`${d}T12:00:00Z`), serie = (f: (a: L) => number | null | undefined): Ponto[] => l.flatMap((a) => { const y = f(a); return y ? [{ x: x(a.data), y, rotulo: dataBR(a.data) }] : []; }).reverse();
@@ -25,15 +25,15 @@ export default async function P({ params, searchParams }: { params: Promise<{ id
   const iguais = atual && outra && comparavel(atual, outra);
   // Só liga no gráfico as medidas feitas do mesmo jeito que a mais recente.
   const mesmas = (a: L) => (atual && comparavel(a, atual) && a.gordura ? Number(a.gordura) : null);
-  const ler = clinica && <BotaoJanela botao="Ler laudo ou foto" classe="botao discreto" sobre="Avaliação física" titulo="Ler de um laudo ou foto"><LerArquivo que="laudo" paciente={id} ir={`/pacientes/${id}/avaliacoes`} />
+  const ler = <BotaoJanela botao="Ler laudo ou foto" classe="botao discreto" sobre="Avaliação física" titulo="Ler de um laudo ou foto"><LerArquivo que="laudo" paciente={id} ir={`/pacientes/${id}/avaliacoes`} />
     {nutri && <><p className="suave">A estimativa por foto usa as fotos dos últimos 30 dias e devolve uma faixa. Ela nunca vale como medida e só é feita para adultos.</p><EstimarFoto paciente={id} /></>}</BotaoJanela>;
-  const nova = clinica && <Novo paciente={id} que="avaliacoes" botao="Nova avaliação" icone={<Plus size={16} aria-hidden />} />;
+  const nova = <Novo paciente={id} que="avaliacoes" botao="Nova avaliação" icone={<Plus size={16} aria-hidden />} />;
   return (
     <>
       <Cabeca sobre="Avaliação física" titulo={p.nome}>{l.length > 0 && <>{atual && nutri && <a className="botao discreto" href={`/api/folha/avaliacao/${atual.id}`} target="_blank" rel="noreferrer">Gerar PDF</a>}{ler}{nova}</>}</Cabeca>
       {l.length ? <>
         <div className="abas"><span aria-current="page">Medidas</span><Link href={`/pacientes/${id}/arquivos`}>Fotos</Link></div>
-        <Fila>{l.map((a) => { const i = imc(a.medidas); return <Cartao key={a.id} href={`/pacientes/${id}/avaliacoes/${a.id}`} sobre={i ? `IMC ${num(i)}` : "Avaliação"} titulo={dataBR(a.data)} acao={clinica && <AcaoItem fazer={{ que: "arquivar", tabela: "avaliacao", id: a.id }} botao="Excluir" confirmar="Mover para a lixeira" />}>{[a.medidas.peso && `${num(a.medidas.peso)} kg`, a.gordura && `${num(Number(a.gordura))}% de gordura por ${METODOS[a.metodo].toLowerCase()}`].filter(Boolean).join(", ") || "Sem medidas"}</Cartao>; })}</Fila></>
+        <Fila>{l.map((a) => { const i = imc(a.medidas); return <Cartao key={a.id} href={`/pacientes/${id}/avaliacoes/${a.id}`} sobre={i ? `IMC ${num(i)}` : "Avaliação"} titulo={dataBR(a.data)} acao={<AcaoItem fazer={{ que: "arquivar", tabela: "avaliacao", id: a.id }} botao="Excluir" confirmar="Mover para a lixeira" />}>{[a.medidas.peso && `${num(a.medidas.peso)} kg`, a.gordura && `${num(Number(a.gordura))}% de gordura por ${METODOS[a.metodo].toLowerCase()}`].filter(Boolean).join(", ") || "Sem medidas"}</Cartao>; })}</Fila></>
         : <section className="cartela"><Vazia icone={<Scale size={24} />} titulo="Nenhuma avaliação ainda" acoes={<>{nova}{ler}</>}>Registre só o que mediu. O restante fica em branco.</Vazia></section>}
       {atual && outra && outra !== atual && (
         <section className="cartela"><div className="linha titulo"><div><p className="sobre">{dataBR(outra.data)} e {dataBR(atual.data)}</p><h2>Comparação</h2></div>{l.length > 2 && <span className="alternar" role="group" aria-label="Comparar com"><Link href="?" scroll={false} aria-current={comparar !== "inicio" ? "true" : undefined}>Anterior</Link><Link href="?comparar=inicio" scroll={false} aria-current={comparar === "inicio" ? "true" : undefined}>Tempo total</Link></span>}</div>

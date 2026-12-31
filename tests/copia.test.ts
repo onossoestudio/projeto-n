@@ -30,3 +30,18 @@ it("a cópia sai, fecha, abre e volta igual em um banco novo", async () => {
   await comoUsuario(b, quem, (tx) => tx.query("insert into app.paciente (consultorio_id, nome, criado_por) values ($1, 'Depois', 'ana')", [c]));
   expect((await comoUsuario(b, quem, (tx) => tx.query("select 1 from app.paciente"))).rows).toHaveLength(2);
 }, 60_000);
+
+it("a cópia feita antes da equipe única volta com as mesmas permissões", async () => {
+  const a = await abrirLocal(), b = await abrirLocal();
+  for (const u of ["ana", "sara", "elisa"]) await a.transacao((tx) => tx.query("insert into identidade.usuario (id, name, email, email_verified, two_factor_enabled) values ($1,$1,$1 || '@teste.test',true,true)", [u]));
+  const c = (await comoUsuario(a, { usuarioId: "ana" }, (tx) => tx.query<{ id: string }>("select app.criar_consultorio('Consultório', 'CRN 0000') id"))).rows[0]!.id;
+  const copia = await comoRotina(a, tirarCopia), dona = copia.tabelas["app.membro"]![0] as Record<string, unknown>;
+  const antigo = (usuario_id: string, funcao: string, restricoes: string[], liberacoes: string[]) => ({ ...dona, id: crypto.randomUUID(), usuario_id, funcao, restricoes, liberacoes });
+  copia.tabelas["app.membro"]!.push(antigo("sara", "secretaria", ["recebimentos"], ["lixeira"]), antigo("elisa", "estagiaria", ["exames"], ["documentos"]));
+  if (b.cliente.tipo !== "local") throw new Error();
+  const p = b.cliente.pglite; await p.exec("reset role"); await p.transaction((tx) => restaurar(tx as unknown as Consultavel, JSON.parse(JSON.stringify(copia)))); await p.exec("set role app_servidor");
+  const m = (await comoUsuario(b, { usuarioId: "ana", consultorioId: c }, (tx) => tx.query<{ usuario_id: string; funcao: string; restricoes: string[]; liberacoes: string[] }>("select usuario_id, funcao, restricoes, liberacoes from app.membro"))).rows, de = (u: string) => m.find((x) => x.usuario_id === u)!;
+  expect(de("ana").funcao).toBe("nutricionista");
+  expect([de("sara").funcao, de("sara").restricoes, [...de("sara").liberacoes].sort()]).toEqual(["equipe", [], ["agenda", "cadastro", "lixeira", "pre_consulta"]]);
+  expect([de("elisa").funcao, [...de("elisa").liberacoes].sort()]).toEqual(["equipe", ["anamnese", "avaliacoes", "biblioteca", "diario", "documentos", "planos", "prontuario"]]);
+}, 60_000);

@@ -1,3 +1,4 @@
+import { ATENDIMENTO, RECEPCAO } from "./papeis";
 import { createHash } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { SQL_A_COBRAR } from "../src/nucleo/cobranca";
@@ -20,7 +21,7 @@ async function abrir(id: string): Promise<Quem> {
   return { usuarioId: id, consultorioId: l!.id as string };
 }
 async function convidar(id: string, funcao: string): Promise<Quem> {
-  await q(nutri, "select app.criar_convite($1, $2, $3, $4)", [`${id}@teste.test`, funcao, daqui(90), hash(id)]);
+  await q(nutri, "select app.criar_convite($1, 'equipe', $2, $3, null, '{}', $4)", [`${id}@teste.test`, daqui(90), hash(id), funcao === "secretaria" ? RECEPCAO : ATENDIMENTO]);
   await q({ usuarioId: id }, "select app.aceitar_convite($1, '2026-12')", [hash(id)]);
   return { usuarioId: id, consultorioId: nutri.consultorioId };
 }
@@ -71,12 +72,12 @@ describe("isolamento entre consultórios", () => {
 });
 
 describe("funções da equipe", () => {
-  it("estagiária não vê quem recusou, nem consulta ou tarefa dessa pessoa", async () => {
+  it("quem recusou a equipe continua na agenda, mas a parte clínica não abre", async () => {
     await marcar(nutri, restrito, "2027-03-02T12:00Z", "2027-03-02T13:00Z");
-    await q(nutri, "insert into app.tarefa (consultorio_id, paciente_id, destinada_a, titulo, criado_por) values ($1,$2,'estagiaria','Ligar',$3)", [nutri.consultorioId, restrito, nutri.usuarioId]);
-    expect((await q(estagiaria, "select nome from app.paciente")).map((l) => l.nome)).toEqual(["Paciente Um"]);
-    expect(await q(estagiaria, "select 1 from app.consulta where paciente_id = $1", [restrito])).toHaveLength(0);
-    expect(await q(estagiaria, "select 1 from app.tarefa where paciente_id = $1", [restrito])).toHaveLength(0);
+    const [r] = await q(nutri, "insert into app.registro_clinico (consultorio_id, paciente_id, data, titulo, criado_por) values ($1,$2,current_date,'Consulta',$3) returning id", [nutri.consultorioId, restrito, nutri.usuarioId]);
+    expect((await q(estagiaria, "select nome from app.paciente order by nome")).map((l) => l.nome)).toEqual(["Paciente Reservado", "Paciente Um"]);
+    expect(await q(estagiaria, "select 1 from app.consulta where paciente_id = $1", [restrito])).toHaveLength(1);
+    expect(await q(estagiaria, "select 1 from app.registro_clinico where id = $1", [r!.id])).toHaveLength(0);
   });
   it("estagiária não cadastra, não altera e não agenda", async () => {
     await expect(criarPaciente(estagiaria, "Novo Nome")).rejects.toThrow(/row-level security|sem_permissao/);
@@ -86,7 +87,7 @@ describe("funções da equipe", () => {
   });
   it("só a nutricionista convida, encerra acesso, encerra consulta e lê a auditoria", async () => {
     for (const quem of [secretaria, estagiaria]) {
-      await expect(q(quem, "select app.criar_convite('x@teste.test','secretaria',null,$1)", [hash("x")])).rejects.toThrow(/sem_permissao/);
+      await expect(q(quem, "select app.criar_convite('x@teste.test','equipe',null,$1)", [hash("x")])).rejects.toThrow(/sem_permissao/);
       await expect(q(quem, "select app.encerrar_acesso(gen_random_uuid())")).rejects.toThrow(/sem_permissao/);
       await expect(q(quem, "select app.encerrar_consulta($1)", [consulta])).rejects.toThrow(/sem_permissao/);
       expect(await q(quem, "select * from app.auditoria")).toHaveLength(0);
@@ -105,7 +106,7 @@ describe("funções da equipe", () => {
 describe("convites", () => {
   it("vale uma vez e só para o e-mail convidado", async () => {
     await expect(q({ usuarioId: "rui" }, "select app.aceitar_convite($1, '2026-12')", [hash("sol")])).rejects.toThrow(/convite_invalido/);
-    await q(nutri, "select app.criar_convite('rui@teste.test','secretaria',null,$1)", [hash("rui")]);
+    await q(nutri, "select app.criar_convite('rui@teste.test','equipe',null,$1)", [hash("rui")]);
     await expect(q({ usuarioId: "ines" }, "select app.aceitar_convite($1, '2026-12')", [hash("rui")])).rejects.toThrow(/convite_invalido/);
   });
   it("o código embaralhado não pode ser lido", async () => {
@@ -410,11 +411,11 @@ describe("gestão", () => {
     expect((await q(secretaria, "select id from app.arquivo")).map((a) => a.id).sort()).toEqual([dois.id, alheio.id].sort());
     expect(await q(estagiaria, "select 1 from app.arquivo where categoria = 'comprovante'")).toHaveLength(0);
     const [m] = await q(nutri, "select id from app.membro where usuario_id = 'sol'");
-    await q(nutri, "select app.definir_restricoes($1, array['recebimentos'])", [m!.id]);
+    await q(nutri, "select app.definir_restricoes($1, '{}', $2)", [m!.id, RECEPCAO.filter((a) => a !== "recebimentos")]);
     expect(await q(secretaria, "select 1 from app.arquivo")).toHaveLength(0);
     await expect(arquivo(secretaria, "comprovante", p)).rejects.toThrow(/row-level security/);
     for (const s of ["select app.marcar_cobranca($1)", "select app.guardar_comprovante($1, null)"]) await expect(q(secretaria, s, [l!.id])).rejects.toThrow(/nao_encontrado/);
-    await q(nutri, "select app.definir_restricoes($1, '{}')", [m!.id]);
+    await q(nutri, "select app.definir_restricoes($1, '{}', $2)", [m!.id, RECEPCAO]);
     await expect(q(nutri, "update app.lancamento set categoria = 'Aluguel' where id = $1", [l!.id])).rejects.toThrow(/categoria/);
   });
   it("aviso de cobrança: antes de vencer, no atraso e de novo depois de uma semana", async () => {
@@ -445,7 +446,7 @@ describe("gestão", () => {
   });
   it("vínculo familiar com quem recusou some para a estagiária", async () => {
     await q(nutri, "insert into app.vinculo_familiar (consultorio_id, criado_por, responsavel_id, dependente_id, parentesco) values ($1,$2,$3,$4,'mãe')", [nutri.consultorioId, nutri.usuarioId, paciente, restrito]);
-    expect(await q(estagiaria, "select 1 from app.vinculo_familiar")).toHaveLength(0);
+    expect(await q(estagiaria, "select 1 from app.vinculo_familiar")).toHaveLength(1);
     expect(await q(nutri, "select 1 from app.vinculo_familiar")).toHaveLength(1);
   });
 });

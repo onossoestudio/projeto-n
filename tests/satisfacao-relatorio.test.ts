@@ -1,3 +1,4 @@
+import { ATENDIMENTO, RECEPCAO } from "./papeis";
 import { createHash } from "node:crypto";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { abrirLocal, comoPublico, comoUsuario, type Banco, type Consultavel, type Quem } from "../src/db/conexao";
@@ -12,7 +13,7 @@ beforeAll(async () => {
   banco = await abrirLocal();
   for (const p of ["ana", "sol", "eva", "ines"]) await banco.transacao((tx) => tx.query("insert into identidade.usuario (id, name, email, email_verified, two_factor_enabled) values ($1, $1, $2, true, true)", [p, `${p}@teste.test`]));
   nutri = await abrir("ana"); outra = await abrir("ines");
-  const convidar = async (id: string, f: string): Promise<Quem> => { await q(nutri, "select app.criar_convite($1, $2, $3, $4)", [`${id}@teste.test`, f, daqui(90), hash(id)]); await q({ usuarioId: id }, "select app.aceitar_convite($1, '2026-12')", [hash(id)]); return { usuarioId: id, consultorioId: nutri.consultorioId }; };
+  const convidar = async (id: string, f: string): Promise<Quem> => { await q(nutri, "select app.criar_convite($1, 'equipe', $2, $3, null, '{}', $4)", [`${id}@teste.test`, daqui(90), hash(id), f === "secretaria" ? RECEPCAO : ATENDIMENTO]); await q({ usuarioId: id }, "select app.aceitar_convite($1, '2026-12')", [hash(id)]); return { usuarioId: id, consultorioId: nutri.consultorioId }; };
   sec = await convidar("sol", "secretaria"); est = await convidar("eva", "estagiaria");
   pac = (await q(nutri, "insert into app.paciente (consultorio_id, nome, criado_por) values ($1,'Pessoa Fictícia',$2) returning id", [nutri.consultorioId, nutri.usuarioId]))[0]!.id as string;
   await q(nutri, "insert into app.consulta (consultorio_id, paciente_id, tipo, modalidade, inicio, fim, criado_por) values ($1,$2,'retorno','presencial',now() - interval '2 days', now() - interval '47 hours', $3)", [nutri.consultorioId, pac, nutri.usuarioId]);

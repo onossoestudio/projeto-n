@@ -130,7 +130,7 @@ export async function salvarPreferencias(_: Estado, form: FormData): Promise<Est
 }
 export async function escolherEstagiaria(_: Estado, form: FormData): Promise<Estado> {
   const recusa = form.get("recusa") === "sim";
-  return fazer(recusa ? "Sua escolha ficou registrada na ficha." : "A estagiária voltou a participar.", (tx) => tx.query("select app.pac_estagiaria($1)", [recusa]));
+  return fazer(recusa ? "Sua escolha ficou registrada na ficha." : "A equipe voltou a participar.", (tx) => tx.query("select app.pac_estagiaria($1)", [recusa]));
 }
 const Inscricao = z.object({ endpoint: z.string().max(1000).refine(hostAceito), keys: z.object({ p256dh: z.string().regex(/^[\w-]{87}$/), auth: z.string().regex(/^[\w-]{22}$/) }) });
 export async function ligarAvisos(inscricao: unknown): Promise<Estado> {

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { dataISO, instante, somarDias, telefone } from "@/comum";
 import type { Consultavel } from "@/db/conexao";
-import { abertas, fechadas } from "@/nucleo/equipe";
+import { abertas } from "@/nucleo/equipe";
 import { alterar, caixa, data, id, jsonDe, ler, numero, numeroOpcional, opcional, traduzir, type Estado } from "./acao";
 import { deposito } from "./arquivos";
 import { dados } from "./contexto";
@@ -213,7 +213,7 @@ export async function salvarTags(_: Estado, form: FormData): Promise<Estado> {
   return fazer("Etiquetas salvas.", (tx) => alterar(tx, "update app.paciente set tags = $2 where id = $1 returning id", [r.valor.paciente, tags]));
 }
 export async function restringir(_: Estado, form: FormData): Promise<Estado> {
-  const r = ler(z.object({ membro: id, funcao: z.enum(["secretaria", "estagiaria"]) }), form);
+  const r = ler(z.object({ membro: id }), form);
   if ("erro" in r) return r;
-  return fazer("Permissões salvas.", (tx) => tx.query("select app.definir_restricoes($1, $2, $3)", [r.valor.membro, fechadas(r.valor.funcao, lista(form, "pode")), abertas(r.valor.funcao, lista(form, "abre"))]));
+  return fazer("Permissões salvas.", (tx) => tx.query("select app.definir_restricoes($1, $2, $3)", [r.valor.membro, [], abertas(lista(form, "abre"))]));
 }
