@@ -6,10 +6,10 @@ import { Formulario } from "./Formulario";
 
 export type LinhaConsulta = {
   id: string; paciente_id: string; nome: string; como_chamar: string | null; telefone: string | null; aceita_whatsapp: boolean;
-  tipo: string; modalidade: string; inicio: Date; fim: Date; situacao: string; link_chamada: string | null; liberada: boolean; observacao: string | null; servico_id: string | null; servico: string | null;
+  tipo: string; modalidade: string; inicio: Date; fim: Date; situacao: string; liberada: boolean; observacao: string | null; servico_id: string | null; servico: string | null;
 };
 export const SQL_CONSULTAS = `select c.id, c.paciente_id, p.nome, p.como_chamar, p.telefone, p.aceita_whatsapp, c.tipo, c.modalidade, c.inicio, c.fim, c.situacao,
-  c.link_chamada, c.observacao, c.servico_id, s.nome servico, app.teleconsulta_liberada(p.id) as liberada from app.consulta c join app.paciente p on p.id = c.paciente_id left join app.programa s on s.id = c.servico_id`;
+  c.observacao, c.servico_id, s.nome servico, app.teleconsulta_liberada(p.id) as liberada from app.consulta c join app.paciente p on p.id = c.paciente_id left join app.programa s on s.id = c.servico_id`;
 
 function Botao({ id, situacao, texto, confirmar }: { id: string; situacao: string; texto: string; confirmar?: string }) {
   return <Formulario acao={mudarConsulta} botao={texto} tipo="discreto" confirmar={confirmar}><input type="hidden" name="id" value={id} /><input type="hidden" name="situacao" value={situacao} /></Formulario>;
@@ -20,9 +20,8 @@ export function AcoesConsulta({ c, funcao, pode }: { c: LinhaConsulta; funcao: F
   const texto = `Olá, ${c.como_chamar || c.nome.split(" ")[0]}! Podemos confirmar seu horário de ${diaLongo(c.inicio)}, às ${hora(c.inicio)}?`;
   if (!aberta) return null;
   return <div className="acoes" suppressHydrationWarning>
-    {c.modalidade === "online" && c.liberada && !c.link_chamada && funcao === "nutricionista" && <Link className="botao" href={`/agenda/chamada/${c.id}`}>Entrar na chamada</Link>}
-    {podeMexer && c.modalidade === "online" && c.liberada && !c.link_chamada && <EnviarLink paciente={c.paciente_id} tipo="chamada" alvo={c.id} botao="Link para o paciente" />}
-    {c.modalidade === "online" && c.liberada && c.link_chamada && <a className="botao" href={c.link_chamada} target="_blank" rel="noopener noreferrer">Abrir chamada</a>}
+    {c.modalidade === "online" && c.liberada && funcao === "nutricionista" && <Link className="botao" href={`/agenda/chamada/${c.id}`}>Entrar na chamada</Link>}
+    {podeMexer && c.modalidade === "online" && c.liberada && <EnviarLink paciente={c.paciente_id} tipo="chamada" alvo={c.id} botao="Link para o paciente" />}
     {podeMexer && c.situacao === "agendada" && c.telefone && c.aceita_whatsapp && <a className="botao discreto" href={`https://wa.me/${c.telefone}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener noreferrer">Pedir confirmação</a>}
     {podeMexer && c.situacao === "agendada" && <Botao id={c.id} situacao="confirmada" texto="Confirmar" />}
     {podeMexer && comecou && funcao === "nutricionista" && <Botao id={c.id} situacao="realizada" texto="Encerrar" confirmar="Encerrar de vez" />}

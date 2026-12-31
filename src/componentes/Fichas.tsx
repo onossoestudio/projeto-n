@@ -43,7 +43,7 @@ export function Fichas({ lista, pode, exclui, contato, busca, arquivados, novo }
         <p>{fazer.p.arquivado ? "Volta para a lista de ativos, com tudo o que já tinha." : "Sai da lista de ativos e dos lembretes. A ficha continua guardada em Arquivados."}</p></Formulario></Janela>}
     {fazer?.o === "excluir" && <Janela fechar={fechar} sobre={fazer.p.nome} titulo="Excluir paciente?" icone={<Trash2 size={20} />}>
       <Formulario acao={excluirPaciente} botao="Excluir" className="campos"><input type="hidden" name="id" value={fazer.p.id} />
-        <p>A ficha vai para a Lixeira, e você pode restaurar quando quiser. O acesso ao aplicativo do paciente é encerrado agora: ao restaurar, convide de novo.</p>
+        <p>A ficha vai para a Lixeira, e dá para restaurar por lá. O acesso ao aplicativo do paciente é encerrado agora: ao restaurar, convide de novo.</p>
         <p className="suave">Pagamentos e consultas continuam nos relatórios. Para quem só parou de vir, prefira arquivar.</p></Formulario></Janela>}
   </section>;
 }

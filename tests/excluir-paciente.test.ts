@@ -34,7 +34,7 @@ describe("excluir paciente", () => {
     await expect(q(sec, VOLTAR, [p])).rejects.toThrow(/sem_permissao/);
     await q(nutri, "select app.definir_restricoes((select id from app.membro where usuario_id = 'sol'), '{}', array['cadastro', 'lixeira'])");
     expect(await q(sec, VOLTAR, [p])).toHaveLength(1);
-    await expect(q(sec, "select app.apagar_paciente($1)", [p])).rejects.toThrow(/sem_permissao/);
+    await expect(q(sec, "select app.esvaziar_lixeira('[]')")).rejects.toThrow(/sem_permissao/);
   });
   it("encerra o acesso ao aplicativo", async () => {
     const p = await novo("Com app");
@@ -47,18 +47,5 @@ describe("excluir paciente", () => {
     const p = await novo("Com consulta");
     await q(nutri, "insert into app.consulta (consultorio_id, paciente_id, criado_por, tipo, modalidade, inicio, fim) values ($1, $2, 'ana', 'retorno', 'presencial', now() + interval '2 days', now() + interval '2 days 1 hour')", [nutri.consultorioId, p]);
     await expect(q(nutri, EXCLUIR, [p])).rejects.toThrow(/consulta_futura/);
-  });
-  it("só apaga de vez a ficha sem registro, na Lixeira e no próprio consultório", async () => {
-    const vazia = await novo("Repetida"), cheia = await novo("Com nota");
-    await q(nutri, "insert into app.nota (consultorio_id, paciente_id, texto, criado_por) values ($1, $2, 'oi', 'ana')", [nutri.consultorioId, cheia]);
-    await expect(q(nutri, "select app.apagar_paciente($1)", [vazia])).rejects.toThrow(/nao_encontrado/);
-    await q(nutri, EXCLUIR, [vazia]); await q(nutri, EXCLUIR, [cheia]);
-    const livres = (await q(nutri, "select app.pacientes_sem_registro() id")).map((x) => x.id);
-    expect([livres.includes(vazia), livres.includes(cheia)]).toEqual([true, false]);
-    expect(await q(outra, "select app.pacientes_sem_registro() id")).toHaveLength(0);
-    await expect(q(outra, "select app.apagar_paciente($1)", [vazia])).rejects.toThrow(/nao_encontrado/);
-    await expect(q(nutri, "select app.apagar_paciente($1)", [cheia])).rejects.toThrow(/paciente_com_registro/);
-    await q(nutri, "select app.apagar_paciente($1)", [vazia]);
-    expect(await q(nutri, "select 1 from app.paciente where id = $1", [vazia])).toHaveLength(0);
   });
 });

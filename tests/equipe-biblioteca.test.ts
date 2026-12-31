@@ -136,7 +136,7 @@ describe("lixeira", () => {
     await q(nutri, "update app.nota set arquivado_em = null where id = $1", [n!.id], true);
     expect(await q(nutri, "select 1 from app.nota")).toHaveLength(1);
   });
-  it("registro clínico não pode ser apagado de vez", () => expect(Object.entries(LIXEIRA).filter(([, d]) => d.apaga).map(([t]) => t)).toEqual(["nota", "arquivo"]));
+  it("só registro clínico fica sem prazo", () => expect(Object.entries(LIXEIRA).filter(([, d]) => d.clinico).map(([t]) => t)).toEqual(["plano", "avaliacao", "formulario", "coleta", "calculo_energetico", "conduta", "relatorio"]));
   it("a secretária não vê a lixeira clínica", async () => {
     await q(nutri, "update app.nota set arquivado_em = now()", [], true);
     expect(await q({ usuarioId: "sol", consultorioId: nutri.consultorioId }, SQL_LIXEIRA, [], true)).toHaveLength(0);

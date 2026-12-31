@@ -9,7 +9,7 @@ import { despachar } from "./push";
 import { enviarModelo, FalhaWhatsapp, whatsappLigado } from "./whatsapp";
 
 const rotina = async <T>(t: (tx: Consultavel) => Promise<T>) => comoRotina(await banco(), t);
-const chaves = async (funcao: "rotina_audios" | "rotina_envios") => (await rotina((tx) => tx.query<{ chave: string }>(`select chave from app.${funcao}()`))).rows;
+const chaves = async (funcao: "rotina_audios" | "rotina_envios" | "rotina_lixeira") => (await rotina((tx) => tx.query<{ chave: string }>(`select chave from app.${funcao}()`))).rows;
 /** Mensagem administrativa: sem tipo de consulta, motivo ou dado de saúde. */
 export const textoLembrete = (c: { nome: string; como_chamar: string | null; inicio: Date }, canal: string) =>
   `Olá, ${primeiroNome(c)}! Seu horário é ${diaLongo(c.inicio)}, às ${hora(c.inicio)}. ${canal === "email" ? "Se precisar mudar, fale com o consultório." : "Responda SIM para confirmar ou SAIR para não receber mais avisos."}`;
@@ -17,6 +17,8 @@ export const textoLembrete = (c: { nome: string; como_chamar: string | null; ini
 async function apagarVencidos() {
   for (const c of [...(await chaves("rotina_audios")), ...(await chaves("rotina_envios"))]) await deposito().apagar(c.chave);
 }
+/** O que passou 30 dias na Lixeira, menos registro clínico. */
+async function esvaziarLixeira() { for (const c of await chaves("rotina_lixeira")) await deposito().apagar(c.chave); }
 async function lembrar() {
   const amanha = somarDias(dataISO(new Date()), 1);
   await rotina(async (tx) => {
@@ -47,7 +49,7 @@ async function whatsapp() { await enviarWhatsapps(); }
 /** Espaço do paciente: perguntas que chegaram na hora, consulta de amanhã, água e refeições. */
 async function avisar() { await rotina((tx) => tx.query("select app.rotina_app()")); await despachar(); }
 async function limpar() { await rotina((tx) => tx.query("select app.rotina_limpeza()")); }
-const TAREFAS = [apagarVencidos, limpar, lembrar, whatsapp, avisar];
+const TAREFAS = [apagarVencidos, limpar, esvaziarLixeira, lembrar, whatsapp, avisar];
 /** Uma volta completa. Repetir não duplica nada, e a falha de uma tarefa não segura as outras. */
 export async function darVolta(intervalo = 60): Promise<{ rodou: boolean; falhas: number }> {
   if (!(await rotina((tx) => tx.query<{ ok: boolean }>("select app.rotina_comecar('geral', $1) ok", [intervalo]))).rows[0]!.ok) return { rodou: false, falhas: 0 };

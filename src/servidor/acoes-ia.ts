@@ -12,7 +12,7 @@ import { alterar, Aviso, id, ler, traduzir, type Estado } from "./acao";
 import { deposito } from "./arquivos";
 import { NOME_FUNCAO, dados } from "./contexto";
 import { historiaDe, rotinaDe } from "./historia";
-import { pedir } from "./ia";
+import { nomeDoMotor, pedir } from "./ia";
 import { ouvir, transcricaoLigada } from "./transcricao";
 import { lerVoz, vozParaIA } from "@/nucleo/voz";
 
@@ -88,23 +88,36 @@ export async function resumirConsulta(_: Estado, form: FormData): Promise<Estado
   const r = ler(z.object({ id }), form);
   if ("erro" in r) return r;
   let rota = "";
+  try { const f = await criarResumo(r.valor.id); if (f.erro) return { erro: f.erro }; rota = f.rota!; } catch (e) { return traduzir(e); }
+  revalidatePath("/", "layout");
+  redirect(rota);
+}
+/** Depois da chamada, sem ninguém clicar. Sem os serviços ligados, para aqui: texto de exemplo não entra sozinho na ficha. */
+export async function processarSozinho(gravacao: string): Promise<{ erro?: string; rota?: string; temTexto?: boolean }> {
+  if (!uuid(gravacao)) return { erro: "Gravação inválida." };
+  if (!transcricaoLigada()) return { erro: "A transcrição automática não está ligada." };
+  const f = new FormData(); f.set("id", gravacao);
+  const t = await transcrever({}, f);
+  if (t.erro) return { erro: t.erro };
   try {
-    const g = await dados(async (tx) => (await tx.query<{ paciente_id: string; transcricao: string; data: string }>("select paciente_id, transcricao, (criado_em at time zone 'America/Sao_Paulo')::date::text data from app.gravacao where id = $1", [r.valor.id])).rows[0]);
+    if (!(await dados(nomeDoMotor))) return { erro: "A inteligência artificial não está ligada.", temTexto: true };
+    const r = await criarResumo(gravacao); revalidatePath("/", "layout"); return { ...r, temTexto: true };
+  } catch (e) { return { erro: traduzir(e).erro, temTexto: true }; }
+}
+async function criarResumo(gravacao: string): Promise<{ erro?: string; rota?: string }> {
+    const g = await dados(async (tx) => (await tx.query<{ paciente_id: string; transcricao: string; data: string }>("select paciente_id, transcricao, (criado_em at time zone 'America/Sao_Paulo')::date::text data from app.gravacao where id = $1", [gravacao])).rows[0]);
     if (!g) return { erro: "Gravação não encontrada." };
     if (g.transcricao.trim().length < 40) return { erro: "Falta o texto da consulta. Transcreva ou cole antes." };
-    const { valor: v, simulado } = await pedir({ funcao: "resumo_consulta", paciente: g.paciente_id, max: 24000,
+    const { valor: v } = await pedir({ funcao: "resumo_consulta", paciente: g.paciente_id, max: 24000,
       sistema: `Organize a transcrição de uma consulta em quatro partes para o prontuário.
 relatado: o que o paciente contou. medido: só números medidos ou lidos na consulta. hipotese: o que a nutricionista levantou como possibilidade. conduta: o que foi combinado. retomar: a primeira coisa a perguntar na próxima consulta, com uma frase dita pelo paciente entre aspas, copiada da conversa. Nunca use uma fala da nutricionista. Se nenhuma frase do paciente servir, escreva só a pergunta.
 A transcrição pode vir com vozes numeradas ("Voz 1") ou sem separar quem fala. Deduza pelo contexto e, na dúvida sobre quem disse algo, escreva "(conferir quem disse)" ao lado.
+Seja detalhado: inclua tudo o que serve ao cuidado, como rotina, refeições, horários, quantidades, sono, água, intestino, treino, sintomas, remédios, suplementos, exames, preferências, dificuldades e metas. Um assunto por linha. Deixe de fora só cumprimentos e conversa sem relação com o cuidado.
 Se uma parte não apareceu na conversa, devolva texto vazio. Não atribua à nutricionista ideias suas.`,
       falas: [{ role: "user", content: `<transcricao>\n${g.transcricao}\n</transcricao>` }], esquema: z.object({ titulo: z.string(), relatado: z.string(), medido: z.string(), hipotese: z.string(), conduta: z.string(), retomar: z.string() }),
       simulado: () => ({ titulo: "Evolução, exemplo", relatado: `[${TESTE}]\nToma café da manhã quase todo dia. Belisca à tarde. Dorme cerca de seis horas. Bebe por volta de um litro de água.`, medido: "", hipotese: "", conduta: "Incluir lanche às 16h. Aumentar a água aos poucos.", retomar: "“À tarde ainda belisco bastante.” Perguntar se o lanche das 16h ajudou." }) });
-    rota = await dados(async (tx, q) => `/pacientes/${g.paciente_id}/prontuario/${(await tx.query<{ id: string }>("insert into app.registro_clinico (consultorio_id, criado_por, paciente_id, data, titulo, relatado, medido, hipotese, conduta, retomar, origem) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'ia') returning id",
-      [q.consultorioId, q.usuarioId, g.paciente_id, g.data, (v.titulo.trim() || "Evolução").slice(0, 120), v.relatado.slice(0, 40000), v.medido.slice(0, 20000), v.hipotese.slice(0, 20000), v.conduta.slice(0, 20000), v.retomar.slice(0, 4000)])).rows[0]!.id}`);
-    void simulado;
-  } catch (e) { return traduzir(e); }
-  revalidatePath("/", "layout");
-  redirect(rota);
+    return { rota: await dados(async (tx, q) => `/pacientes/${g.paciente_id}/prontuario/${(await tx.query<{ id: string }>("insert into app.registro_clinico (consultorio_id, criado_por, paciente_id, data, titulo, relatado, medido, hipotese, conduta, retomar, origem) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'ia') returning id",
+      [q.consultorioId, q.usuarioId, g.paciente_id, g.data, (v.titulo.trim() || "Evolução").slice(0, 120), v.relatado.slice(0, 40000), v.medido.slice(0, 20000), v.hipotese.slice(0, 20000), v.conduta.slice(0, 20000), v.retomar.slice(0, 4000)])).rows[0]!.id}`) };
 }
 export async function resumirHistorico(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({ paciente: id }), form);

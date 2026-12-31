@@ -21,7 +21,6 @@ const MENSAGENS: [RegExp, string][] = [
   [/passo_invalido/, "O plano já mudou de situação. Atualize a página."],
   [/falta_comentario/, "Escreva o que precisa ser corrigido."],
   [/paciente_na_lixeira/, "Este paciente está na Lixeira. Restaure por lá."],
-  [/paciente_com_registro/, "Esta ficha tem registros ligados a ela e não pode ser apagada de vez. Ela fica guardada aqui."],
   [/paciente_arquivado/, "Este paciente está arquivado. Reative a ficha para continuar."],
   [/consulta_futura/, "Este paciente tem consulta marcada. Cancele a consulta antes de arquivar ou excluir."],
   [/plano_sem_aprovacao/, "Aprove o plano antes de liberar."],

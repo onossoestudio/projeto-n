@@ -122,10 +122,10 @@ function Quando({ dia, de, ate, duracoes = true }: { dia: string; de: string; at
     {festa && <p className="aviso" role="status">{festa.lei ? "Feriado" : "Dia sem banco"}: {festa.nome}. Dá para marcar mesmo assim.</p>}
     {duracoes && <div className="dias" role="group" aria-label="Duração">{[[30, "30 min"], [45, "45 min"], [60, "1 h"], [90, "1 h 30"]].map(([m, n]) => <button type="button" key={m} aria-pressed={dura === m} disabled={!i} onClick={() => setF(somarMin(i, Number(m)))}>{n}</button>)}</div>}</>;
 }
-function Modalidade({ inicial, link }: { inicial: string; link?: string | null }) {
+function Modalidade({ inicial }: { inicial: string }) {
   const [m, setM] = useGuardado("modalidade", inicial);
   return <><fieldset className="limpo"><legend className="rotulo">Atendimento</legend><div className="dias"><input type="hidden" name="modalidade" value={m} />{Object.entries(MODALIDADE).map(([v, n]) => <button type="button" key={v} aria-pressed={m === v} onClick={() => setM(v)}>{n}</button>)}</div></fieldset>
-    {m === "online" && <label className="campo">Link da videochamada<input name="link" type="url" placeholder="https://" maxLength={500} defaultValue={link ?? ""} /><small>Em branco, a chamada acontece aqui no app. O botão aparece depois do termo de teleconsulta.</small></label>}</>;
+    {m === "online" && <p className="suave pequeno">A chamada acontece aqui no app. O botão aparece depois do termo de teleconsulta.</p>}</>;
 }
 const Tipo = ({ inicial }: { inicial: string }) => <label className="campo">Tipo<select name="tipo" defaultValue={inicial}>{Object.entries(TIPO).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>;
 /** Sem escolha, o app desconta do que a pessoa contratou ou usa o preço por tipo. */
@@ -148,7 +148,7 @@ export function Detalhe({ c, avulsos, funcao, pode, fechar }: { c: LinhaConsulta
   return <PontoDeVolta chave="consulta" estado={c.id}><Janela titulo={c.nome} sobre="Agendamento" icone={<CalendarDays size={20} />} fechar={fechar}>
     <div className="linha"><span className={`situacao ${c.situacao}`}>{SITUACAO[c.situacao]}</span><Link href={`/pacientes/${c.paciente_id}`}>Abrir ficha</Link></div>
     <AcoesConsulta c={c} funcao={funcao} pode={pode} />
-    {muda ? <Formulario acao={editarConsulta} botao="Salvar" className="campos"><input type="hidden" name="id" value={c.id} /><Tipo inicial={c.tipo} /><Cobranca avulsos={avulsos} id={c.servico_id} nome={c.servico} /><Quando dia={dataISO(c.inicio)} de={hora(c.inicio)} ate={hora(c.fim)} /><Modalidade inicial={c.modalidade} link={c.link_chamada} /><Observacao inicial={c.observacao} /></Formulario>
+    {muda ? <Formulario acao={editarConsulta} botao="Salvar" className="campos"><input type="hidden" name="id" value={c.id} /><Tipo inicial={c.tipo} /><Cobranca avulsos={avulsos} id={c.servico_id} nome={c.servico} /><Quando dia={dataISO(c.inicio)} de={hora(c.inicio)} ate={hora(c.fim)} /><Modalidade inicial={c.modalidade} /><Observacao inicial={c.observacao} /></Formulario>
       : <dl><div><dt>Quando</dt><dd>{maiuscula(diaLongo(c.inicio))}, {hora(c.inicio)} a {hora(c.fim)}</dd></div><div><dt>Tipo</dt><dd>{TIPO[c.tipo]}, {MODALIDADE[c.modalidade]!.toLowerCase()}</dd></div>{c.servico && <div><dt>Serviço</dt><dd>{c.servico}</dd></div>}{c.observacao && <div><dt>Observação</dt><dd>{c.observacao}</dd></div>}</dl>}
   </Janela></PontoDeVolta>;
 }

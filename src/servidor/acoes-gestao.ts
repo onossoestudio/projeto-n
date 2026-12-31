@@ -199,13 +199,6 @@ export async function salvarCartao(_: Estado, form: FormData): Promise<Estado> {
   if ("erro" in r) return r;
   return fazer("Regras do cartão salvas. A cobrança ainda não está ligada.", (tx) => alterar(tx, "update app.consultorio set regras = regras || $1::jsonb returning id", [JSON.stringify({ cartao: r.valor })]));
 }
-export async function salvarRegras(_: Estado, form: FormData): Promise<Estado> {
-  const preco = (n: string) => numeroOpcional(0, 99999, n);
-  const r = ler(z.object({ retorno: z.coerce.number().int().min(7, "Retorno: mínimo 7 dias.").max(365), primeira: preco("Primeira consulta"), consulta_retorno: preco("Retorno"), avaliacao: preco("Avaliação") }), form);
-  if ("erro" in r) return r;
-  const v = r.valor;
-  return fazer("Regras salvas.", (tx) => alterar(tx, "update app.consultorio set regras = regras || $1::jsonb returning id", [JSON.stringify({ retorno_dias: v.retorno, precos: { primeira: v.primeira, retorno: v.consulta_retorno, avaliacao: v.avaliacao } })]));
-}
 export async function salvarTags(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({ paciente: id, tags: z.string().max(600) }), form);
   if ("erro" in r) return r;
