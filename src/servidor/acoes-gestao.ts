@@ -71,8 +71,9 @@ export async function pagar(_: Estado, form: FormData): Promise<Estado> {
 export async function mudarLancamento(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({ id, que: z.enum(["cancelar", "desfazer"]) }), form);
   if ("erro" in r) return r;
+  // Recebido não se cancela: antes é preciso desfazer o pagamento, e isso fica registrado.
   return fazer(r.valor.que === "cancelar" ? "Lançamento cancelado." : "Pagamento desfeito.", (tx) => alterar(tx, r.valor.que === "cancelar"
-    ? "update app.lancamento set cancelado_em = now() where id = $1 and cancelado_em is null returning id" : "update app.lancamento set pago_em = null, forma = null where id = $1 returning id", [r.valor.id]));
+    ? "update app.lancamento set cancelado_em = now() where id = $1 and cancelado_em is null and pago_em is null returning id" : "update app.lancamento set pago_em = null, forma = null where id = $1 and pago_em is not null and cancelado_em is null returning id", [r.valor.id]));
 }
 export async function salvarFixo(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({ nome: descricao, valor: dinheiro("Valor"), dia: numero(1, 31, "Dia").pipe(z.number().int("Dia: use um número inteiro.")), inicio: mes, categoria }), form);

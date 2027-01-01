@@ -160,3 +160,16 @@ describe("questionários com licença", () => {
     expect(psqi({ ...r, psqi_6: null })).toHaveProperty("falta"); expect(psqi({ ...r, psqi_4: 9 })).toHaveProperty("falta"); expect(psqi({})).toBeNull();
   });
 });
+
+it("o link da chamada acompanha a consulta remarcada", async () => {
+  const pac = (await novoPaciente("51999990077")) as unknown, paciente = typeof pac === "string" ? pac : (pac as { id: string }).id;
+  const c = await novaConsulta(paciente), cid = typeof c === "string" ? c : (c as unknown as { id: string }).id, h = "ab".repeat(32);
+  const dono = <T>(sql: string, v: unknown[] = []) => banco.transacao(async (tx) => { await tx.query("set local role postgres"); return (await tx.query(sql, v)).rows as T[]; });
+  await dono("insert into app.link_publico (consultorio_id, criado_por, paciente_id, tipo, alvo_id, codigo_hash, expira_em) select $1, $2, $3, 'chamada', $4, $5, fim + interval '1 day' from app.consulta where id = $4", [nutri.consultorioId, nutri.usuarioId, paciente, cid, h]);
+  const sobra = async () => (await dono<{ dia: boolean }>("select l.expira_em = c.fim + interval '1 day' dia from app.link_publico l join app.consulta c on c.id = l.alvo_id where l.codigo_hash = $1", [h]))[0]!.dia;
+  await q(nutri, "update app.consulta set inicio = inicio + interval '5 days', fim = fim + interval '5 days' where id = $1", [cid]);
+  expect(await sobra()).toBe(true);
+  await dono("update app.link_publico set cancelado_em = now() where codigo_hash = $1", [h]);
+  await q(nutri, "update app.consulta set inicio = inicio + interval '5 days', fim = fim + interval '5 days' where id = $1", [cid]);
+  expect(await sobra()).toBe(false);
+});
