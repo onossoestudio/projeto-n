@@ -35,5 +35,5 @@ export function CriarConta() {
 }
 export function Encerrar() { return <Formulario acao={sairDoConsultorio} botao="Encerrar meu acesso" tipo="discreto" confirmar="Encerrar agora" />; }
 export function Excluir({ email }: { email: string }) {
-  return <Formulario acao={excluirConta} botao="Excluir minha conta" tipo="discreto" confirmar="Excluir de vez" className="campos"><input type="text" className="armadilha" autoComplete="username" value={email} readOnly tabIndex={-1} aria-hidden /><label className="campo">Sua senha<input type="password" name="senha" autoComplete="current-password" maxLength={128} required /></label></Formulario>;
+  return <Formulario acao={excluirConta} botao="Excluir minha conta" tipo="discreto" confirmar="Excluir de vez" className="campos"><input type="text" className="armadilha" autoComplete="username" value={email} readOnly tabIndex={-1} aria-hidden aria-label="E-mail da conta" /><label className="campo">Sua senha<input type="password" name="senha" autoComplete="current-password" maxLength={128} required /></label></Formulario>;
 }
