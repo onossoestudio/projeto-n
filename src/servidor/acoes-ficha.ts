@@ -57,12 +57,13 @@ export async function novo(_: Estado, form: FormData): Promise<Estado> {
       }
       if (que === "prontuario") return `prontuario/${await abrir("insert into app.registro_clinico (consultorio_id, criado_por, paciente_id, data, titulo) values ($1,$2,$3,$4,$5)", ["Evolução"])}`;
       if (que === "exames") return `exames/${await abrir("insert into app.coleta (consultorio_id, criado_por, paciente_id, data) values ($1,$2,$3,$4)", [])}`;
-      const ultima = (await tx.query<{ medidas: Record<string, number>; gordura: string | null }>("select medidas, gordura from app.avaliacao where paciente_id = $1 and arquivado_em is null order by data desc, criado_em desc limit 1", [paciente])).rows[0];
-      const altura = ultima?.medidas.altura;
+      // Cada medida vem da avaliação mais recente que a tem: uma folha em branco não apaga o peso da anterior.
+      const medida = async (k: "peso" | "altura") => (await tx.query<{ v: string; gordura: string | null }>("select medidas ->> $2 v, case when metodo <> 'foto' then gordura end gordura from app.avaliacao where paciente_id = $1 and arquivado_em is null and medidas ? $2 order by data desc, criado_em desc limit 1", [paciente, k])).rows[0];
+      const alta = await medida("altura"), altura = alta ? Number(alta.v) : null;
       if (que === "avaliacoes") return `avaliacoes/${await abrir("insert into app.avaliacao (consultorio_id, criado_por, paciente_id, data, medidas) values ($1,$2,$3,$4,$5)", [JSON.stringify(altura ? { altura } : {})])}`;
       const p = (await tx.query<{ sexo: "feminino" | "masculino" | null; idade: number | null }>("select sexo, extract(year from age(nascimento))::int idade from app.paciente where id = $1", [paciente])).rows[0]!;
-      const peso = ultima?.medidas.peso ?? null;
-      const entradas = { ...ENTRADAS_PADRAO, ...p, peso, altura: altura ?? null, massaMagra: peso && ultima?.gordura ? Math.round(peso * (100 - Number(ultima.gordura))) / 100 : null, formula: p.idade !== null && p.idade < 19 ? "eer_jovem" : "mifflin" };
+      const pesagem = await medida("peso"), peso = pesagem ? Number(pesagem.v) : null, gordura = pesagem?.gordura ? Number(pesagem.gordura) : null;
+      const entradas = { ...ENTRADAS_PADRAO, ...p, peso, altura, massaMagra: peso && gordura ? Math.round(peso * (100 - gordura)) / 100 : null, formula: p.idade !== null && p.idade < 19 ? "eer_jovem" : "mifflin" };
       return `calculo/${await abrir("insert into app.calculo_energetico (consultorio_id, criado_por, paciente_id, data, nome, entradas, resultado) values ($1,$2,$3,$4,$5,$6,$7)", ["Cálculo energético", JSON.stringify(entradas), JSON.stringify(calcular(entradas))])}`;
     });
   } catch (e) { return traduzir(e); }

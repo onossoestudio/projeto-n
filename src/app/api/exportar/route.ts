@@ -6,7 +6,7 @@ import { deposito } from "@/servidor/arquivos";
 import { historiaDe } from "@/servidor/historia";
 import { comPedido, mesmaOrigem, negar } from "@/servidor/rota";
 export const maxDuration = 300;
-const DO_PACIENTE = ["termo_aceite", "cuidado", "conferencia_alergia", "consulta", "formulario", "registro_clinico", "versao_registro", "avaliacao", "calculo_energetico", "gestacao", "coleta", "nota", "plano", "conduta", "documento", "entrega", "encaminhamento", "revisao_plano", "gravacao", "programa_paciente", "lancamento", "mensagem", "registro_diario", "comentario_diario", "recado", "monitoramento", "envio_monitoramento", "ajuste_app", "relatorio", "satisfacao"];
+const DO_PACIENTE = ["termo_aceite", "cuidado", "conferencia_alergia", "consulta", "formulario", "registro_clinico", "versao_registro", "avaliacao", "calculo_energetico", "gestacao", "coleta", "nota", "plano", "conduta", "documento", "entrega", "encaminhamento", "revisao_plano", "gravacao", "programa_paciente", "programa_uso", "lancamento", "mensagem", "registro_diario", "comentario_diario", "recado", "monitoramento", "envio_monitoramento", "ajuste_app", "relatorio", "satisfacao"];
 const GERAIS = ["consultorio", "bloqueio_agenda", "tarefa", "modelo", "receita", "grupo_equivalente", "programa", "custo_fixo", "lista_espera", "vinculo_familiar", "interessado", "pedido_horario", "medida_caseira", "pagina_publica", "conversa", "uso_ia"];
 const linhas = async (tx: Consultavel, t: string, paciente: string | null) => {
   // Versões de prontuário se ligam ao registro, não direto ao paciente.
@@ -31,6 +31,8 @@ export async function POST(r: Request) {
       const tabelas: Record<string, unknown[]> = {};
       for (const t of ["paciente", ...DO_PACIENTE, ...(paciente ? [] : GERAIS)]) tabelas[t] = await linhas(tx, t, paciente);
       if (!paciente) tabelas.alimento = (await tx.query("select * from app.alimento where consultorio_id is not null")).rows;
+      // Sem isto, os anexos sairiam sem dizer de qual avaliação ou categoria são. O endereço no depósito fica de fora.
+      tabelas.arquivo = (await tx.query(`select id, paciente_id, categoria, nome, mime, tamanho, avaliacao_id, arquivado_em, criado_em from app.arquivo ${paciente ? "where paciente_id = $1" : ""} order by criado_em`, paciente ? [paciente] : [])).rows;
       return { tabelas, resumo: paciente ? await historiaDe(tx, paciente) : null, arquivos: (await tx.query<{ id: string; chave: string; nome: string }>(`select id, chave, nome from app.arquivo ${paciente ? "where paciente_id = $1" : ""} order by criado_em`, paciente ? [paciente] : [])).rows };
     });
   } catch { return negar(403, "Só a nutricionista exporta dados."); }

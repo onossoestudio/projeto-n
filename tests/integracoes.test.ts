@@ -173,3 +173,14 @@ it("o link da chamada acompanha a consulta remarcada", async () => {
   await q(nutri, "update app.consulta set inicio = inicio + interval '5 days', fim = fim + interval '5 days' where id = $1", [cid]);
   expect(await sobra()).toBe(false);
 });
+
+it("consulta online daqui a dois meses recebe link que dura até ela", async () => {
+  const pac = (await novoPaciente("51999990078")) as unknown, paciente = typeof pac === "string" ? pac : (pac as { id: string }).id;
+  const c = await novaConsulta(paciente), cid = typeof c === "string" ? c : (c as unknown as { id: string }).id, h = "cd".repeat(32);
+  const dono = (sql: string, v: unknown[] = []) => banco.transacao(async (tx) => { await tx.query("set local role postgres"); return (await tx.query(sql, v)).rows as Record<string, unknown>[]; });
+  await dono("update app.consulta set modalidade = 'online', inicio = inicio + interval '60 days', fim = fim + interval '60 days' where id = $1", [cid]);
+  await dono("update app.paciente set nascimento = '1990-01-01' where id = $1", [paciente]);
+  await dono("insert into app.termo_aceite (consultorio_id, paciente_id, tipo, versao, meio, registrado_por) values ($1, $2, 'teleconsulta', '1', 'verbal', $3)", [nutri.consultorioId, paciente, nutri.usuarioId]);
+  await q(nutri, "select app.criar_link($1, 'chamada', $2, $3, 24)", [paciente, cid, h]);
+  expect((await dono("select l.expira_em = c.fim + interval '1 day' ok from app.link_publico l join app.consulta c on c.id = l.alvo_id where l.codigo_hash = $1", [h]))[0]!.ok).toBe(true);
+});

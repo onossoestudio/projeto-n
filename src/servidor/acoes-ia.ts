@@ -188,7 +188,8 @@ export async function estimarPorFoto(paciente: string): Promise<Feito> {
   return tentar(async () => {
     if (!uuid(paciente)) throw new Aviso("Paciente inválido.");
     const base = await dados(async (tx, q) => q.funcao !== "nutricionista" ? null : ({ p: (await tx.query<{ sexo: string | null; idade: number | null }>("select sexo, extract(year from age(nascimento))::int idade from app.paciente where id = $1", [paciente])).rows[0],
-      fotos: (await tx.query<{ id: string }>("select id from app.arquivo where paciente_id = $1 and categoria = 'foto_avaliacao' and criado_em > now() - interval '30 days' order by criado_em desc limit 4", [paciente])).rows, m: (await tx.query<{ medidas: Medidas }>("select medidas from app.avaliacao where paciente_id = $1 and arquivado_em is null order by data desc limit 1", [paciente])).rows[0]?.medidas }));
+      fotos: (await tx.query<{ id: string }>("select id from app.arquivo where paciente_id = $1 and categoria = 'foto_avaliacao' and criado_em > now() - interval '30 days' order by criado_em desc limit 4", [paciente])).rows, // Da mais antiga para a mais nova: fica o último valor de cada medida, mesmo que a avaliação mais recente esteja em branco.
+      m: Object.assign({}, ...(await tx.query<{ medidas: Medidas }>("select medidas from app.avaliacao where paciente_id = $1 and arquivado_em is null order by data, criado_em", [paciente])).rows.map((x) => x.medidas)) as Medidas }));
     if (!base?.p) throw new Error("sem_permissao");
     if ((base.p.idade ?? 0) < 18) throw new Aviso("A estimativa por foto só vale para adultos, com data de nascimento informada.");
     if (!base.fotos.length) throw new Aviso("Envie antes fotos de avaliação, em Anexos e fotos. Valem as dos últimos 30 dias.");

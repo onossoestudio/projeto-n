@@ -24,18 +24,16 @@ async function fazer(ok: string, tarefa: (tx: Consultavel, q: Quem) => Promise<u
   return { ok, ...extra };
 }
 const CAMINHO = { pre_consulta: "responder", documento: "aceitar", chamada: "chamada", pagamento: "pagar", pesquisa: "opiniao" } as const;
-const HORAS = { pre_consulta: 24 * 14, documento: 24 * 14, chamada: 24 * 3, pagamento: 24 * 30, pesquisa: 24 * 14 } as const;
+const HORAS = { pre_consulta: 24 * 14, documento: 24 * 14, chamada: 24, pagamento: 24 * 30, pesquisa: 24 * 14 } as const;
 export async function criarLink(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(z.object({ paciente: id, tipo: z.enum(["pre_consulta", "documento", "chamada", "pagamento"]), alvo: z.uuid("Escolha o que enviar.") }), form);
   if ("erro" in r) return r;
   const { paciente, tipo, alvo } = r.valor, codigo = novoCodigo();
-  const horas = tipo !== "chamada" ? HORAS[tipo] : null;
   return fazer("Link pronto. Ele aparece uma única vez: copie e envie só para o paciente.", async (tx) => {
     // A ficha arquivada não abre link: ele já nasceria sem valer.
     if ((await tx.query("select 1 from app.paciente where id = $1 and arquivado_em is not null", [paciente])).rows[0]) throw new Error("paciente_arquivado");
-    // O link da chamada vale até um dia depois da consulta.
-    const h = horas ?? Math.min(720, Math.max(24, Math.ceil(((await tx.query<{ fim: Date }>("select fim from app.consulta where id = $1", [alvo])).rows[0]?.fim.getTime() ?? 0) - Date.now()) / 36e5 + 24));
-    await tx.query("select app.criar_link($1,$2,$3,$4,$5)", [paciente, tipo, alvo, resumo(codigo), Math.ceil(h)]);
+    // O da chamada vale até um dia depois da consulta: o banco acerta o prazo.
+    await tx.query("select app.criar_link($1,$2,$3,$4,$5)", [paciente, tipo, alvo, resumo(codigo), HORAS[tipo]]);
   }, { link: `${process.env.APP_URL}/${CAMINHO[tipo]}#${codigo}` });
 }
 export type Cobranca = { erro?: string; texto?: string; telefone?: string | null; evitar?: string; nota?: string; /** Já existe um link valendo, que não foi trocado. */ temLink?: boolean };
