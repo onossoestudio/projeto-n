@@ -9,7 +9,7 @@ type Sinal = { t: "oi" | "ola" | "oferta" | "resposta" | "gelo" | "gravando" | "
 export function Chamada({ consulta, codigo, paciente, podeGravar }: { consulta?: string; codigo?: string; paciente?: Dono; podeGravar?: boolean }) {
   const meu = useRef<HTMLVideoElement>(null), outro = useRef<HTMLVideoElement>(null);
   const midia = useRef<MediaStream | null>(null), par = useRef<RTCPeerConnection | null>(null), eu = useRef(""), ele = useRef(""), fila = useRef<RTCIceCandidateInit[]>([]), servidores = useRef<RTCIceServer[]>([]), desde = useRef(0), mistura = useRef<{ contexto: AudioContext; saida: MediaStreamAudioDestinationNode; dela?: MediaStreamAudioSourceNode } | null>(null), vivo = useRef(false), gravando = useRef(false), jaGravou = useRef(false), saiuEm = useRef(false), convite = useRef(""), envio = useRef<Promise<unknown>>(Promise.resolve());
-  const [estado, setEstado] = useState<"fora" | "entrando" | "esperando" | "ligando" | "ligado" | "caiu">("fora"), [erro, setErro] = useState(""), [som, setSom] = useState(true), [imagem, setImagem] = useState(true), [gravam, setGravam] = useState(false), [dela, setDela] = useState({ som: true, imagem: true }), [cheia, setCheia] = useState(false);
+  const [estado, setEstado] = useState<"fora" | "entrando" | "esperando" | "ligando" | "ligado" | "caiu">("fora"), [erro, setErro] = useState(""), [som, setSom] = useState(true), [imagem, setImagem] = useState(true), [gravam, setGravam] = useState(false), [dela, setDela] = useState({ som: true, imagem: true }), [cheia, setCheia] = useState(false), [temCamera, setTemCamera] = useState(true);
   const chefe = !!consulta, c = useGravacao(), fita = useRef(c);
   useEffect(() => { fita.current = c; });
 
@@ -23,7 +23,7 @@ export function Chamada({ consulta, codigo, paciente, podeGravar }: { consulta?:
   // Um recado por vez, na ordem: se o caminho de rede chegasse antes da oferta, o outro lado o perderia.
   const mandar = useCallback((d: Omit<Sinal, "s">) => {
     const body = JSON.stringify({ consulta, codigo, dados: { ...d, s: eu.current }, desde: Number.MAX_SAFE_INTEGER });
-    return (envio.current = envio.current.then(() => fetch("/api/sinal", { method: "POST", headers: { "content-type": "application/json" }, body, signal: AbortSignal.timeout(10000) })).catch(() => undefined));
+    return (envio.current = envio.current.then(() => fetch("/api/sinal", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true, signal: AbortSignal.timeout(10000) })).catch(() => undefined));
   }, [consulta, codigo]);
 
   const novoPar = useCallback(() => {
@@ -85,6 +85,8 @@ export function Chamada({ consulta, codigo, paciente, podeGravar }: { consulta?:
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   }, [mandar]);
   useEffect(() => sair, [sair]);
+  // O paciente que fecha a aba avisa na hora, para a gravação pausar.
+  useEffect(() => { if (chefe) return; window.addEventListener("pagehide", sair); return () => window.removeEventListener("pagehide", sair); }, [chefe, sair]);
 
   async function entrar() {
     let semCamera = false;
@@ -96,7 +98,7 @@ export function Chamada({ consulta, codigo, paciente, podeGravar }: { consulta?:
     try {
       if (meu.current) meu.current.srcObject = midia.current;
       if (chefe && podeGravar) { const contexto = new AudioContext(), saida = contexto.createMediaStreamDestination(); contexto.createMediaStreamSource(midia.current).connect(saida); mistura.current = { contexto, saida }; void contexto.resume(); }
-      setSom(true); setImagem(!semCamera); jaGravou.current = false; saiuEm.current = false;
+      setSom(true); setImagem(!semCamera); setTemCamera(!semCamera); jaGravou.current = false; saiuEm.current = false;
       eu.current = crypto.randomUUID(); vivo.current = true; desde.current = 0;
       // Os recados antigos não valem mais: anda até o fim da lista e só então se apresenta.
       for (let l = await falar(null, true); l.length; l = await falar(null)) desde.current = l.at(-1)!.id;
@@ -113,10 +115,10 @@ export function Chamada({ consulta, codigo, paciente, podeGravar }: { consulta?:
   useEffect(() => {
     const f = fita.current, m = mistura.current;
     if (estado !== "ligado" || !m?.dela || !paciente || !f) return;
-    if (!jaGravou.current) { jaGravou.current = true; f.comecarOnline(paciente, m.saida.stream); }
+    if (!jaGravou.current) jaGravou.current = f.comecarOnline(paciente, m.saida.stream); // recusou porque o áudio anterior está subindo: tenta de novo quando ele acabar
     else if (saiuEm.current) f.g.seguir();
     saiuEm.current = false;
-  }, [estado, paciente]);
+  }, [estado, paciente, c?.etapa]);
   const minha = !!c?.online && c.dono?.id === paciente?.id && c.g.estado !== "parado";
   useEffect(() => { if (!chefe || gravando.current === minha) return; gravando.current = minha; if (vivo.current) void mandar({ t: "gravando", v: minha }); }, [chefe, minha, mandar]);
   const dentro = estado !== "fora" && estado !== "entrando", ligado = estado === "ligado";
@@ -143,7 +145,7 @@ export function Chamada({ consulta, codigo, paciente, podeGravar }: { consulta?:
         <p className="quem">{ligado && !dela.som && <MicOff size={16} aria-label="Microfone desligado" />}<span>{nome}</span></p>
         <div className="botoes">
           {redondo(som ? "Desligar microfone" : "Ligar microfone", som ? <Mic size={20} aria-hidden /> : <MicOff size={20} aria-hidden />, () => alternar("audio", !som), som ? "" : "fora")}
-          {redondo(imagem ? "Desligar câmera" : "Ligar câmera", imagem ? <Video size={20} aria-hidden /> : <VideoOff size={20} aria-hidden />, () => alternar("video", !imagem), imagem ? "" : "fora")}
+          {temCamera && redondo(imagem ? "Desligar câmera" : "Ligar câmera", imagem ? <Video size={20} aria-hidden /> : <VideoOff size={20} aria-hidden />, () => alternar("video", !imagem), imagem ? "" : "fora")}
           {chefe && podeGravar && (c?.online || c?.etapa || c?.fim || c?.aviso) && <Suspenso botao={<Circle size={20} fill={minha && !pausada ? "currentColor" : "none"} aria-hidden />} rotulo="Gravação" classe="redondo"><div className="gravador"><ControlesOnline /></div></Suspenso>}
           {estado === "caiu" && redondo("Ligar de novo", <RotateCw size={20} aria-hidden />, () => void mandar({ t: "oi" }))}
           {redondo(chefe ? "Encerrar chamada" : "Sair da chamada", <Phone size={24} aria-hidden />, sair, "desligar")}

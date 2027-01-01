@@ -13,7 +13,8 @@ interface Deposito {
   ler(chave: string): Promise<Uint8Array>;
   /** Entrega aos poucos: a hospedagem limita a 4,5 MB a resposta que sai de uma vez. */
   abrir(chave: string, faixa?: Faixa): Promise<ReadableStream>;
-  apagar(chave: string): Promise<void>;
+  /** Nunca lança erro: o registro já saiu do banco e não volta. Falso quando o arquivo resistiu a três tentativas. */
+  apagar(chave: string): Promise<boolean>;
 }
 const PASTA = join(process.cwd(), ".dados/arquivos");
 const CHAVE = /^[0-9a-f-]{36}$/;
@@ -22,7 +23,7 @@ const local: Deposito = {
   async guardar(c, d) { await mkdir(PASTA, { recursive: true, mode: 0o700 }); await writeFile(caminho(c), d, { mode: 0o600, flag: "wx" }); },
   ler: (c) => readFile(caminho(c)),
   abrir: async (c, f) => Readable.toWeb(createReadStream(caminho(c), f && { start: f.de, end: f.ate })) as ReadableStream,
-  apagar: (c) => unlink(caminho(c)).catch(() => undefined),
+  apagar: (c) => unlink(caminho(c)).then(() => true, () => true),
 };
 function supabase(url: string, chaveServico: string): Deposito {
   const alvo = (c: string) => { if (!CHAVE.test(c)) throw new Error("chave inválida"); return `${url}/storage/v1/object/arquivos/${c}`; };
@@ -32,8 +33,22 @@ function supabase(url: string, chaveServico: string): Deposito {
     async guardar(c, d, mime) { await ok(await fetch(alvo(c), { method: "POST", headers: { ...cab, "content-type": mime }, body: d as BodyInit })); },
     async ler(c) { return new Uint8Array(await (await ok(await fetch(alvo(c), { headers: cab, cache: "no-store" }))).arrayBuffer()); },
     async abrir(c, f) { return (await ok(await fetch(alvo(c), { headers: { ...cab, ...(f ? { range: `bytes=${f.de}-${f.ate}` } : {}) }, cache: "no-store" }))).body!; },
-    async apagar(c) { await fetch(alvo(c), { method: "DELETE", headers: cab }); },
+    async apagar(c) {
+      for (let i = 0; i < 3; i++) {
+        if (i) await new Promise((r) => setTimeout(r, 500 * i));
+        const r = await fetch(alvo(c), { method: "DELETE", headers: cab, signal: AbortSignal.timeout(10_000) }).catch(() => null);
+        // Arquivo que já não existe conta como apagado. O depósito usa 400 para isso e também para acesso negado: quem diz é o corpo.
+        if (r && (r.ok || r.status === 404 || String(((await r.json().catch(() => null)) as { statusCode?: unknown } | null)?.statusCode) === "404")) return true;
+      }
+      console.error("arquivo apagado do banco ficou no depósito"); return false;
+    },
   };
+}
+/** Apaga vários, dez por vez. Devolve quantos ficaram. */
+export async function apagarTodos(chaves: string[]) {
+  let ficaram = 0;
+  for (let i = 0; i < chaves.length; i += 10) ficaram += (await Promise.all(chaves.slice(i, i + 10).map((c) => deposito().apagar(c)))).filter((x) => !x).length;
+  return ficaram;
 }
 export function deposito(): Deposito {
   const { DEPOSITO_URL, DEPOSITO_CHAVE, VERCEL } = process.env;

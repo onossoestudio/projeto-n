@@ -43,8 +43,9 @@ async function soniox(f: FormData) {
   let pedido = "";
   try {
     pedido = String((await chamar("/transcriptions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: MODELO_SONIOX, file_id: arquivo, language_hints: ["pt"], enable_speaker_diarization: true, context: { general: [{ key: "assunto", value: "consulta de nutrição" }] } }) })).id);
-    for (;;) {
-      const s = (await chamar(`/transcriptions/${pedido}`)).status;
+    for (let falhas = 0; ; ) {
+      // Um tropeço de rede na espera não joga fora uma transcrição em andamento.
+      const s = await chamar(`/transcriptions/${pedido}`, {}, 15_000).then((x) => { falhas = 0; return x.status; }, (e) => { if (++falhas > 3) throw e; return ""; });
       if (s === "completed") break;
       if (s === "error") throw new Aviso("O Soniox não conseguiu transcrever este áudio.");
       if (Date.now() > prazo) throw new Aviso("A transcrição demorou demais. Tente de novo ou cole o texto.");

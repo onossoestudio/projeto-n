@@ -2,7 +2,7 @@ import "server-only";
 import { timingSafeEqual } from "node:crypto";
 import { dataISO, diaLongo, hora, primeiroNome, somarDias } from "@/comum";
 import { comoRotina, type Consultavel } from "@/db/conexao";
-import { deposito } from "./arquivos";
+import { apagarTodos } from "./arquivos";
 import { banco } from "./banco";
 import { emailLigado, enviarEmail } from "./email";
 import { despachar } from "./push";
@@ -15,10 +15,10 @@ export const textoLembrete = (c: { nome: string; como_chamar: string | null; ini
   `Olá, ${primeiroNome(c)}! Seu horário é ${diaLongo(c.inicio)}, às ${hora(c.inicio)}. ${canal === "email" ? "Se precisar mudar, fale com o consultório." : "Responda SIM para confirmar ou SAIR para não receber mais avisos."}`;
 
 async function apagarVencidos() {
-  for (const c of [...(await chaves("rotina_audios")), ...(await chaves("rotina_envios"))]) await deposito().apagar(c.chave);
+  if (await apagarTodos([...(await chaves("rotina_audios")), ...(await chaves("rotina_envios"))].map((c) => c.chave))) throw new Error("depósito");
 }
 /** O que passou 30 dias na Lixeira, menos registro clínico. */
-async function esvaziarLixeira() { for (const c of await chaves("rotina_lixeira")) await deposito().apagar(c.chave); }
+async function esvaziarLixeira() { if (await apagarTodos((await chaves("rotina_lixeira")).map((c) => c.chave))) throw new Error("depósito"); }
 async function lembrar() {
   const amanha = somarDias(dataISO(new Date()), 1);
   await rotina(async (tx) => {

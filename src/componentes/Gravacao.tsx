@@ -24,10 +24,10 @@ export async function enviarFita(paciente: string, modalidade: "presencial" | "o
 }
 /** Fica acima de todas as telas: trocar de página não interrompe a gravação. */
 export function Gravacao({ children, dono: conta, chave }: { children: ReactNode; dono: string; chave: string }) {
-  const copia = useRef<ReturnType<typeof novaFita> | null>(null), [sobra, setSobra] = useState<Sobra | null>(null), [largando, setLargando] = useState(false);
-  useEffect(() => { let vivo = true; void abrirFitas(conta, chave).then(sobras).then(([s]) => { if (vivo && s) setSobra(s); }).catch(() => undefined); return () => { vivo = false; }; }, [conta, chave]);
+  const copia = useRef<ReturnType<typeof novaFita> | null>(null), [perdidas, setPerdidas] = useState<Sobra[]>([]), sobra = perdidas[0], [largando, setLargando] = useState(false);
+  useEffect(() => { let vivo = true; void abrirFitas(conta, chave).then(sobras).then((l) => { if (vivo) setPerdidas(l); }).catch(() => undefined); return () => { vivo = false; }; }, [conta, chave]);
   const g = useGravador(), [dono, setDono] = useState<Dono | null>(null), [aviso, setAviso] = useState(""), [guardando, setGuardando] = useState(false);
-  const [online, setOnline] = useState(false), [etapa, setEtapa] = useState<Etapa>(""), [fim, setFim] = useState<Fim | null>(null), jogarFora = useRef(false), tratada = useRef<unknown>(null);
+  const [online, setOnline] = useState(false), [etapa, setEtapa] = useState<Etapa>(""), [fim, setFim] = useState<Fim | null>(null), jogarFora = useRef(false), tratada = useRef<unknown>(null), vez = useRef(0);
   useEffect(() => {
     if (etapa !== "guardando") return;
     const segurar = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -35,13 +35,13 @@ export function Gravacao({ children, dono: conta, chave }: { children: ReactNode
     return () => window.removeEventListener("beforeunload", segurar);
   }, [etapa]);
   function comecarOnline(d: Dono, som: MediaStream) {
-    if (g.estado !== "parado" || g.fita || etapa) { setAviso(etapa ? "A consulta anterior ainda está sendo transcrita." : `Termine antes a gravação de ${dono?.nome}.`); return false; }
+    if (g.estado !== "parado" || g.fita || etapa === "guardando") { setAviso(etapa === "guardando" ? "O áudio da consulta anterior ainda está sendo guardado." : `Termine antes a gravação de ${dono?.nome}.`); return false; }
     jogarFora.current = false; setAviso(""); setFim(null); setDono(d); setOnline(true); copia.current = novaFita({ ...d, modalidade: "online" }); g.comecar(som, undefined, copia.current.pedaco); return true;
   }
   const largar = () => { copia.current?.acabar(); copia.current = null; g.limpar(); setDono(null); setOnline(false); setAviso(""); };
   async function concluir(d: Dono, fita: NonNullable<G["fita"]>) {
     const semRede = () => ({ erro: "Sem conexão." }) as { erro?: string; id?: string; rota?: string };
-    setAviso(""); setEtapa("guardando");
+    vez.current++; setAviso(""); setEtapa("guardando");
     const r = await enviarFita(d.id, "online", fita).catch(semRede);
     // Sem guardar, o áudio fica aqui e a tela oferece tentar de novo.
     if (!r.id) { setEtapa(""); setAviso(r.erro ?? "Não foi possível guardar."); return; }
@@ -49,15 +49,17 @@ export function Gravacao({ children, dono: conta, chave }: { children: ReactNode
   }
   async function processar(d: Dono, gravacao: string) {
     const casa = `/pacientes/${d.id}/gravacoes/${gravacao}`; setEtapa("processando");
+    // Outra consulta pode começar enquanto esta é transcrita. Só a mais nova mexe no aviso do topo.
+    const minhaVez = ++vez.current;
     // O servidor faz tudo num pedido só: se a aba fechar, ele termina do mesmo jeito.
-    const r = await processarSozinho(gravacao).catch(() => ({ erro: "A conexão caiu, mas o servidor pode ter terminado. Confira na ficha.", rota: undefined, temTexto: false })); setEtapa("");
+    const r = await processarSozinho(gravacao).catch(() => ({ erro: "A conexão caiu, mas o servidor pode ter terminado. Confira na ficha.", rota: undefined, temTexto: false })); if (vez.current === minhaVez) setEtapa("");
     if (r.rota) { setFim({ rota: r.rota, texto: "Abrir o resumo" }); avisar(`Resumo de ${d.nome} pronto para revisar.`); }
     else setFim({ rota: casa, texto: r.temTexto ? "Abrir a transcrição" : "Abrir a gravação", erro: `${r.temTexto ? "Consulta transcrita, mas sem resumo." : "Gravação guardada, mas sem transcrição."} ${r.erro ?? ""}` });
   }
   async function recuperar(s: Sobra) {
     setGuardando(true); const r = await enviarFita(s.capa.id, s.capa.modalidade, s).catch(() => ({ erro: "Sem conexão. Tente de novo.", id: undefined })); setGuardando(false);
     if (!r.id) return avisar(r.erro ?? "Não foi possível guardar.");
-    void apagarFita(s.fita); setSobra(null); avisar("Gravação guardada na ficha.");
+    void apagarFita(s.fita); setPerdidas((l) => l.filter((x) => x.fita !== s.fita)); avisar("Gravação guardada na ficha.");
     if (s.capa.modalidade === "online") await processar({ id: s.capa.id, nome: s.capa.nome }, r.id);
   }
   useEffect(() => {
@@ -66,7 +68,7 @@ export function Gravacao({ children, dono: conta, chave }: { children: ReactNode
     if (jogarFora.current || g.fita.segundos < 1) largar(); else void concluir(dono, g.fita);
   });
   async function comecar(d: Dono) {
-    if (g.estado !== "parado" || g.fita || etapa) { setAviso(etapa ? "Espere terminar a transcrição da consulta online." : `Termine antes a gravação de ${dono?.nome}.`); return false; }
+    if (g.estado !== "parado" || g.fita || etapa === "guardando") { setAviso(etapa === "guardando" ? "Espere guardar o áudio da consulta online." : `Termine antes a gravação de ${dono?.nome}.`); return false; }
     try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); setAviso(""); setDono(d); copia.current = novaFita({ ...d, modalidade: "presencial" }); g.comecar(s, () => s.getTracks().forEach((t) => t.stop()), copia.current.pedaco); return true; }
     catch { setAviso("O navegador não liberou o microfone. Permita o acesso e tente de novo."); return false; }
   }
@@ -81,15 +83,16 @@ export function Gravacao({ children, dono: conta, chave }: { children: ReactNode
     online, etapa, fim, comecarOnline, pararEDescartar: () => { jogarFora.current = true; g.parar(); }, limparFim: () => setFim(null) }}>{children}
     {sobra && !dono && !etapa && <div className="parou" role="status"><p>A gravação de <b className="reservado">{sobra.capa.nome}</b>, de {relogio(sobra.segundos)}, não chegou à ficha. Ela está neste aparelho.</p><span className="acoes">
       <button type="button" className="botao" disabled={guardando} onClick={() => void recuperar(sobra)}>{guardando ? "Guardando…" : "Guardar na ficha"}</button><button type="button" className="botao discreto" disabled={guardando} onClick={() => setLargando(true)}>Descartar</button></span></div>}
-    {sobra && largando && <Janela titulo="Descartar a gravação?" sobre="Gravação" fechar={() => setLargando(false)}><p>O áudio só existe neste aparelho e não tem como recuperar depois.</p><span className="acoes pe"><button type="button" className="botao discreto" onClick={() => setLargando(false)}>Voltar</button><button type="button" className="botao" onClick={() => { void apagarFita(sobra.fita); setSobra(null); setLargando(false); }}>Descartar de vez</button></span></Janela>}
+    {sobra && largando && <Janela titulo="Descartar a gravação?" sobre="Gravação" fechar={() => setLargando(false)}><p>O áudio só existe neste aparelho e não tem como recuperar depois.</p><span className="acoes pe"><button type="button" className="botao discreto" onClick={() => setLargando(false)}>Voltar</button><button type="button" className="botao" onClick={() => { void apagarFita(sobra.fita); setPerdidas((l) => l.slice(1)); setLargando(false); }}>Descartar de vez</button></span></Janela>}
   </Onde.Provider>;
 }
 export const useGravacao = () => useContext(Onde);
 export function ControlesGravacao({ paciente, podeGravar }: { paciente: Dono; podeGravar: boolean }) {
   const c = useGravacao()!, { g } = c, [descartando, setDescartando] = useState(false);
   if (c.dono && c.dono.id !== paciente.id) return <p className="aviso">Há uma gravação de <Link href={`/pacientes/${c.dono.id}`}>{c.dono.nome}</Link> em aberto. Termine antes de gravar aqui.</p>;
-  if (c.online || c.etapa) return <div className="controles"><ControlesOnline /></div>;
+  if (c.online || c.etapa === "guardando") return <div className="controles"><ControlesOnline /></div>;
   return <div className="controles">
+    {c.etapa && <p role="status"><strong>{ETAPA[c.etapa]}…</strong></p>}
     {g.estado === "parado" && !g.fita && (podeGravar ? <button type="button" className="botao" onClick={() => void c.comecar(paciente)}><Mic size={16} aria-hidden />Gravar consulta</button>
       : <p className="aviso">Falta o termo de gravação presencial. <Link href={`/pacientes/${paciente.id}/cadastro#termos`}>Registrar o termo</Link></p>)}
     {g.estado !== "parado" && <><p role="status"><strong>{g.estado === "gravando" ? "Gravando" : "Pausado"}</strong> <span className="cronometro">{relogio(g.segundos)}</span></p>
@@ -103,8 +106,9 @@ export function ControlesGravacao({ paciente, podeGravar }: { paciente: Dono; po
 /** Na barra do topo, para ninguém esquecer o microfone ligado. */
 export function SeloGravacao() {
   const c = useGravacao();
-  if (c?.etapa) return <span className="selo-gravando" role="status">{ETAPA[c.etapa]}…</span>;
-  if (c?.fim) return <Link className="selo-gravando" href={c.fim.rota} onClick={c.limparFim}>{c.fim.erro ? "Conferir gravação" : "Resumo pronto"}</Link>;
+  const ocupado = !!c?.dono && (c.g.estado !== "parado" || !!c.g.fita) && c.etapa !== "guardando";
+  if (c?.etapa && !ocupado) return <span className="selo-gravando" role="status">{ETAPA[c.etapa]}…</span>;
+  if (c?.fim && !ocupado) return <Link className="selo-gravando" href={c.fim.rota} onClick={c.limparFim}>{c.fim.erro ? "Conferir gravação" : "Resumo pronto"}</Link>;
   if (!c?.dono) return null;
   return <Link className="selo-gravando" href={`/pacientes/${c.dono.id}`}><i aria-hidden className={c.g.estado === "gravando" ? "vivo" : ""} />{c.g.fita ? "Gravação por guardar" : c.g.mudo ? "Sem som" : <span className="numero">{relogio(c.g.segundos)}</span>}</Link>;
 }

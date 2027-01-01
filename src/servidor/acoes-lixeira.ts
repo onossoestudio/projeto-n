@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { Consultavel } from "@/db/conexao";
 import { LIXEIRA, naLixeiraDe } from "@/nucleo/lixeira";
 import { alterar, id, jsonDe, ler, traduzir, type Estado } from "./acao";
-import { deposito } from "./arquivos";
+import { apagarTodos } from "./arquivos";
 import { dados } from "./contexto";
 const Alvo = z.object({ id, tabela: z.enum(Object.keys(LIXEIRA) as [string]) });
 /** Fora da Lixeira, o banco esconde nota e arquivo excluídos. Cada pessoa só mexe nas tabelas que a função dela devolve. */
@@ -28,7 +28,7 @@ export async function apagarDeVez(_: Estado, form: FormData): Promise<Estado> {
   let v: { apagados: number; ficaram: number; chaves: string[] };
   try { v = await dados(async (tx) => (await tx.query<typeof v>("select * from app.esvaziar_lixeira($1::jsonb)", [JSON.stringify(r.valor.itens)])).rows[0]!); } catch (e) { return traduzir(e); }
   // O registro já saiu. Falha no depósito não volta atrás nem vira erro para quem pediu.
-  for (let i = 0; i < v.chaves.length; i += 10) for (const f of await Promise.allSettled(v.chaves.slice(i, i + 10).map((c) => deposito().apagar(c)))) if (f.status === "rejected") console.error("arquivo da lixeira ficou no depósito");
+  await apagarTodos(v.chaves);
   revalidatePath("/", "layout");
   const ficou = v.ficaram === 1 ? "1 item ficou, porque ainda está em uso." : v.ficaram ? `${v.ficaram} itens ficaram, porque ainda estão em uso.` : "";
   if (!v.apagados) return { erro: ficou || "Nada foi excluído. Atualize a página." };
