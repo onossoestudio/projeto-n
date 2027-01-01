@@ -29,30 +29,53 @@ export function paraICS(nome: string, itens: { id: string; inicio: Date; fim: Da
 /** Lê só início, fim e identificador. Título e descrição da agenda pessoal são ignorados de propósito. */
 export function lerICS(t: string, de: Date, ate: Date): { uid: string; inicio: Date; fim: Date }[] {
   const saida: { uid: string; inicio: Date; fim: Date }[] = [];
-  const data = (chave: string, v: string): Date | null => {
+  const data = (v: string): Date | null => {
     const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(v.trim());
     if (!m) return null;
     const [, a, me, d, h = "00", mi = "00", , z] = m;
     return z ? new Date(`${a}-${me}-${d}T${h}:${mi}:00Z`) : instante(`${a}-${me}-${d}`, `${h}:${mi}`);
   };
-  for (const bloco of t.replace(/\r?\n[ \t]/g, "").split("BEGIN:VEVENT").slice(1)) {
-    const c = new Map(bloco.split("END:VEVENT")[0]!.split(/\r?\n/).map((l) => { const i = l.indexOf(":"); return [l.slice(0, i).split(";")[0]!, [l.slice(0, i), l.slice(i + 1)]] as const; }));
-    const inicio = c.get("DTSTART") && data(...(c.get("DTSTART") as [string, string])), fim = c.get("DTEND") && data(...(c.get("DTEND") as [string, string])), uid = c.get("UID")?.[1];
-    if (!inicio || !fim || !uid || c.get("STATUS")?.[1] === "CANCELLED" || c.get("TRANSP")?.[1] === "TRANSPARENT" || fim <= inicio) continue;
-    // Repetição semanal ou diária é aberta aqui. Outras regras entram só na primeira data.
-    const regra = c.get("RRULE")?.[1] ?? "", passo = /FREQ=DAILY/.test(regra) ? 1 : /FREQ=WEEKLY/.test(regra) ? 7 : 0, cada = passo * Number(/INTERVAL=(\d+)/.exec(regra)?.[1] ?? 1);
-    const ultimo = /UNTIL=(\w+)/.exec(regra)?.[1], limite = Math.min(ate.getTime(), (ultimo ? data("", ultimo)?.getTime() : undefined) ?? Infinity), vezes = Number(/COUNT=(\d+)/.exec(regra)?.[1] ?? 1000);
-    const ordem = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"], porDia = passo === 7 ? /BYDAY=([A-Z,]+)/.exec(regra)?.[1]?.split(",").map((x) => (ordem.indexOf(x) - new Date(inicio.getTime() - 3 * 36e5).getUTCDay() + 7) % 7).filter((x) => x >= 0).sort() ?? [0] : [0];
+  const DIA = 864e5, ordem = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+  /** Datas que foram tiradas de uma série, ou remarcadas à parte: nelas a repetição não vale. */
+  const fora = new Map<string, Set<number>>(), tirar = (uid: string, d: Date | null) => { if (d) fora.set(uid, (fora.get(uid) ?? new Set()).add(d.getTime())); };
+  const blocos = t.replace(/\r?\n[ \t]/g, "").split("BEGIN:VEVENT").slice(1).map((b) => {
+    const ls = b.split("END:VEVENT")[0]!.split(/\r?\n/).map((l) => { const x = l.indexOf(":"); return [l.slice(0, x).split(";")[0]!, l.slice(x + 1)] as const; }), c = new Map(ls), uid = c.get("UID") ?? "";
+    for (const [k, v] of ls) if (k === "EXDATE") for (const x of v.split(",")) tirar(uid, data(x));
+    if (c.has("RECURRENCE-ID")) tirar(uid, data(c.get("RECURRENCE-ID")!));
+    return c;
+  });
+  for (const c of blocos) {
+    const inicio = data(c.get("DTSTART") ?? ""), fim = data(c.get("DTEND") ?? ""), uid = c.get("UID");
+    if (!inicio || !fim || !uid || c.get("STATUS") === "CANCELLED" || c.get("TRANSP") === "TRANSPARENT" || fim <= inicio) continue;
+    const dura = fim.getTime() - inicio.getTime(), t0 = inicio.getTime(), regra = c.get("RRULE") ?? "", parte = (n: string) => new RegExp(`(?:^|;)${n}=([^;]+)`).exec(regra)?.[1];
+    const por = c.has("RECURRENCE-ID") ? undefined : parte("FREQ"), cada = Math.max(1, Number(parte("INTERVAL") ?? 1) || 1), vezes = Number(parte("COUNT") ?? Infinity);
+    const limite = Math.min(ate.getTime(), data(parte("UNTIL") ?? "")?.getTime() ?? Infinity), tiradas = c.has("RECURRENCE-ID") ? undefined : fora.get(uid);
+    const local = new Date(t0 - 3 * 36e5), semana = local.getUTCDay(), dias = (parte("BYDAY") ?? "").split(",").filter(Boolean);
+    /** As datas da volta número k, em ordem. */
+    const volta = (k: number): number[] => {
+      if (por === "DAILY") return [t0 + k * cada * DIA];
+      // A semana começa na segunda, como no padrão: de duas em duas semanas, segunda e quarta caem na mesma semana.
+      if (por === "WEEKLY") return (dias.length ? dias.map((d) => ordem.indexOf(d)).filter((d) => d >= 0) : [semana]).map((d) => ((d + 6) % 7) - ((semana + 6) % 7)).sort((a, b) => a - b).map((d) => t0 + (k * cada * 7 + d) * DIA);
+      const mes = local.getUTCMonth() + (por === "YEARLY" ? 12 : 1) * k * cada, primeiro = new Date(Date.UTC(local.getUTCFullYear(), mes, 1)), ultimo = new Date(Date.UTC(local.getUTCFullYear(), mes + 1, 0)).getUTCDate(), hora = (t0 - 3 * 36e5) % DIA;
+      const nd = por === "MONTHLY" ? /^(-?\d)([A-Z]{2})$/.exec(dias[0] ?? "") : null;
+      const dia = !nd ? Number(parte("BYMONTHDAY") ?? local.getUTCDate()) : Number(nd[1]) > 0 ? 1 + ((ordem.indexOf(nd[2]!) - primeiro.getUTCDay() + 7) % 7) + (Number(nd[1]) - 1) * 7
+        : ultimo - ((new Date(primeiro.getTime() + (ultimo - 1) * DIA).getUTCDay() - ordem.indexOf(nd[2]!) + 7) % 7);
+      // Dia 31 não existe em todo mês: nesse mês não há compromisso. Dia -1 é o último.
+      const certo = dia < 0 ? ultimo + 1 + dia : dia;
+      return certo >= 1 && certo <= ultimo ? [primeiro.getTime() + (certo - 1) * DIA + hora + 3 * 36e5] : [];
+    };
+    const repete = por === "DAILY" || por === "WEEKLY" || por === "MONTHLY" || por === "YEARLY";
+    // Série antiga e sem contagem começa a ser aberta perto do período pedido, e não de anos atrás.
+    const tamanho = { DAILY: 1, WEEKLY: 7, MONTHLY: 31, YEARLY: 366 }[por ?? ""] ?? 1, pula = repete && vezes === Infinity ? Math.max(0, Math.floor((de.getTime() - t0 - dura) / (tamanho * cada * DIA)) - 1) : 0;
     let n = 0;
-    for (let k = 0; k < 1000 && n < vezes; k++) {
-      let passou = false;
-      for (const desvio of porDia) {
-        const x = inicio.getTime() + (k * cada + desvio) * 864e5;
-        if (x > limite || n >= vezes) { passou = true; break; }
+    for (let k = pula; k < pula + 5000 && n < vezes && saida.length < 2000; k++) {
+      const ds = repete ? volta(k) : [t0];
+      for (const x of ds) {
+        if (x < t0 || x > limite || n >= vezes) continue;
         n++;
-        if (x + (fim.getTime() - inicio.getTime()) > de.getTime()) saida.push({ uid: uid.slice(0, 300), inicio: new Date(x), fim: new Date(x + fim.getTime() - inicio.getTime()) });
+        if (x + dura > de.getTime() && !tiradas?.has(x)) saida.push({ uid: uid.slice(0, 300), inicio: new Date(x), fim: new Date(x + dura) });
       }
-      if (passou || !passo) break;
+      if (!repete || t0 + k * cada * tamanho * 0.9 * DIA - 7 * DIA > limite) break;
     }
   }
   return saida.slice(0, 2000);
