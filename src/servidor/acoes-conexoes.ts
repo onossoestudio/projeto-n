@@ -134,6 +134,11 @@ export async function ligarLembretes(_: Estado, form: FormData): Promise<Estado>
   const ligar = form.get("ligar") === "sim";
   return fazer(ligar ? "Lembrete automático ligado." : "Lembrete automático desligado.", (tx) => alterar(tx, "update app.consultorio set regras = regras || jsonb_build_object('lembrete_automatico', $1::boolean) returning id", [ligar]));
 }
+/** Avisa o paciente, uma semana antes, que o serviço está no fim. */
+export async function ligarRenovacao(_: Estado, form: FormData): Promise<Estado> {
+  const ligar = form.get("ligar") === "sim";
+  return fazer(ligar ? "Aviso de fim do serviço ligado." : "Aviso de fim do serviço desligado.", (tx) => alterar(tx, "update app.consultorio set regras = regras || jsonb_build_object('aviso_renovacao', $1::boolean) returning id", [ligar]));
+}
 export async function prepararLembretes(_: Estado): Promise<Estado> {
   let n = 0;
   return fazer("Lembretes preparados.", async (tx, q) => {

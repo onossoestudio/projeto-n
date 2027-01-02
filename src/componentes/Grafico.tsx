@@ -6,7 +6,7 @@ export type Serie = { nome: string; pontos: Ponto[]; estilo?: "forte" | "fina" |
 /** O eixo vai por nome, e não por função, para o desenho ser montado no navegador. Montado em pedaços no servidor, o React criaria estilo dentro da página, que a proteção do site bloqueia. */
 const EIXOS = { data: (x: number) => dataBR(new Date(x).toISOString().slice(0, 10)), semanas: (x: number) => `${num(x, 0)} sem`, idade: (m: number) => (m < 24 ? `${num(m, 0)} meses` : `${num(m / 12, 1)} anos`) };
 /** Linhas em preto e branco: a diferença entre séries vem do traço e do nome na ponta. */
-export function Grafico({ series, titulo, unidade, eixo, casas = 1 }: { series: Serie[]; titulo: string; unidade: string; eixo: keyof typeof EIXOS; casas?: number }) {
+export function Grafico({ series, titulo, unidade, eixo, casas = 1, marcas: fixas }: { series: Serie[]; titulo: string; unidade: string; eixo: keyof typeof EIXOS; casas?: number; /** Escala fechada, como 0 a 10: o eixo fica nela, e não no que foi respondido. */ marcas?: number[] }) {
   // Desenhado na largura real da tela: a letra fica com 12 px no celular e no computador, em vez de encolher junto com o desenho.
   const caixa = useRef<HTMLElement>(null), [L, medir] = useState(640);
   useEffect(() => {
@@ -20,9 +20,9 @@ export function Grafico({ series, titulo, unidade, eixo, casas = 1 }: { series: 
   // Tela estreita com uma linha só: o nome já está no título, e o espaço vai para o desenho.
   const nomes = L >= 480 || series.filter((x) => x.pontos.length).length > 1, d = nomes ? 80 : 16;
   const xs = todos.map((p) => p.x), ys = todos.map((p) => p.y);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), folga = (Math.max(...ys) - Math.min(...ys)) * 0.12 || 1, y0 = Math.min(...ys) - folga, y1 = Math.max(...ys) + folga;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), folga = (Math.max(...ys) - Math.min(...ys)) * 0.12 || 1, y0 = fixas ? fixas[0]! : Math.min(...ys) - folga, y1 = fixas ? fixas.at(-1)! : Math.max(...ys) + folga;
   const X = (x: number) => e + ((x - x0) / (x1 - x0 || 1)) * (L - e - d), Y = (y: number) => t + (1 - (y - y0) / (y1 - y0)) * (A - t - b);
-  const marcas = [0, 1, 2, 3].map((i) => y0 + ((y1 - y0) * i) / 3);
+  const marcas = fixas ?? [0, 1, 2, 3].map((i) => y0 + ((y1 - y0) * i) / 3);
   return (
     <figure className="grafico" ref={caixa}><figcaption>{titulo}{unidade && <span className="suave"> ({unidade})</span>}</figcaption>
       <svg viewBox={`0 0 ${L} ${A}`} role="img" aria-label={`${titulo}: ${series.filter((s) => s.estilo !== "fina" && !s.semPontos).map((s) => `${s.nome}, ${s.pontos.map((p) => num(p.y, casas)).join(", ")}`).join("; ")}`}>

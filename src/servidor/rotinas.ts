@@ -25,6 +25,9 @@ async function lembrar() {
     for (const c of (await tx.query<{ consulta_id: string; nome: string; como_chamar: string | null; inicio: Date; canal: string }>("select * from app.rotina_consultas($1::date)", [amanha])).rows)
       await tx.query("select app.rotina_lembrete($1,$2,$3)", [c.consulta_id, c.canal, textoLembrete(c, c.canal)]);
   });
+}
+/** Depois de tudo o que põe mensagem na fila. */
+async function mandarEmails() {
   for (const m of (await rotina((tx) => tx.query<{ id: string; para: string; texto: string; consultorio: string }>("select * from app.rotina_emails()"))).rows) {
     let situacao = "falhou", externo: string | null = null;
     try { externo = await enviarEmail(m.para, `Lembrete de ${m.consultorio}`, m.texto, m.consultorio); situacao = emailLigado() ? "enviada" : "simulada"; } catch { /* fica como falha, visível em Mensagens */ }
@@ -47,9 +50,13 @@ export async function enviarWhatsapps(): Promise<{ enviadas: number; falhas: num
 }
 async function whatsapp() { await enviarWhatsapps(); }
 /** Espaço do paciente: perguntas que chegaram na hora, consulta de amanhã, água e refeições. */
-async function avisar() { await rotina((tx) => tx.query("select app.rotina_app()")); await despachar(); }
+async function avisar() {
+  await rotina((tx) => tx.query("select app.rotina_app()"));
+  const base = process.env.APP_URL?.replace(/\/+$/, "");
+  try { if (base) await rotina((tx) => tx.query("select app.rotina_acompanhar($1)", [base])); } finally { await despachar(); }
+}
 async function limpar() { await rotina((tx) => tx.query("select app.rotina_limpeza()")); }
-const TAREFAS = [apagarVencidos, limpar, esvaziarLixeira, lembrar, whatsapp, avisar];
+const TAREFAS = [apagarVencidos, limpar, esvaziarLixeira, lembrar, whatsapp, avisar, mandarEmails];
 /** Uma volta completa. Repetir não duplica nada, e a falha de uma tarefa não segura as outras. */
 export async function darVolta(intervalo = 60): Promise<{ rodou: boolean; falhas: number }> {
   if (!(await rotina((tx) => tx.query<{ ok: boolean }>("select app.rotina_comecar('geral', $1) ok", [intervalo]))).rows[0]!.ok) return { rodou: false, falhas: 0 };

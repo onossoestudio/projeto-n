@@ -1,12 +1,14 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { faltando, vazia, type Pergunta, type Respostas } from "@/nucleo/formulario";
+import { Angry, Frown, Laugh, Meh, Smile } from "lucide-react";
+import { faltando, opcoesDe, vazia, type Pergunta, type Respostas } from "@/nucleo/formulario";
 import { Numero } from "./Campos";
 import { ResultadoFormulario } from "./ResultadoFormulario";
 import { Salvamento, useSalvar } from "./useSalvar";
 
 type V = { tipo: "anamnese" | "questionario"; titulo: string; data: string; perguntas: Pergunta[]; respostas: Respostas };
+const ROSTOS = [Angry, Frown, Meh, Smile, Laugh];
 export function CampoPergunta({ p, valor, mudar, travado }: { p: Pergunta; valor: Respostas[string] | undefined; mudar: (v: Respostas[string]) => void; travado?: boolean }) {
   const nome = `p-${p.id}`;
   // As faixas de pontos orientam a nutricionista, não quem responde.
@@ -15,13 +17,13 @@ export function CampoPergunta({ p, valor, mudar, travado }: { p: Pergunta; valor
   if (p.tipo === "longo" || p.tipo === "texto") return <label className="campo">{p.texto}{p.tipo === "longo"
     ? <textarea rows={3} maxLength={10000} value={String(valor ?? "")} readOnly={travado} onChange={(e) => mudar(e.target.value)} />
     : <input maxLength={400} value={String(valor ?? "")} readOnly={travado} onChange={(e) => mudar(e.target.value)} />}</label>;
-  if (p.tipo === "numero") return <Numero rotulo={p.texto} valor={typeof valor === "number" ? valor : null} mudar={mudar} travado={travado} />;
-  const opcoes = p.tipo === "sim_nao" ? ["Sim", "Não"] : p.tipo === "escala" ? Array.from({ length: 11 }, (_, i) => String(i)) : (p.opcoes ?? []);
+  if (p.tipo === "numero") return <Numero rotulo={p.unidade ? `${p.texto} (${p.unidade})` : p.texto} valor={typeof valor === "number" ? valor : null} mudar={mudar} travado={travado} />;
+  const opcoes = opcoesDe(p), humor = p.tipo === "humor";
   const varias = p.tipo === "multipla", lista = Array.isArray(valor) ? valor : [];
   return (
-    <fieldset className="opcoes" disabled={travado}><legend>{p.texto}</legend>
-      {opcoes.map((o) => <label key={o} className="opcao"><input type={varias ? "checkbox" : "radio"} name={nome} checked={varias ? lista.includes(o) : String(valor ?? "") === o}
-        onChange={(e) => mudar(varias ? (e.target.checked ? [...lista, o] : lista.filter((x) => x !== o)) : o)} />{o}</label>)}
+    <fieldset className={humor ? "opcoes rostos" : "opcoes"} disabled={travado}><legend>{p.texto}</legend>
+      {opcoes.map((o, i) => { const Rosto = ROSTOS[i]!; return <label key={o} className="opcao"><input type={varias ? "checkbox" : "radio"} name={nome} checked={varias ? lista.includes(o) : String(valor ?? "") === o}
+        onChange={(e) => mudar(varias ? (e.target.checked ? [...lista, o] : lista.filter((x) => x !== o)) : o)} />{humor && <Rosto size={32} strokeWidth={1.5} aria-hidden />}{o}</label>; })}
       {!varias && valor !== undefined && valor !== null && valor !== "" && !travado && <button type="button" className="texto" onClick={() => mudar(null)}>Limpar</button>}
     </fieldset>
   );

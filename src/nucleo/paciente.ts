@@ -1,11 +1,11 @@
 import type { Bloco } from "./folha";
-import { vazia, type Pergunta, type Respostas } from "./formulario";
+import { chaveExplicacao, opcoesDe, pedeExplicacao, vazia, type Pergunta, type Respostas } from "./formulario";
 
 export const CATEGORIA = { refeicao: "Refeição", exercicio: "Exercício", outro: "Outro" } as const;
 export type Categoria = keyof typeof CATEGORIA;
 export const REACAO = { gostei: "Gostei", forca: "Continue assim", atencao: "Vamos conversar" } as const;
 export type Reacao = keyof typeof REACAO;
-export const FREQUENCIA = { uma: "Uma vez", diaria: "Todo dia", semanal: "Toda semana", quinzenal: "A cada 15 dias", mensal: "Todo mês" } as const;
+export const FREQUENCIA = { uma: "Uma vez", diaria: "Todo dia", dias: "Dias da semana", semanal: "Toda semana", quinzenal: "A cada 2 semanas", tres_semanas: "A cada 3 semanas", quatro_semanas: "A cada 4 semanas", mensal: "Todo mês", datas: "Datas escolhidas" } as const;
 export type Frequencia = keyof typeof FREQUENCIA;
 /** Tipos de aviso que a pessoa pode desligar. Água e refeição começam desligados. */
 export const AVISOS = { plano: "Plano atualizado", material: "Materiais e documentos", avaliacao: "Avaliações liberadas", interacao: "Respostas no diário e mensagens", consulta: "Consultas", monitoramento: "Perguntas para responder", refeicao: "Hora das refeições do plano", agua: "Hora de beber água" } as const;
@@ -37,11 +37,12 @@ export function conferirRespostas(ps: Pergunta[], r: Respostas): { respostas: Re
   const s: Respostas = {};
   for (const p of ps) {
     if (p.tipo === "titulo") continue;
-    const v = r[p.id], opcoes = p.tipo === "sim_nao" ? ["Sim", "Não"] : p.tipo === "escala" ? Array.from({ length: 11 }, (_, i) => String(i)) : (p.opcoes ?? []);
+    const v = r[p.id], opcoes = opcoesDe(p);
     const ok = vazia(v) ? null : p.tipo === "longo" ? String(v).slice(0, 4000) : p.tipo === "texto" ? String(v).slice(0, 400)
       : p.tipo === "numero" ? (typeof v === "number" && Number.isFinite(v) ? v : null)
       : p.tipo === "multipla" ? (Array.isArray(v) ? v.filter((x) => opcoes.includes(x)) : null) : opcoes.includes(String(v)) ? String(v) : null;
     if (vazia(ok ?? undefined)) { if (p.obrigatoria) return { falta: p.texto }; } else s[p.id] = ok;
+    if (pedeExplicacao(p, s[p.id])) { const x = String(r[chaveExplicacao(p.id)] ?? "").trim().slice(0, 1000); if (!x) return { falta: `${p.texto} (explique a resposta)` }; s[chaveExplicacao(p.id)] = x; }
   }
   return Object.keys(s).length ? { respostas: s } : { falta: "" };
 }

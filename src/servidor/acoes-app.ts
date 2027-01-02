@@ -1,4 +1,5 @@
 "use server";
+import { opcoesComNotas } from "@/nucleo/checkin";
 import { montarRelatorio } from "./relatorio";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -116,25 +117,31 @@ export async function comentarDiario(_: Estado, form: FormData): Promise<Estado>
   return "erro" in r ? r : fazer("Comentário enviado ao paciente.", (tx) => tx.query("select app.comentar_diario($1, $2)", [r.valor.id, r.valor.texto]));
 }
 const Monitor = z.object({
-  id: opcional(id), paciente: id, titulo: z.string().trim().min(2, "Dê um nome ao monitoramento.").max(120), frequencia: z.enum(Object.keys(FREQUENCIA) as [string]),
-  inicio: data, hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Hora inválida."), termino: opcional(data), prazo: z.coerce.number().int().min(1).max(720),
+  id: opcional(id), pacientes: jsonDe(z.array(id).min(1, "Escolha pelo menos um paciente.").max(200)), titulo: z.string().trim().min(2, "Dê um nome ao monitoramento.").max(120), frequencia: z.enum(Object.keys(FREQUENCIA) as [string]),
+  inicio: data, hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Hora inválida."), termino: opcional(data), dias: jsonDe(z.array(z.number().int().min(0).max(6)).max(7)), datas: jsonDe(z.array(data).max(60, "Use até 60 datas.")), email: z.string().optional(), prazo: z.coerce.number().int().min(1).max(720),
   perguntas: jsonDe(Perguntas.min(1, "Escreva pelo menos uma pergunta.").max(60, "Use até 60 perguntas.")),
 });
 export async function salvarMonitoramento(_: Estado, form: FormData): Promise<Estado> {
   const r = ler(Monitor, form);
   if ("erro" in r) return r;
-  const v = r.valor, ps = v.perguntas.map((p) => ({ ...p, texto: p.texto.trim(), ...(p.opcoes && { opcoes: [...new Set(p.opcoes.map((o) => o.trim()).filter(Boolean))] }) }));
+  const v = r.valor, ps = v.perguntas.map((p) => ({ ...p, texto: p.texto.trim(), ...(p.opcoes && opcoesComNotas(p.opcoes, p.notas)), ...(p.explicar && { explicar: p.explicar.map((o) => o.trim()) }) }))
+    // Sobra de outro tipo de resposta não fica guardada.
+    .map(({ notas, explicar, unidade, melhor, peso, ...p }) => ({ ...p, ...(p.tipo === "numero" && unidade && { unidade }), ...(["escala", "humor", "sim_nao"].includes(p.tipo) && melhor && { melhor }), ...(peso && peso > 1 && { peso }),
+      ...(p.tipo === "unica" && notas?.some((n) => n !== null) && { notas: p.opcoes!.map((_, i) => notas[i] ?? null) }), ...(p.tipo === "unica" && explicar?.some((o) => p.opcoes!.includes(o)) && { explicar: explicar.filter((o) => p.opcoes!.includes(o)) }) }));
   if (ps.some((p) => !p.texto)) return { erro: "Há pergunta sem texto." };
   if (!ps.some((p) => p.tipo !== "titulo")) return { erro: "Escreva pelo menos uma pergunta." };
   if (ps.some((p) => (p.tipo === "unica" || p.tipo === "multipla") && (p.opcoes?.length ?? 0) < 2)) return { erro: "Pergunta de escolha precisa de pelo menos duas opções." };
   if (new Set(ps.map((p) => p.id)).size !== ps.length) return { erro: "Há perguntas repetidas. Remova uma delas." };
-  if (v.termino && v.termino < v.inicio) return { erro: "O fim precisa ser depois do primeiro envio." };
-  const x = [v.titulo, JSON.stringify(ps), v.frequencia, v.inicio, v.hora, v.termino, v.prazo];
+  const datas = v.frequencia === "datas" ? [...new Set(v.datas)].sort() : null, dias = v.frequencia === "dias" ? [...new Set(v.dias)].sort() : null;
+  if (datas && !datas.length) return { erro: "Escolha pelo menos uma data." };
+  if (dias && !dias.length) return { erro: "Marque pelo menos um dia da semana." };
+  if (!datas && v.termino && v.termino < v.inicio) return { erro: "O fim precisa ser depois do primeiro envio." };
+  const x = [v.titulo, JSON.stringify(ps), v.frequencia, datas?.[0] ?? v.inicio, v.hora, datas || v.frequencia === "uma" ? null : v.termino, v.prazo, dias, datas, v.email === "on"];
   return fazer("Monitoramento salvo.", async (tx, q) => {
     // Só quando a agenda muda o ponto de partida anda. Mudar pergunta não cria nem perde envio.
-    if (v.id) await alterar(tx, `update app.monitoramento set titulo = $2, perguntas = $3, vale_desde = case when (frequencia, inicio, hora) is distinct from ($4::text, $5::date, $6::time) then now() else vale_desde end,
-      frequencia = $4, inicio = $5, hora = $6, termino = $7, prazo_horas = $8 where id = $1 and arquivado_em is null returning id`, [v.id, ...x]);
-    else await tx.query("insert into app.monitoramento (consultorio_id, criado_por, paciente_id, titulo, perguntas, frequencia, inicio, hora, termino, prazo_horas) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)", [q.consultorioId, q.usuarioId, v.paciente, ...x]);
+    if (v.id) await alterar(tx, `update app.monitoramento set titulo = $2, perguntas = $3, vale_desde = case when (frequencia, inicio, hora, dias, datas) is distinct from ($4::text, $5::date, $6::time, $9::smallint[], $10::date[]) then now() else vale_desde end,
+      frequencia = $4, inicio = $5, hora = $6, termino = $7, prazo_horas = $8, dias = $9, datas = $10, por_email = $11 where id = $1 and arquivado_em is null returning id`, [v.id, ...x]);
+    else for (const p of new Set(v.pacientes)) await tx.query("insert into app.monitoramento (consultorio_id, criado_por, paciente_id, titulo, perguntas, frequencia, inicio, hora, termino, prazo_horas, dias, datas, por_email) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)", [q.consultorioId, q.usuarioId, p, ...x]);
     await tx.query("select app.gerar_envios_daqui()");
   });
 }

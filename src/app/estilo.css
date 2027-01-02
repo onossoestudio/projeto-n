@@ -667,6 +667,16 @@ main li.linha:nth-child(-n + 24) { animation: surgir .32s ease-out; }
 }
 .topo h2 { font-size: 20px; line-height: 24px; letter-spacing: -0.02em; }
 
+/* Perguntas entre as consultas */
+.escolher-pessoas { display: grid; gap: 4px; max-height: 208px; overflow-y: auto; margin-top: 8px; }
+.par.ao-pe { align-items: end; } .par.ao-pe > .marcar { min-height: 48px; align-items: center; }
+.rostos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.rostos > :is(legend, button) { grid-column: 1 / -1; }
+.rostos .opcao { position: relative; flex-direction: column; justify-content: flex-start; gap: 4px; padding: 8px 4px; font-size: 12px; line-height: 16px; text-align: center; border: 1px solid transparent; border-radius: 12px; cursor: pointer; }
+.rostos .opcao input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.rostos .opcao:has(:checked) { border-color: currentColor; font-weight: 500; }
+.rostos .opcao:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
+
 /* Acertos por tamanho de tela */
 .cabine { max-width: 1560px; margin-inline: auto; }
 .compromisso small { overflow: hidden; text-overflow: ellipsis; flex: none; max-width: 100%; }

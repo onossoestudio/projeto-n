@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Cabeca } from "@/componentes/Cabeca";
 import { Responder } from "@/componentes/paciente/Responder";
+import { semNotas } from "@/nucleo/checkin";
 import type { Pergunta } from "@/nucleo/formulario";
 import { doPaciente, inicio } from "@/servidor/paciente";
 export const metadata = { title: "Questionário" };
@@ -12,5 +13,5 @@ export default async function P({ params }: { params: Promise<{ id: string }> })
     return { previa: !!p, e: p ?? (await tx.query<Q>("select * from app.pac_envios()")).rows.find((x) => x.id === id) };
   });
   if (!e) redirect("/app/monitoramento");
-  return <><Cabeca titulo={e.titulo} voltar={["/app/monitoramento", "Voltar para os questionários"]} />{e.respondido_em ? <section className="cartela"><h2>Respostas enviadas</h2><p className="suave">{i.profissional} vai ler antes do próximo contato.</p></section> : <Responder previa={previa} id={e.id} perguntas={e.perguntas} profissional={i.profissional} />}</>;
+  return <><Cabeca titulo={e.titulo} voltar={["/app/monitoramento", "Voltar para os questionários"]} />{e.respondido_em ? <section className="cartela"><h2>Respostas enviadas</h2><p className="suave">{i.profissional} vai ler antes do próximo contato.</p></section> : <Responder previa={previa} id={e.id} perguntas={semNotas(e.perguntas)} profissional={i.profissional} />}</>;
 }
